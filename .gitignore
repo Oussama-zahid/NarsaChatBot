@@ -1,0 +1,153 @@
+# =====================================================================
+#  NARSA Chatbot — .gitignore
+#  Python · Node.js · React · projets IA
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Secrets & variables d'environnement (NE JAMAIS VERSIONNER)
+# ---------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+service-account*.json
+
+# ---------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+wheels/
+*.egg-info/
+*.egg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Environnements virtuels
+venv/
+.venv/
+env/
+ENV/
+virtualenv/
+.python-version
+.conda/
+
+# Tests / couverture / outils
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------
+# Node.js / React / Vite
+# ---------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.npm/
+.yarn/
+frontend/dist/
+frontend/build/
+.vite/
+.eslintcache
+*.tsbuildinfo
+coverage/
+
+# ---------------------------------------------------------------------
+# IA : données, embeddings et modèles (gérés hors Git — voir docs/)
+# On ignore le contenu mais on conserve les dossiers (.gitkeep / README.md)
+# ---------------------------------------------------------------------
+ai-engine/data/*
+!ai-engine/data/.gitkeep
+!ai-engine/data/README.md
+
+ai-engine/embeddings/*
+!ai-engine/embeddings/.gitkeep
+!ai-engine/embeddings/README.md
+
+ai-engine/models/*
+!ai-engine/models/.gitkeep
+!ai-engine/models/README.md
+
+# Formats lourds de modèles / index / datasets, où qu'ils soient
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.gguf
+*.pkl
+*.joblib
+*.faiss
+*.index
+*.npy
+*.npz
+*.parquet
+*.arrow
+
+# Bases vectorielles locales et caches de modèles
+chroma/
+chroma_db/
+.chroma/
+vector_store/
+.cache/
+huggingface/
+wandb/
+mlruns/
+runs/
+
+# ---------------------------------------------------------------------
+# Logs, fichiers temporaires
+# ---------------------------------------------------------------------
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+tmp/
+temp/
+
+# ---------------------------------------------------------------------
+# OS & éditeurs
+# ---------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,12 @@
+# Backend API — NARSA Chatbot (Membre 1)
+# Framework web et serveur ASGI
+fastapi>=0.110
+uvicorn[standard]>=0.29
+
+# Validation et configuration
+pydantic>=2.6
+pydantic-settings>=2.2
+python-dotenv>=1.0
+
+# Client HTTP pour communiquer avec l'AI Engine
+httpx>=0.27

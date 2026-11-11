@@ -1,0 +1,18 @@
+# =====================================================================
+#  NARSA Chatbot — dépendances Python globales
+#
+#  Ce fichier agrège les dépendances des deux modules Python.
+#  Chaque membre peut aussi installer uniquement son module :
+#    pip install -r backend/requirements.txt
+#    pip install -r ai-engine/requirements.txt
+#
+#  Installation complète (depuis la racine du dépôt) :
+#    pip install -r requirements.txt
+# =====================================================================
+
+-r backend/requirements.txt
+-r ai-engine/requirements.txt
+
+# Outils de développement communs
+pytest>=8.0
+ruff>=0.5

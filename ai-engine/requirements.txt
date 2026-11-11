@@ -1,0 +1,20 @@
+# AI Engine — NARSA Chatbot (Membre 2)
+# Liste initiale : à ajuster selon les choix techniques (modèle LLM, base vectorielle...).
+
+# Traitement de données
+numpy>=1.26
+pandas>=2.2
+
+# Configuration
+python-dotenv>=1.0
+pydantic>=2.6
+
+# Exposition du moteur IA en service HTTP (voir docs/API_CONTRACT.md)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+
+# --- Dépendances IA à activer au moment de l'implémentation ---
+# sentence-transformers>=3.0   # embeddings
+# faiss-cpu>=1.8               # ou chromadb>=0.5 : base vectorielle
+# langchain>=0.2               # orchestration RAG (optionnel)
+# scikit-learn>=1.4            # évaluation / métriques

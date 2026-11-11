@@ -1,0 +1,127 @@
+# Architecture du projet — NARSA Chatbot
+
+## 1. Vue d'ensemble
+
+Le projet se compose de trois modules indépendants qui communiquent par HTTP :
+
+```text
+┌──────────────┐  HTTP/JSON   ┌──────────────┐  HTTP/JSON   ┌────────────────────────┐
+│   Frontend   │ ───────────► │   Backend    │ ───────────► │       AI Engine        │
+│   (React)    │ ◄─────────── │  (FastAPI)   │ ◄─────────── │  NLP → Retrieval → LLM │
+│   :5173      │              │   :8000      │              │        :8001           │
+└──────────────┘              └──────────────┘              └───────────┬────────────┘
+                                                                        │
+                                                         ┌──────────────┴──────────────┐
+                                                         │  data/  embeddings/ models/ │
+                                                         │      (hors GitHub)          │
+                                                         └─────────────────────────────┘
+```
+
+Principes :
+
+1. **Séparation stricte des responsabilités.** Chaque module a un propriétaire et un dossier dédié.
+2. **Un contrat explicite entre Backend et AI Engine** ([API_CONTRACT.md](API_CONTRACT.md)).
+   Tant qu'il est respecté, chaque membre peut faire évoluer son module librement.
+3. **Le Backend est l'unique point d'entrée** pour le Frontend. L'AI Engine n'est jamais exposé
+   directement au navigateur.
+4. **Le code est versionné ; les données et les modèles ne le sont pas.**
+
+## 2. Modules
+
+### 2.1 Frontend — `frontend/` (Membre 1)
+
+| Élément | Rôle |
+|---------|------|
+| `src/` | Composants React, pages, services d'appel à l'API |
+| `public/` | Fichiers statiques (icônes, logo) |
+| `package.json` | Dépendances et scripts npm |
+| `.env.example` | `VITE_API_URL` : adresse du Backend |
+
+Responsabilités : interface de conversation, affichage des réponses et des sources,
+gestion des états (chargement, erreur).
+
+### 2.2 Backend — `backend/` (Membre 1)
+
+| Élément | Rôle |
+|---------|------|
+| `app/` | Code de l'API : routes, schémas, configuration, client AI Engine |
+| `requirements.txt` | Dépendances Python du backend |
+| `.env.example` | Port, CORS, URL de l'AI Engine |
+
+Responsabilités : exposer l'API publique, valider les entrées, gérer CORS et erreurs,
+relayer les questions vers l'AI Engine, mettre en forme les réponses.
+
+Organisation suggérée de `app/` (à créer lors du développement) :
+
+```text
+app/
+├── main.py        # création de l'application FastAPI
+├── api/           # routes
+├── schemas/       # modèles Pydantic (requêtes / réponses)
+├── services/      # client HTTP vers l'AI Engine
+└── core/          # configuration, constantes
+```
+
+### 2.3 AI Engine — `ai-engine/` (Membre 2)
+
+| Dossier | Rôle |
+|---------|------|
+| `data/` | Documents sources bruts et traités — **non versionné** |
+| `embeddings/` | Génération des vecteurs et index — **artefacts non versionnés** |
+| `rag/` | Pipeline : recherche des passages pertinents + génération de la réponse |
+| `nlp/` | Prétraitement : nettoyage, normalisation, détection de langue, découpage |
+| `models/` | Poids des modèles — **non versionné** |
+| `evaluation/` | Jeux de questions de test, métriques de qualité |
+| `main.py` | Point d'entrée du service |
+
+Pipeline RAG cible :
+
+```text
+Indexation (hors ligne)
+  documents (data/) → nettoyage (nlp/) → découpage → embeddings → index (embeddings/)
+
+Requête (en ligne)
+  question → prétraitement (nlp/) → embedding → recherche top-k (rag/)
+           → construction du prompt → LLM → réponse + sources
+```
+
+## 3. Indépendance des modules
+
+| Règle | Effet |
+|-------|-------|
+| Chaque membre modifie uniquement ses dossiers | Pas de conflit Git entre les membres |
+| Dépendances séparées par module | Chacun installe uniquement ce dont il a besoin |
+| `.env.example` par module | Configuration indépendante |
+| Contrat d'API versionné | Le Backend peut simuler (mock) l'AI Engine en attendant son implémentation |
+
+Fichiers partagés (`README.md`, `requirements.txt` racine, `docs/`, `.gitignore`) :
+toute modification passe par une Pull Request relue par l'autre membre.
+
+## 4. Gestion des données et des modèles
+
+GitHub n'est pas adapté aux fichiers volumineux (limite de 100 Mo par fichier, dépôt alourdi
+définitivement). La stratégie retenue :
+
+| Type | Stockage | Dans Git |
+|------|----------|----------|
+| Code de traitement / d'indexation | Dépôt GitHub | Oui |
+| Documents sources (`data/`) | Espace partagé de l'équipe (Google Drive, OneDrive…) | Non |
+| Embeddings / index (`embeddings/`) | Régénérés localement à partir du code | Non |
+| Modèles (`models/`) | Téléchargés depuis leur source (ex. Hugging Face Hub) ou espace partagé | Non |
+| Petits fichiers de test (< 1 Mo, ex. questions d'évaluation) | Dépôt GitHub, dans `evaluation/` | Oui |
+
+Bonnes pratiques :
+
+- Tenir à jour dans `ai-engine/data/README.md` et `ai-engine/models/README.md` la liste des
+  fichiers attendus, leur source et leur version.
+- Rendre l'indexation **reproductible** : un script doit pouvoir reconstruire `embeddings/`
+  à partir de `data/`.
+- Si le volume ou le besoin de traçabilité augmente, envisager
+  [DVC](https://dvc.org/) ou [Git LFS](https://git-lfs.com/).
+
+## 5. Configuration et secrets
+
+- Chaque module lit sa configuration depuis son propre fichier `.env`.
+- Les `.env` sont ignorés par Git ; les `.env.example` documentent les variables attendues,
+  sans valeur sensible.
+- Toute nouvelle variable doit être ajoutée au `.env.example` correspondant, dans le même commit.
