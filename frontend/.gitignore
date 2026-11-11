@@ -1,0 +1,12 @@
+# Règles propres au frontend (complètent le .gitignore racine)
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+*.log
+.vite/
+.eslintcache
+coverage/

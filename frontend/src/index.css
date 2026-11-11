@@ -1,0 +1,210 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ */
+/* Design tokens                                                       */
+/* ------------------------------------------------------------------ */
+@theme {
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+
+  /* Bleu institutionnel */
+  --color-navy-50: #f3f6fb;
+  --color-navy-100: #e4ebf5;
+  --color-navy-200: #c9d6ea;
+  --color-navy-300: #9fb5d7;
+  --color-navy-400: #6e8dbf;
+  --color-navy-500: #4a6ea6;
+  --color-navy-600: #34558a;
+  --color-navy-700: #264270;
+  --color-navy-800: #1a325a;
+  --color-navy-900: #0f2242;
+  --color-navy-950: #08162e;
+
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-slide-up: slide-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-slide-down: slide-down 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-typing: typing 1.3s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes slide-down {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes typing {
+    0%,
+    80%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.35;
+    }
+    40% {
+      transform: translateY(-4px);
+      opacity: 1;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-slate-50 font-sans text-slate-800 antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    @apply bg-navy-200 text-navy-950;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  dialog::backdrop {
+    background: rgb(8 22 46 / 0.55);
+    backdrop-filter: blur(2px);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Composants                                                          */
+/* ------------------------------------------------------------------ */
+@layer components {
+  /* Barres de défilement discrètes */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+  }
+  .scrollbar-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+  }
+
+  /* Rendu Markdown des réponses de l'assistant */
+  .markdown {
+    @apply text-[15px] leading-relaxed text-slate-700;
+    overflow-wrap: anywhere;
+  }
+  .markdown > * + * {
+    @apply mt-3;
+  }
+  .markdown h1,
+  .markdown h2,
+  .markdown h3,
+  .markdown h4 {
+    @apply font-semibold tracking-tight text-navy-950;
+  }
+  .markdown h1 {
+    @apply text-xl;
+  }
+  .markdown h2 {
+    @apply text-lg;
+  }
+  .markdown h3,
+  .markdown h4 {
+    @apply text-base;
+  }
+  .markdown * + h2,
+  .markdown * + h3 {
+    @apply mt-5;
+  }
+  .markdown strong {
+    @apply font-semibold text-slate-900;
+  }
+  .markdown a {
+    @apply font-medium text-navy-700 underline decoration-navy-300 underline-offset-2 transition-colors hover:text-navy-900 hover:decoration-navy-700;
+  }
+  .markdown ul,
+  .markdown ol {
+    @apply space-y-1.5 ps-6;
+  }
+  .markdown ul {
+    @apply list-disc;
+  }
+  .markdown ol {
+    @apply list-decimal;
+  }
+  .markdown li::marker {
+    @apply text-navy-400;
+  }
+  .markdown li > ul,
+  .markdown li > ol {
+    @apply mt-1.5;
+  }
+  .markdown blockquote {
+    @apply rounded-e-lg border-s-4 border-navy-300 bg-navy-50/70 px-4 py-2.5 text-sm text-slate-600;
+  }
+  .markdown blockquote > * + * {
+    @apply mt-2;
+  }
+  .markdown code {
+    @apply rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] text-navy-900;
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-xl bg-navy-950 p-4 text-sm text-navy-50;
+  }
+  .markdown pre code {
+    @apply bg-transparent p-0 text-inherit;
+  }
+  .markdown hr {
+    @apply my-5 border-slate-200;
+  }
+  .markdown .md-table {
+    @apply overflow-x-auto rounded-xl border border-slate-200;
+  }
+  .markdown table {
+    @apply w-full border-collapse text-start text-sm;
+  }
+  .markdown th {
+    @apply bg-slate-50 px-3 py-2 text-start font-semibold text-slate-900;
+  }
+  .markdown td {
+    @apply border-t border-slate-200 px-3 py-2 align-top;
+  }
+}
+
+/* Accessibilité : réduit les animations si l'utilisateur le demande */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
