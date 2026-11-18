@@ -1,0 +1,13 @@
+# Configuration des outils du Backend (les dépendances restent dans requirements.txt)
+
+[tool.pytest.ini_options]
+# Permet aux tests d'importer le paquet « app » en lançant pytest depuis backend/
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
