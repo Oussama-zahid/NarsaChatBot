@@ -1,0 +1,11 @@
+# Fichiers exclus du contexte de construction Docker (image plus légère, aucun secret)
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+tests/
+README.md
