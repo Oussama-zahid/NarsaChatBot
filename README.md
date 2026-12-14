@@ -232,9 +232,10 @@ Chaque push et chaque Pull Request vers `develop` ou `main` lance
 |-----|---------|
 | Backend | `ruff check`, `ruff format --check`, pytest avec couverture minimale de 90 % |
 | Frontend | eslint, vitest, build de production |
+| SonarCloud | analyse de qualité et Quality Gate ([sonar-project.properties](sonar-project.properties)) ; ignoré tant que le secret `SONAR_TOKEN` n'est pas configuré |
 | Intégration | construction des images, `docker compose up`, tests de fumée à travers Nginx |
 
-**Une Pull Request n'est fusionnée que si les trois jobs sont verts.**
+**Une Pull Request n'est fusionnée que si tous les jobs sont verts.**
 
 ---
 

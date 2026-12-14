@@ -89,6 +89,39 @@ jobs:
           VITE_API_BASE_URL: /api
           VITE_USE_MOCK_API: "false"
 
+  sonarcloud:
+    name: Qualité · SonarCloud
+    runs-on: ubuntu-latest
+    needs: [backend]
+    env:
+      # Absent tant que SonarCloud n'est pas configuré (et sur les PR venant de forks) :
+      # l'analyse est alors ignorée au lieu de faire échouer la CI.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: SonarCloud non configuré
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::Secret SONAR_TOKEN absent — analyse SonarCloud ignorée."
+
+      - uses: actions/checkout@v4
+        if: env.SONAR_TOKEN != ''
+        with:
+          # Historique complet : Sonar en a besoin pour distinguer le « nouveau code »
+          fetch-depth: 0
+
+      - name: Récupérer le rapport de couverture du Backend
+        if: env.SONAR_TOKEN != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend
+
+      - name: Analyse SonarCloud et Quality Gate
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v5
+        with:
+          # Le job échoue si le Quality Gate n'est pas passé
+          args: -Dsonar.qualitygate.wait=true
+
   integration:
     name: Intégration · Docker Compose + tests de fumée
     runs-on: ubuntu-latest
