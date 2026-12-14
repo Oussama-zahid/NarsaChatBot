@@ -49,14 +49,14 @@ class AIQueryResponse(BaseModel):
     # (→ AI_ENGINE_INVALID_RESPONSE), le contrat imposant un message explicite.
     answer: str = Field(min_length=1)
     sources: list[AISource] = Field(default_factory=list)
+    language: str | None = None
+    confidence: float | None = None
+    processing_time_ms: int | None = None
 
     @field_validator("answer", mode="before")
     @classmethod
     def strip_answer(cls, value):
         return value.strip() if isinstance(value, str) else value
-    language: str | None = None
-    confidence: float | None = None
-    processing_time_ms: int | None = None
 
 
 class AIHealthResponse(BaseModel):

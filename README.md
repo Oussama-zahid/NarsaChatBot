@@ -223,6 +223,19 @@ git push origin feature/ai-engine
 
 Guide complet : [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 
+### Intégration continue
+
+Chaque push et chaque Pull Request vers `develop` ou `main` lance
+[.github/workflows/ci.yml](.github/workflows/ci.yml) (onglet **Actions** de GitHub) :
+
+| Job | Vérifie |
+|-----|---------|
+| Backend | `ruff check`, `ruff format --check`, pytest avec couverture minimale de 90 % |
+| Frontend | eslint, vitest, build de production |
+| Intégration | construction des images, `docker compose up`, tests de fumée à travers Nginx |
+
+**Une Pull Request n'est fusionnée que si les trois jobs sont verts.**
+
 ---
 
 ## Sécurité
