@@ -12,6 +12,7 @@ Le projet se compose de trois modules indépendants qui communiquent par HTTP :
 └──────────────┘              └──────────────┘              └───────────┬────────────┘
                                                                         │
                                                          ┌──────────────┴──────────────┐
+                                                         │  knowledge/   (dans Git)    │
                                                          │  data/  embeddings/ models/ │
                                                          │      (hors GitHub)          │
                                                          └─────────────────────────────┘
@@ -24,7 +25,8 @@ Principes :
    Tant qu'il est respecté, chaque membre peut faire évoluer son module librement.
 3. **Le Backend est l'unique point d'entrée** pour le Frontend. L'AI Engine n'est jamais exposé
    directement au navigateur.
-4. **Le code est versionné ; les données et les modèles ne le sont pas.**
+4. **Le code et la base de connaissances rédigée par l'équipe (`ai-engine/knowledge/`) sont
+   versionnés ; les documents bruts volumineux, les index et les modèles ne le sont pas.**
 
 ## 2. Modules
 
@@ -66,6 +68,7 @@ app/
 
 | Dossier | Rôle |
 |---------|------|
+| `knowledge/` | Base de connaissances : fiches Markdown des démarches routières, avec sources et niveaux de preuve — **versionnée** ([README](../ai-engine/knowledge/README.md)) |
 | `data/` | Documents sources bruts et traités — **non versionné** |
 | `embeddings/` | Génération des vecteurs et index — **artefacts non versionnés** |
 | `rag/` | Pipeline : recherche des passages pertinents + génération de la réponse |
@@ -78,7 +81,8 @@ Pipeline RAG cible :
 
 ```text
 Indexation (hors ligne)
-  documents (data/) → nettoyage (nlp/) → découpage → embeddings → index (embeddings/)
+  fiches (knowledge/) + documents (data/) → nettoyage (nlp/) → découpage → embeddings
+           → index (embeddings/)
 
 Requête (en ligne)
   question → prétraitement (nlp/) → embedding → recherche top-k (rag/)
@@ -105,6 +109,7 @@ définitivement). La stratégie retenue :
 | Type | Stockage | Dans Git |
 |------|----------|----------|
 | Code de traitement / d'indexation | Dépôt GitHub | Oui |
+| Base de connaissances (`knowledge/`) : fiches Markdown rédigées par l'équipe (≈ 360 Ko) | Dépôt GitHub | Oui |
 | Documents sources (`data/`) | Espace partagé de l'équipe (Google Drive, OneDrive…) | Non |
 | Embeddings / index (`embeddings/`) | Régénérés localement à partir du code | Non |
 | Modèles (`models/`) | Téléchargés depuis leur source (ex. Hugging Face Hub) ou espace partagé | Non |
@@ -114,8 +119,10 @@ Bonnes pratiques :
 
 - Tenir à jour dans `ai-engine/data/README.md` et `ai-engine/models/README.md` la liste des
   fichiers attendus, leur source et leur version.
+- Versionner la base de connaissances : c'est du texte léger, écrit par l'équipe, et chaque
+  modification d'une règle (montant, délai) doit être relue en Pull Request et tracée.
 - Rendre l'indexation **reproductible** : un script doit pouvoir reconstruire `embeddings/`
-  à partir de `data/`.
+  à partir de `knowledge/` et de `data/`.
 - Si le volume ou le besoin de traçabilité augmente, envisager
   [DVC](https://dvc.org/) ou [Git LFS](https://git-lfs.com/).
 
