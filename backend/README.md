@@ -17,7 +17,8 @@ Depuis la racine du dépôt (un seul environnement virtuel, voir le README princ
 python -m venv .venv
 .venv\Scripts\Activate.ps1          # Windows PowerShell — Linux/macOS : source .venv/bin/activate
 pip install -r requirements.txt     # backend + ai-engine + pytest/ruff
-# ou seulement : pip install -r backend/requirements.txt pytest ruff
+# ou seulement le Backend et ses outils (mêmes versions que la CI) :
+#   pip install -r backend/requirements-dev.txt
 
 cp backend/.env.example backend/.env   # PowerShell : Copy-Item backend\.env.example backend\.env
 ```

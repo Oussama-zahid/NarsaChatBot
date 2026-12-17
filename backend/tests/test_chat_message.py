@@ -169,12 +169,27 @@ def ai_error(status: int, code: str):
         (lambda r: httpx.Response(200, text="<html>pas du json</html>"), 502, "AI_ENGINE_INVALID_RESPONSE"),
         (lambda r: httpx.Response(200, json={"sources": []}), 502, "AI_ENGINE_INVALID_RESPONSE"),
         (lambda r: httpx.Response(200, json={"answer": "   "}), 502, "AI_ENGINE_INVALID_RESPONSE"),
-        (lambda r: httpx.Response(200, json={"answer": "ok", "sources": [{"excerpt": "sans document"}]}), 502,
-         "AI_ENGINE_INVALID_RESPONSE"),
+        (
+            lambda r: httpx.Response(200, json={"answer": "ok", "sources": [{"excerpt": "sans document"}]}),
+            502,
+            "AI_ENGINE_INVALID_RESPONSE",
+        ),
         (lambda r: httpx.Response(200, json=["liste"]), 502, "AI_ENGINE_INVALID_RESPONSE"),
     ],
-    ids=["injoignable", "connexion-coupee", "timeout-lecture", "timeout-connexion", "ai-503", "ai-500", "ai-400",
-         "json-illisible", "answer-absent", "answer-vide", "source-invalide", "json-non-objet"],
+    ids=[
+        "injoignable",
+        "connexion-coupee",
+        "timeout-lecture",
+        "timeout-connexion",
+        "ai-503",
+        "ai-500",
+        "ai-400",
+        "json-illisible",
+        "answer-absent",
+        "answer-vide",
+        "source-invalide",
+        "json-non-objet",
+    ],
 )
 def test_ai_engine_failures_are_translated(client, fake_ai, on_query, status, code):
     fake_ai.on_query = on_query

@@ -39,9 +39,7 @@ class ConversationStore:
 
     def create(self, title: str | None = None, *, conversation_id: str | None = None) -> Conversation:
         now = utc_now()
-        conversation = Conversation(
-            id=conversation_id or new_id("conv"), title=title, created_at=now, updated_at=now
-        )
+        conversation = Conversation(id=conversation_id or new_id("conv"), title=title, created_at=now, updated_at=now)
         with self._lock:
             self._conversations[conversation.id] = conversation
             self._messages[conversation.id] = []
