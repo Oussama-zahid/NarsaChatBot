@@ -78,7 +78,7 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 |-----------|----------------------|
 | Frontend  | React 18, Vite, JavaScript |
 | Backend   | Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX |
-| AI Engine | Python 3.10+, NumPy, Pandas, FastAPI ; à confirmer : sentence-transformers, FAISS ou Chroma, LLM |
+| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue paraphrase-multilingual-MiniLM-L12-v2), NumPy ; génération par LLM (Claude) : étape suivante |
 | Outils    | Git, GitHub, pytest, ruff |
 
 ---
@@ -158,9 +158,10 @@ Copy-Item ai-engine\.env.example ai-engine\.env
 
 ### 5. Données et modèles
 
-Les datasets et les modèles ne sont **pas** stockés sur GitHub. Récupérez-les depuis
-l'espace de stockage partagé de l'équipe et placez-les dans `ai-engine/data/` et
-`ai-engine/models/` (voir [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md#gestion-des-données-et-des-modèles)).
+La base de connaissances (fiches des démarches) est versionnée dans `ai-engine/knowledge/`.
+Le modèle d'embeddings n'est **pas** stocké sur GitHub : l'AI Engine le télécharge lui-même,
+à une version figée, dans `ai-engine/models/` au premier démarrage, puis construit l'index
+dans `ai-engine/embeddings/` (voir [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md#gestion-des-données-et-des-modèles)).
 
 ---
 
@@ -181,15 +182,15 @@ docker compose down              # arrêt
 | Backend (Swagger) | http://localhost:8000/docs | accessible depuis cette machine uniquement |
 | AI Engine | — | interne au réseau Docker |
 
-Tant que `ai-engine/` n'est pas implémenté, le service `ai-engine` est le **faux AI Engine**
-du Backend (`backend/scripts/mock_ai_engine.py`). Pour brancher le vrai, modifier les deux
-lignes indiquées dans [docker-compose.yml](docker-compose.yml).
+La première construction télécharge le modèle d'embeddings (113 Mo) dans l'image de l'AI Engine ;
+les suivantes le reprennent du cache Docker. Détails : [ai-engine/README.md](ai-engine/README.md).
 
 ## Lancement en développement (sans Docker)
 
 | Service   | Commande | URL |
 |-----------|----------|-----|
-| AI Engine (simulé) | `cd backend` puis `python scripts/mock_ai_engine.py` | http://localhost:8001 |
+| AI Engine | `cd ai-engine` puis `uvicorn main:app --port 8001` | http://localhost:8001 |
+| AI Engine simulé (pannes, lenteurs) | `cd backend` puis `python scripts/mock_ai_engine.py` | http://localhost:8001 |
 | Backend   | `cd backend` puis `uvicorn app.main:app --reload --port 8000` | http://localhost:8000 |
 | Frontend  | `cd frontend` puis `npm run dev` | http://localhost:5173 |
 
