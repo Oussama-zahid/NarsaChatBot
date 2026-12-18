@@ -5,6 +5,12 @@
 pythonpath = ["."]
 testpaths = ["tests"]
 
+[tool.coverage.run]
+# Code mesuré par « pytest --cov » : tout ai-engine/, sauf les tests eux-mêmes et le script
+# d'évaluation (il demande le vrai modèle et se lance à la main)
+source = ["."]
+omit = ["tests/*", "evaluation/*", ".venv/*"]
+
 [tool.ruff]
 line-length = 120
 target-version = "py311"
