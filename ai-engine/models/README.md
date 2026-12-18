@@ -10,4 +10,8 @@ Documentez ici le nom exact et la version de chaque modèle utilisé.
 
 | Modèle | Usage | Source | Version |
 |--------|-------|--------|---------|
-| _à définir_ | | | |
+| `paraphrase-multilingual-MiniLM-L12-v2`, fichier `onnx/model_quint8_avx2.onnx` (113 Mo) et `tokenizer.json` | Embeddings des passages et des questions (fr, ar, en), 384 dimensions | [Hugging Face, sentence-transformers](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), licence Apache-2.0 | commit `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` |
+
+Le modèle est téléchargé automatiquement dans `models/paraphrase-multilingual-MiniLM-L12-v2/`
+au premier démarrage de l'AI Engine (voir `rag/embedder.py`). Nom, version et fichier se
+règlent dans `.env` : `EMBEDDING_MODEL`, `EMBEDDING_MODEL_REVISION`, `EMBEDDING_MODEL_FILE`.

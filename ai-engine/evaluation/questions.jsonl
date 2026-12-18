@@ -1,0 +1,47 @@
+{"question": "Quel est l'âge minimum pour passer le permis B ?", "expected": ["P1"]}
+{"question": "Peut-on conduire une moto à 16 ans au Maroc ?", "expected": ["P1"]}
+{"question": "Combien coûte la formation dans une auto-école ?", "expected": ["P2"]}
+{"question": "Quel certificat médical faut-il pour un premier permis ?", "expected": ["P3"]}
+{"question": "Quels documents faut-il pour le dossier d'examen du permis ?", "expected": ["P4"]}
+{"question": "Comment se passe l'examen théorique du code de la route ?", "expected": ["P5"]}
+{"question": "Comment se déroule l'épreuve pratique de conduite ?", "expected": ["P6"]}
+{"question": "Combien de temps est valable le permis provisoire après la réussite ?", "expected": ["P7"]}
+{"question": "Comment renouveler mon permis de conduire sur E-ROKHSATI ?", "expected": ["G1"]}
+{"question": "Les conducteurs professionnels doivent-ils passer une visite médicale périodique ?", "expected": ["G2"]}
+{"question": "J'ai perdu mon permis, comment obtenir un duplicata ?", "expected": ["G3"]}
+{"question": "Comment changer l'adresse inscrite sur mon permis ?", "expected": ["G4"]}
+{"question": "Comment échanger un permis étranger contre un permis marocain ?", "expected": ["G5"]}
+{"question": "Où demander un permis de conduire international ?", "expected": ["G6"]}
+{"question": "Combien de points a un jeune conducteur pendant la période probatoire ?", "expected": ["G7"]}
+{"question": "Comment récupérer des points sur mon permis ?", "expected": ["G8"]}
+{"question": "Que se passe-t-il si je perds tous mes points ?", "expected": ["G9"]}
+{"question": "Dans quels cas mon permis peut-il être suspendu ou retiré ?", "expected": ["G10", "R6"]}
+{"question": "Quand les nouvelles plaques d'immatriculation en lettres latines deviennent-elles obligatoires ?", "expected": ["I0"]}
+{"question": "Comment immatriculer une voiture neuve achetée chez un concessionnaire ?", "expected": ["I1"]}
+{"question": "Quelles démarches pour immatriculer une voiture importée par un MRE ?", "expected": ["I2"]}
+{"question": "Comment faire la mutation de la carte grise après l'achat d'une voiture d'occasion ?", "expected": ["I3"]}
+{"question": "J'ai perdu ma carte grise, que dois-je faire ?", "expected": ["I4"]}
+{"question": "Tous les combien faut-il faire la visite technique d'une voiture particulière ?", "expected": ["C1"]}
+{"question": "Combien coûte la visite technique ?", "expected": ["C5"]}
+{"question": "Que se passe-t-il si ma voiture échoue au contrôle technique ?", "expected": ["C4"]}
+{"question": "Quelle sanction si je roule sans visite technique valide ?", "expected": ["C7"]}
+{"question": "Quelle est la vitesse maximale en ville et sur autoroute ?", "expected": ["R2"]}
+{"question": "Quel est le montant de l'amende pour une contravention de deuxième classe ?", "expected": ["R4", "R3"]}
+{"question": "Comment payer ou contester une amende de radar ?", "expected": ["R5"]}
+{"question": "Ma voiture a été mise en fourrière, comment la récupérer ?", "expected": ["R7"]}
+{"question": "L'assurance responsabilité civile est-elle obligatoire ?", "expected": ["R8"]}
+{"question": "Comment contacter la NARSA ?", "expected": ["N3"]}
+{"question": "Comment payer une démarche avec le code de paiement multicanal ?", "expected": ["N5"]}
+{"question": "Puis-je faire la démarche pour quelqu'un d'autre avec une procuration ?", "expected": ["N6"]}
+{"question": "كيف أجدد رخصة السياقة؟", "expected": ["G1"]}
+{"question": "كم ثمن الفحص التقني للسيارة؟", "expected": ["C5"]}
+{"question": "ضاعت مني البطاقة الرمادية، ماذا أفعل؟", "expected": ["I4"]}
+{"question": "ما هو السن الأدنى للحصول على رخصة السياقة؟", "expected": ["P1"]}
+{"question": "How can I exchange my foreign driving licence in Morocco?", "expected": ["G5"]}
+{"question": "How do I pay a speed camera fine?", "expected": ["R5"]}
+{"question": "Quelle est la recette du couscous ?", "expected": []}
+{"question": "Quel temps fera-t-il demain à Rabat ?", "expected": []}
+{"question": "Comment ouvrir un compte bancaire au Maroc ?", "expected": []}
+{"question": "Qui a gagné la Coupe du monde 2022 ?", "expected": []}
+{"question": "Comment obtenir un passeport biométrique ?", "expected": []}
+{"question": "Quels sont les horaires du train entre Casablanca et Rabat ?", "expected": []}

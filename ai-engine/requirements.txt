@@ -1,20 +1,24 @@
-# AI Engine — NARSA Chatbot (Membre 2)
-# Liste initiale : à ajuster selon les choix techniques (modèle LLM, base vectorielle...).
+# AI Engine — NARSA Chatbot
+#   pip install -r ai-engine/requirements.txt
 
-# Traitement de données
-numpy>=1.26
-pandas>=2.2
-
-# Configuration
-python-dotenv>=1.0
-pydantic>=2.6
-
-# Exposition du moteur IA en service HTTP (voir docs/API_CONTRACT.md)
+# Service HTTP (contrat : docs/API_CONTRACT.md)
 fastapi>=0.110
 uvicorn[standard]>=0.29
 
-# --- Dépendances IA à activer au moment de l'implémentation ---
-# sentence-transformers>=3.0   # embeddings
-# faiss-cpu>=1.8               # ou chromadb>=0.5 : base vectorielle
-# langchain>=0.2               # orchestration RAG (optionnel)
-# scikit-learn>=1.4            # évaluation / métriques
+# Configuration (variables d'environnement et ai-engine/.env)
+pydantic>=2.6
+pydantic-settings>=2.2
+
+# Lecture de l'en-tête YAML des fiches de knowledge/
+pyyaml>=6.0
+
+# Recherche : embeddings multilingues calculés en local, puis similarité cosinus avec numpy
+# (quelques centaines de passages : pas besoin de base vectorielle).
+#   onnxruntime     exécute le modèle au format ONNX, sans PyTorch
+#   tokenizers      découpe le texte en tokens, comme à l'entraînement du modèle
+#   huggingface-hub télécharge le modèle, à une version figée, dans models/
+onnxruntime>=1.17
+# API 1.x (Tokenizer.compile) : différente des versions 0.x
+tokenizers>=1.0,<2
+huggingface-hub>=0.23
+numpy>=1.26

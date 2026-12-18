@@ -1,0 +1,14 @@
+# Configuration des outils de l'AI Engine (les dépendances restent dans requirements.txt)
+
+[tool.pytest.ini_options]
+# Permet aux tests d'importer config, nlp, rag… en lançant pytest depuis ai-engine/
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "models", "embeddings"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
