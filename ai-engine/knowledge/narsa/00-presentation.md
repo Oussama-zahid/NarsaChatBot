@@ -1,5 +1,5 @@
 ---
-id: "N0"
+id: "presentation-narsa"
 titre: "La NARSA : 711 agences Barid et une dizaine de portails en ligne"
 domaine: "narsa"
 type: "presentation"

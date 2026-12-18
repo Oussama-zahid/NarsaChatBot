@@ -1,5 +1,5 @@
 ---
-id: "C0"
+id: "presentation-controle-technique"
 titre: "Contrôle technique : un cahier des charges de 2006 fait encore foi"
 domaine: "controle-technique"
 type: "presentation"

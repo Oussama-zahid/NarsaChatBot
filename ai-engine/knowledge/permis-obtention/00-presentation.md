@@ -1,5 +1,5 @@
 ---
-id: "P0"
+id: "presentation-permis-obtention"
 titre: "Obtenir le permis : une auto-école obligatoire, deux épreuves, environ 3 400 DH"
 domaine: "permis-obtention"
 type: "presentation"

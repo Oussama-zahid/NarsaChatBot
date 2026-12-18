@@ -17,7 +17,10 @@ le **17 décembre 2026**.
 | `narsa/` | N1 à N8 | La NARSA, agences, contacts, services en ligne, paiement, procuration |
 | `registre-contradictions.md` | — | Points où les sources divergent ou ne sont qu'annoncés |
 
-Chaque dossier contient aussi un `00-presentation.md` qui résume le domaine.
+Chaque dossier contient aussi un `00-presentation.md` qui résume le domaine. Les présentations
+et le registre ont un identifiant en toutes lettres (`presentation-immatriculation`,
+`registre-contradictions`), qui ne peut pas entrer en conflit avec celui d'une fiche :
+deux documents ne doivent jamais partager le même `id` (l'AI Engine refuse alors de démarrer).
 
 Une fiche = un fichier `<ID>-<titre>.md`. L'en-tête YAML porte les métadonnées
 qu'il faut conserver avec chaque passage indexé, pour pouvoir citer la source :

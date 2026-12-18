@@ -1,5 +1,5 @@
 ---
-id: "X1"
+id: "registre-contradictions"
 titre: "Une vingtaine de points contradictoires ou seulement annoncés appellent des réponses prudentes"
 domaine: "transversal"
 type: "registre"
