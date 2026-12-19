@@ -78,7 +78,7 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 |-----------|----------------------|
 | Frontend  | React 18, Vite, JavaScript |
 | Backend   | Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX |
-| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue paraphrase-multilingual-MiniLM-L12-v2), NumPy ; génération par LLM (Claude) : étape suivante |
+| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; génération par LLM (Claude) : étape suivante |
 | Outils    | Git, GitHub, pytest, ruff |
 
 ---
@@ -182,7 +182,7 @@ docker compose down              # arrêt
 | Backend (Swagger) | http://localhost:8000/docs | accessible depuis cette machine uniquement |
 | AI Engine | — | interne au réseau Docker |
 
-La première construction télécharge le modèle d'embeddings (113 Mo) dans l'image de l'AI Engine ;
+La première construction télécharge le modèle d'embeddings (135 Mo) dans l'image de l'AI Engine ;
 les suivantes le reprennent du cache Docker. Détails : [ai-engine/README.md](ai-engine/README.md).
 
 ## Lancement en développement (sans Docker)

@@ -45,3 +45,13 @@
 {"question": "Qui a gagné la Coupe du monde 2022 ?", "expected": []}
 {"question": "Comment obtenir un passeport biométrique ?", "expected": []}
 {"question": "Quels sont les horaires du train entre Casablanca et Rabat ?", "expected": []}
+{"question": "Bonjour", "expected": []}
+{"question": "Merci beaucoup pour ton aide", "expected": []}
+{"question": "Quelle est la capitale du Japon ?", "expected": []}
+{"question": "Comment soigner un rhume ?", "expected": []}
+{"question": "Raconte-moi une blague", "expected": []}
+{"question": "Combien font 12 fois 8 ?", "expected": []}
+{"question": "Quel est le meilleur smartphone cette année ?", "expected": []}
+{"question": "مرحبا، كيف حالك؟", "expected": []}
+{"question": "What is the weather like in Paris?", "expected": []}
+{"question": "Comment demander une bourse d'études ?", "expected": []}

@@ -1,5 +1,6 @@
 """Moteur RAG : une question devient une réponse accompagnée de ses sources.
 
+    salutation (« Bonjour ») → message de présentation, sans recherche
     question → (question précédente si c'est une relance courte) → vecteur
              → passages les plus proches dans l'index → filtrage par score minimal
              → réponse citant les passages retenus, ou message « rien trouvé »
@@ -14,8 +15,14 @@ from dataclasses import dataclass
 
 from config import Settings, get_settings
 from nlp.chunking import DEFAULT_MAX_WORDS, Passage, chunk_document
-from nlp.text import Language, detect_language
-from rag.answer import RetrievedPassage, compose_extractive_answer, not_found_message, select_cited_passages
+from nlp.text import Language, detect_language, is_small_talk
+from rag.answer import (
+    RetrievedPassage,
+    compose_extractive_answer,
+    not_found_message,
+    select_cited_passages,
+    small_talk_message,
+)
 from rag.embedder import Embedder, create_embedder
 from rag.index import VectorIndex, compute_fingerprint
 from rag.knowledge import Document, load_documents
@@ -31,8 +38,9 @@ class EngineAnswer:
     answer: str
     sources: list[RetrievedPassage]
     language: Language
-    # Score du meilleur passage (similarité cosinus ramenée à 0–1) : un indice, pas une probabilité
-    confidence: float
+    # Score du meilleur passage (similarité cosinus) : un indice, pas une probabilité.
+    # None pour une salutation : aucune recherche n'a été faite.
+    confidence: float | None
 
 
 class RagEngine:
@@ -42,7 +50,7 @@ class RagEngine:
         self.min_score = min_score
 
     def retrieve(self, query: str, top_k: int) -> list[RetrievedPassage]:
-        query_vector = self.embedder.embed([query])[0]
+        query_vector = self.embedder.embed_query(query)
         return [RetrievedPassage(passage, score) for passage, score in self.index.search(query_vector, top_k)]
 
     def answer(
@@ -54,6 +62,9 @@ class RagEngine:
         top_k: int = 5,
     ) -> EngineAnswer:
         language = language or detect_language(question)
+        if is_small_talk(question):
+            # « Bonjour », « Merci » : rien à chercher, on rappelle ce que l'assistant sait faire
+            return EngineAnswer(small_talk_message(language), [], language, None)
         results = self.retrieve(build_search_query(question, previous_questions), top_k)
         best_score = max(results[0].score, 0.0) if results else 0.0
         relevant = [item for item in results if item.score >= self.min_score]
@@ -96,7 +107,7 @@ def load_or_build_index(settings: Settings, embedder: Embedder) -> VectorIndex:
         return index
     passages = build_passages(documents)
     logger.info("Construction de l'index : %d passages (%d documents)…", len(passages), len(documents))
-    index = VectorIndex(passages, embedder.embed([p.embedding_text() for p in passages]), fingerprint)
+    index = VectorIndex(passages, embedder.embed_passages([p.embedding_text() for p in passages]), fingerprint)
     index.save(settings.embeddings_dir)
     return index
 

@@ -1,30 +1,43 @@
-"""Évaluation de la recherche sur un jeu de questions annotées (evaluation/questions.jsonl).
+"""Évaluation de la recherche sur des jeux de questions annotées.
 
-Pour chaque question, le fichier indique la ou les fiches qui contiennent la réponse
-(liste vide : question hors sujet, le chatbot doit répondre qu'il n'a rien trouvé).
-Mesures, au niveau des documents :
-- hit@1 et hit@5 : la bonne fiche est-elle 1re, ou parmi les 5 premiers documents ?
-- MRR : moyenne de 1/rang de la bonne fiche (1 = toujours première) ;
-- les scores du meilleur passage, pour choisir le seuil RAG_MIN_SCORE qui sépare
-  les questions du domaine des questions hors sujet.
+Chaque ligne indique la ou les fiches qui contiennent la réponse (liste vide : question hors
+sujet, le chatbot doit répondre qu'il n'a rien trouvé) et, pour une relance, les questions
+précédentes (`history`). Deux jeux :
+- dev  (questions.jsonl)      : sert à régler le système (passages, seuil, fusion…) ;
+- test (questions_test.jsonl) : jamais utilisé pour régler, seulement pour vérifier qu'une
+  amélioration se généralise à des questions que le réglage n'a pas vues.
+
+Mesures :
+- hit@1, hit@5, MRR : rang de la bonne fiche parmi les documents trouvés (questions du domaine) ;
+- réponses correctes : la réponse réellement renvoyée cite la bonne fiche, ou répond « rien
+  trouvé » à une question hors sujet. C'est ce que voit l'utilisateur ;
+- scores du meilleur passage, pour choisir le seuil RAG_MIN_SCORE.
 
 Lancement (depuis ai-engine/), avec le vrai modèle :
-    python -m evaluation.evaluate
+    python -m evaluation.evaluate            # les deux jeux, résumé
+    python -m evaluation.evaluate test -v    # un jeu, question par question
 """
 
+import argparse
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
-from rag.engine import RagEngine, create_engine
+from rag.engine import RagEngine, build_search_query, create_engine
 
-QUESTIONS_FILE = Path(__file__).with_name("questions.jsonl")
+EVALUATION_DIR = Path(__file__).parent
+QUESTION_SETS = {"dev": EVALUATION_DIR / "questions.jsonl", "test": EVALUATION_DIR / "questions_test.jsonl"}
 # Assez de passages pour classer une vingtaine de documents distincts
 SEARCH_DEPTH = 60
 
 
-def document_ranking(engine: RagEngine, question: str) -> tuple[list[str], float]:
+def load_questions(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def document_ranking(engine: RagEngine, query: str) -> tuple[list[str], float]:
     """Documents dans l'ordre de leur meilleur passage, et score du meilleur passage."""
-    results = engine.retrieve(question, SEARCH_DEPTH)
+    results = engine.retrieve(query, SEARCH_DEPTH)
     ranking: list[str] = []
     for item in results:
         if item.passage.document_id not in ranking:
@@ -32,41 +45,101 @@ def document_ranking(engine: RagEngine, question: str) -> tuple[list[str], float
     return ranking, (results[0].score if results else 0.0)
 
 
-def main() -> None:
-    engine = create_engine()
-    questions = [json.loads(line) for line in QUESTIONS_FILE.read_text(encoding="utf-8").splitlines() if line.strip()]
-    in_domain_scores, off_topic_scores, reciprocal_ranks = [], [], []
-    hits_at_1 = hits_at_5 = 0
+@dataclass(frozen=True)
+class QuestionResult:
+    expected: list[str]
+    rank: int | None  # rang de la bonne fiche (None : absente des documents trouvés)
+    best_score: float
+    correct: bool  # la réponse renvoyée cite la bonne fiche, ou dit « rien trouvé » si hors sujet
+    first_cited: str
 
-    print(f"{'rang':>4}  {'score':>5}  {'attendu':<8} {'1er':<10} question")
+
+def score_question(engine: RagEngine, item: dict) -> QuestionResult:
+    history = item.get("history", [])
+    expected = item["expected"]
+    ranking, best_score = document_ranking(engine, build_search_query(item["question"], history))
+    cited = [
+        source.passage.document_id for source in engine.answer(item["question"], previous_questions=history).sources
+    ]
+    rank = next((position for position, doc in enumerate(ranking, 1) if doc in expected), None)
+    correct = bool(set(cited) & set(expected)) if expected else not cited
+    return QuestionResult(expected, rank, best_score, correct, cited[0] if cited else "(rien)")
+
+
+def print_details(item: dict, result: QuestionResult) -> None:
+    rank = (result.rank or ">") if result.expected else "-"
+    history = item.get("history", [])
+    question = item["question"] + (f"  (après : {history[-1]})" if history else "")
+    print(
+        f"{rank:>4}  {result.best_score:5.2f}  {'ok' if result.correct else 'NON':<4}  "
+        f"{'/'.join(result.expected) or '(aucun)':<12} {result.first_cited:<14} {question}"
+    )
+
+
+def print_summary(name: str, results: list[QuestionResult], min_score: float) -> None:
+    in_domain = [r for r in results if r.expected]
+    off_topic = [r.best_score for r in results if not r.expected]
+    scores = sorted(r.best_score for r in in_domain)
+    total, correct = len(in_domain), sum(r.correct for r in results)
+    mrr = sum(1 / r.rank for r in in_domain if r.rank) / total
+    hits_at_1 = sum(r.rank == 1 for r in in_domain) / total
+    hits_at_5 = sum(r.rank is not None and r.rank <= 5 for r in in_domain) / total
+    print(f"\n[{name}] {total} questions du domaine, {len(off_topic)} hors sujet")
+    print(
+        f"  hit@1 = {hits_at_1:.0%}   hit@5 = {hits_at_5:.0%}   MRR = {mrr:.2f}   "
+        f"réponses correctes = {correct}/{len(results)} ({correct / len(results):.0%})"
+    )
+    print(
+        f"  meilleur score — domaine : min {scores[0]:.2f}, médiane {scores[total // 2]:.2f} ; "
+        f"hors sujet : max {max(off_topic, default=0):.2f}"
+    )
+    print(f"  seuil RAG_MIN_SCORE = {min_score} : {threshold_effect(scores, off_topic, min_score)}")
+
+
+def print_thresholds(results: list[QuestionResult]) -> None:
+    """Effet de chaque seuil possible, pour choisir RAG_MIN_SCORE."""
+    in_domain = [r.best_score for r in results if r.expected]
+    off_topic = [r.best_score for r in results if not r.expected]
+    if not off_topic:
+        return
+    low, high = min(in_domain + off_topic), max(off_topic)
+    print("  autres seuils possibles :")
+    for step in range(int((high - low) * 100) + 2):
+        threshold = round(low + step / 100, 2)
+        print(f"    {threshold:.2f} : {threshold_effect(in_domain, off_topic, threshold)}")
+
+
+def threshold_effect(in_domain: list[float], off_topic: list[float], threshold: float) -> str:
+    rejected = sum(score < threshold for score in in_domain)
+    accepted = sum(score >= threshold for score in off_topic)
+    return f"domaine rejeté {rejected}/{len(in_domain)}, hors sujet accepté {accepted}/{len(off_topic)}"
+
+
+def evaluate(engine: RagEngine, name: str, questions: list[dict], details: bool) -> None:
+    if details:
+        print(f"\n{'rang':>4}  {'score':>5}  rép.  {'attendu':<12} {'cité en 1er':<14} question")
+    results = []
     for item in questions:
-        ranking, best_score = document_ranking(engine, item["question"])
-        expected = item["expected"]
-        if not expected:
-            off_topic_scores.append(best_score)
-            print(f"{'-':>4}  {best_score:5.2f}  {'(aucun)':<8} {ranking[0]:<10} {item['question']}")
-            continue
-        rank = next((position for position, doc in enumerate(ranking, 1) if doc in expected), None)
-        in_domain_scores.append(best_score)
-        reciprocal_ranks.append(1 / rank if rank else 0.0)
-        hits_at_1 += rank == 1
-        hits_at_5 += rank is not None and rank <= 5
-        print(f"{rank or '>':>4}  {best_score:5.2f}  {'/'.join(expected):<8} {ranking[0]:<10} {item['question']}")
+        results.append(score_question(engine, item))
+        if details:
+            print_details(item, results[-1])
+    print_summary(name, results, engine.min_score)
+    if details:
+        print_thresholds(results)
 
-    total = len(in_domain_scores)
-    print(f"\n{total} questions du domaine, {len(off_topic_scores)} hors sujet — index : {len(engine.index)} passages")
-    mrr = sum(reciprocal_ranks) / total
-    print(f"hit@1 = {hits_at_1 / total:.0%}   hit@5 = {hits_at_5 / total:.0%}   MRR = {mrr:.2f}")
-    print(
-        f"meilleur score — domaine : min {min(in_domain_scores):.2f}, médiane "
-        f"{sorted(in_domain_scores)[total // 2]:.2f} ; hors sujet : max {max(off_topic_scores):.2f}"
-    )
-    rejected = sum(score < engine.min_score for score in in_domain_scores)
-    accepted = sum(score >= engine.min_score for score in off_topic_scores)
-    print(
-        f"seuil actuel RAG_MIN_SCORE = {engine.min_score} : {rejected} question(s) du domaine rejetée(s), "
-        f"{accepted} question(s) hors sujet acceptée(s)"
-    )
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Évalue la recherche de l'AI Engine.")
+    parser.add_argument("sets", nargs="*", metavar="jeu", help="dev et/ou test (par défaut : les deux)")
+    parser.add_argument("-v", "--details", action="store_true", help="affiche le résultat de chaque question")
+    args = parser.parse_args()
+    if unknown := set(args.sets) - set(QUESTION_SETS):
+        parser.error(f"jeu inconnu : {', '.join(sorted(unknown))} (choix : {', '.join(QUESTION_SETS)})")
+
+    engine = create_engine()
+    print(f"Index : {len(engine.index)} passages")
+    for name in args.sets or QUESTION_SETS:
+        evaluate(engine, name, load_questions(QUESTION_SETS[name]), args.details)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
-"""Nettoyage du Markdown des fiches et détection simple de la langue d'une question."""
+"""Nettoyage du Markdown des fiches, détection simple de la langue et des salutations."""
 
 import re
+import unicodedata
 from typing import Literal
 
 Language = Literal["fr", "ar", "en"]
@@ -10,6 +11,31 @@ _BOLD = re.compile(r"\*\*(.+?)\*\*")
 _ITALIC = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])")
 _TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}")
 _SPACES = re.compile(r"[ \t]+")
+_WORDS = re.compile(r"\w+")
+
+# Mots de salutation, de remerciement et de politesse (français, arabe, anglais, darija en
+# lettres latines). Un message composé uniquement de ces mots n'est pas une question.
+_SMALL_TALK_WORDS = frozenset(
+    """
+    bonjour bonsoir salut coucou allo merci beaucoup bien bonne journee soiree au revoir a bientot
+    ca va comment vas tu vous allez et toi ok okay daccord d accord super parfait pour ton votre aide
+    hello hi hey thanks thank you very much good morning evening bye goodbye how are fine
+    salam slm salamo alaikoum alikoum aleykoum labas chokran choukran shukran
+    مرحبا اهلا أهلا السلام عليكم سلام شكرا جزيلا صباح مساء الخير النور كيف حالك حالكم بخير
+    """.split()
+)
+
+
+def is_small_talk(text: str) -> bool:
+    """Vrai pour « Bonjour », « Merci beaucoup ! », « مرحبا، كيف حالك؟ » : rien à chercher.
+
+    Une vraie question contient au moins un autre mot (« Bonjour, comment renouveler mon
+    permis ? ») et suit le chemin normal. Les accents et signes diacritiques sont ignorés.
+    """
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    plain = "".join(char for char in decomposed if not unicodedata.combining(char))
+    words = _WORDS.findall(plain)
+    return bool(words) and all(word in _SMALL_TALK_WORDS for word in words)
 
 
 def first_url(markdown: str) -> str | None:

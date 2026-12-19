@@ -1,9 +1,10 @@
 """Calcul des embeddings : un texte devient un vecteur de 384 nombres, comparable par cosinus.
 
-Le modèle paraphrase-multilingual-MiniLM-L12-v2 (sentence-transformers, licence Apache-2.0)
-place au même endroit des phrases de même sens, qu'elles soient en français, en arabe
-ou en anglais. On l'exécute au format ONNX avec onnxruntime, comme sentence-transformers :
-  1. tokenisation avec le tokenizer du modèle, tronquée à 128 tokens ;
+Le modèle multilingual-e5-small (intfloat, licence MIT) est entraîné à rapprocher une question
+des passages qui y répondent, qu'ils soient en français, en arabe ou en anglais. Il demande
+de préfixer les textes : « query: » pour une question, « passage: » pour un passage indexé.
+On l'exécute au format ONNX avec onnxruntime :
+  1. tokenisation avec le tokenizer du modèle, tronquée à 512 tokens ;
   2. passage dans le réseau : un vecteur par token ;
   3. moyenne des vecteurs des vrais tokens, sans le remplissage (mean pooling) ;
   4. normalisation : le produit scalaire de deux vecteurs devient leur similarité cosinus.
@@ -20,17 +21,17 @@ from tokenizers import Padding, Tokenizer, Truncation
 
 from config import Settings
 
-# Longueur d'entraînement du modèle (sentence_bert_config.json : max_seq_length)
-MAX_TOKENS = 128
 _BATCH_SIZE = 32
 
 
 class Embedder(Protocol):
     """Ce dont l'index a besoin : les tests le remplacent par un faux, sans modèle."""
 
-    id: str  # identifie le modèle : entre dans l'empreinte de l'index
+    id: str  # identifie le modèle et sa configuration : entre dans l'empreinte de l'index
 
-    def embed(self, texts: Sequence[str]) -> np.ndarray: ...
+    def embed_query(self, text: str) -> np.ndarray: ...
+
+    def embed_passages(self, texts: Sequence[str]) -> np.ndarray: ...
 
 
 def normalize(vectors: np.ndarray) -> np.ndarray:
@@ -39,18 +40,35 @@ def normalize(vectors: np.ndarray) -> np.ndarray:
 
 
 class OnnxEmbedder:
-    def __init__(self, model_dir: Path, model_file: str, model_id: str):
+    def __init__(
+        self,
+        model_dir: Path,
+        model_file: str,
+        model_id: str,
+        *,
+        query_prefix: str = "",
+        passage_prefix: str = "",
+        max_tokens: int = 512,
+    ):
         self.id = model_id
+        self._query_prefix = query_prefix
+        self._passage_prefix = passage_prefix
         self._tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json")).compile()
         pad_token = "<pad>"
         self._padding = Padding(pad_id=self._tokenizer.token_to_id(pad_token), pad_token=pad_token)
-        self._truncation = Truncation(max_length=MAX_TOKENS)
+        self._truncation = Truncation(max_length=max_tokens)
         self._session = ort.InferenceSession(str(model_dir / model_file), providers=["CPUExecutionProvider"])
         self._input_names = {node.name for node in self._session.get_inputs()}
         outputs = [node.name for node in self._session.get_outputs()]
         self._output = "last_hidden_state" if "last_hidden_state" in outputs else outputs[0]
 
-    def embed(self, texts: Sequence[str]) -> np.ndarray:
+    def embed_query(self, text: str) -> np.ndarray:
+        return self._embed([self._query_prefix + text])[0]
+
+    def embed_passages(self, texts: Sequence[str]) -> np.ndarray:
+        return self._embed([self._passage_prefix + text for text in texts])
+
+    def _embed(self, texts: Sequence[str]) -> np.ndarray:
         batches = [self._embed_batch(texts[i : i + _BATCH_SIZE]) for i in range(0, len(texts), _BATCH_SIZE)]
         return normalize(np.vstack(batches)) if batches else np.zeros((0, 0), dtype=np.float32)
 
@@ -78,5 +96,16 @@ def create_embedder(settings: Settings) -> OnnxEmbedder:
                 revision=settings.embedding_model_revision,
                 local_dir=model_dir,
             )
-    model_id = f"{settings.embedding_model}@{settings.embedding_model_revision[:12]}/{settings.embedding_model_file}"
-    return OnnxEmbedder(model_dir, settings.embedding_model_file, model_id)
+    # Tout ce qui change les vecteurs : modèle, version, fichier, préfixes, longueur maximale
+    model_id = (
+        f"{settings.embedding_model}@{settings.embedding_model_revision[:12]}/{settings.embedding_model_file}"
+        f"|{settings.embedding_query_prefix!r}|{settings.embedding_passage_prefix!r}|{settings.embedding_max_tokens}"
+    )
+    return OnnxEmbedder(
+        model_dir,
+        settings.embedding_model_file,
+        model_id,
+        query_prefix=settings.embedding_query_prefix,
+        passage_prefix=settings.embedding_passage_prefix,
+        max_tokens=settings.embedding_max_tokens,
+    )

@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from config import get_settings
-from rag.embedder import MAX_TOKENS, create_embedder
+from rag.embedder import create_embedder
 
 settings = get_settings()
 MODEL_DIR = settings.models_dir / settings.embedding_model.split("/")[-1]
@@ -24,21 +24,28 @@ def embedder():
 
 
 def test_vectors_are_normalized_with_384_dimensions(embedder):
-    vectors = embedder.embed(["Comment renouveler mon permis ?", "Visite technique"])
+    vectors = embedder.embed_passages(["Comment renouveler mon permis ?", "Visite technique"])
 
     assert vectors.shape == (2, 384)
     np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), 1.0, rtol=1e-5)
+    assert embedder.embed_query("Visite technique").shape == (384,)
 
 
-def test_same_question_in_french_and_arabic_are_close(embedder):
-    french, arabic, unrelated = embedder.embed(
-        ["Comment renouveler mon permis de conduire ?", "كيف أجدد رخصة السياقة؟", "Quelle est la recette du couscous ?"]
+def test_question_is_closer_to_the_passage_that_answers_it_in_any_language(embedder):
+    renewal, couscous = embedder.embed_passages(
+        [
+            "Renouvellement du permis. Le permis de conduire est valable 10 ans ; "
+            "son renouvellement se demande en ligne sur E-ROKHSATI.",
+            "Recette du couscous. Faire cuire la semoule à la vapeur avec les légumes.",
+        ]
     )
 
-    assert french @ arabic > 0.8
-    assert french @ unrelated < 0.2
+    for question in ("Comment renouveler mon permis de conduire ?", "كيف أجدد رخصة السياقة؟"):
+        query = embedder.embed_query(question)
+        # Les similarités e5 sont tassées (≈ 0,7 à 0,95) : on compare, on ne fixe pas de valeur absolue
+        assert query @ renewal > query @ couscous + 0.05
 
 
 def test_long_texts_are_truncated_instead_of_failing(embedder):
-    assert embedder.embed(["mot " * (MAX_TOKENS * 3)]).shape == (1, 384)
-    assert embedder.embed([]).shape[0] == 0
+    assert embedder.embed_passages(["mot " * (settings.embedding_max_tokens * 3)]).shape == (1, 384)
+    assert embedder.embed_passages([]).shape[0] == 0

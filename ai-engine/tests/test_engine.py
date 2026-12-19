@@ -61,6 +61,15 @@ def test_unrelated_question_returns_no_source(engine: RagEngine):
     assert result.confidence < engine.min_score
 
 
+def test_greeting_gets_a_presentation_without_searching(engine: RagEngine):
+    result = engine.answer("Bonjour !")
+
+    assert result.sources == []
+    assert "assistant NARSA" in result.answer
+    assert result.confidence is None
+    assert engine.answer("السلام عليكم").answer.startswith("مرحبا")
+
+
 def test_answer_language_follows_the_question_or_the_request(engine: RagEngine):
     assert engine.answer("كيف أجدد رخصة السياقة؟").language == "ar"
     english = engine.answer("visite technique", language="en")

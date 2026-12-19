@@ -14,7 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent
 
 APP_NAME = "NARSA Chatbot — AI Engine"
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 
 
 class Settings(BaseSettings):
@@ -28,17 +28,25 @@ class Settings(BaseSettings):
     models_dir: Path = BASE_DIR / "models"
 
     # Modèle d'embeddings : dépôt Hugging Face, version figée (commit) et fichier ONNX.
-    # La version quantifiée (118 Mo) remplace le modèle complet (470 Mo) : voir evaluation/README.md.
-    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    embedding_model_revision: str = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
-    embedding_model_file: str = "onnx/model_quint8_avx2.onnx"
+    # multilingual-e5-small, entraîné pour retrouver des documents à partir d'une question ;
+    # version quantifiée (118 Mo) plutôt que complète (470 Mo) : voir evaluation/README.md.
+    embedding_model: str = "intfloat/multilingual-e5-small"
+    embedding_model_revision: str = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+    embedding_model_file: str = "onnx/model_qint8_avx512_vnni.onnx"
+    # Préfixes exigés par les modèles e5 pour distinguer une question d'un passage à retrouver
+    embedding_query_prefix: str = "query: "
+    embedding_passage_prefix: str = "passage: "
+    # Longueur maximale lue par le modèle, en tokens (512 pour e5)
+    embedding_max_tokens: int = Field(default=512, ge=16, le=512)
 
     # Nombre de passages récupérés par défaut (la requête peut le changer : options.top_k)
     rag_top_k: int = Field(default=5, ge=1, le=20)
     # Score minimal (similarité cosinus) pour qu'un passage soit jugé pertinent.
     # En dessous, l'AI Engine répond qu'il n'a rien trouvé plutôt que d'inventer.
-    # 0,45 : aucune question du domaine rejetée sur le jeu d'évaluation (voir evaluation/README.md).
-    rag_min_score: float = Field(default=0.45, ge=0, le=1)
+    # Les scores e5 sont tassés (≈ 0,77 sans rapport, 0,85 à 0,92 pour une bonne réponse).
+    # Règle : le seuil le plus haut qui ne rejette aucune question du domaine du jeu dev
+    # (voir evaluation/README.md). Il n'écarte que les questions très éloignées du sujet.
+    rag_min_score: float = Field(default=0.80, ge=0, le=1)
 
     @field_validator("knowledge_dir", "embeddings_dir", "models_dir")
     @classmethod

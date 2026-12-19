@@ -1,7 +1,7 @@
 """Nettoyage du texte, détection de la langue et découpage en passages."""
 
 from nlp.chunking import DEFAULT_MAX_WORDS, chunk_document
-from nlp.text import detect_language, first_url, to_plain_text
+from nlp.text import detect_language, first_url, is_small_talk, to_plain_text
 from rag.engine import build_passages
 from rag.knowledge import load_documents
 from tests.conftest import REAL_KNOWLEDGE_DIR
@@ -33,6 +33,13 @@ def test_language_detection():
     assert detect_language("كيف أجدد رخصة السياقة؟") == "ar"
     assert detect_language("Comment renouveler mon permis ?") == "fr"
     assert detect_language("123 ?") == "fr"
+
+
+def test_small_talk_is_recognised_but_not_real_questions():
+    for message in ("Bonjour", "Merci beaucoup pour ton aide !", "Ça va ?", "Hello", "مرحبا، كيف حالك؟", "Salam"):
+        assert is_small_talk(message), message
+    for message in ("Bonjour, comment renouveler mon permis ?", "Merci, et pour une moto ?", "?", "permis"):
+        assert not is_small_talk(message), message
 
 
 def test_sections_follow_the_fiche_grid_and_skip_sources():

@@ -5,8 +5,10 @@ Deux niveaux :
 2. dans chaque section, des fenêtres d'au plus `max_words` mots, coupées entre deux
    phrases ou deux éléments de liste.
 
-Pourquoi des passages courts : le modèle d'embeddings lit au plus 128 tokens, soit
-environ 70 à 90 mots en français. Au-delà, la fin du passage serait ignorée.
+Pourquoi des passages de 100 mots : assez longs pour garder leur contexte, assez courts pour
+qu'un passage traite d'un seul point (une condition, un tarif). 100 mots donnent de meilleurs
+résultats que 50 ou 150 sur le jeu d'évaluation (voir evaluation/README.md). Le modèle
+d'embeddings lit jusqu'à 512 tokens : aucun passage n'est tronqué.
 """
 
 import re
@@ -15,9 +17,8 @@ from dataclasses import dataclass
 from nlp.text import first_url, to_plain_text
 
 # À incrémenter quand le découpage ou le texte indexé change : l'index sera reconstruit
-CHUNKER_VERSION = 4
-# 50 mots + titre + section ≈ 100 tokens en médiane : marge pour les chiffres et sigles
-DEFAULT_MAX_WORDS = 50
+CHUNKER_VERSION = 5
+DEFAULT_MAX_WORDS = 100
 # Une dernière fenêtre plus courte (ex. « [Officiel] » seul) est rattachée à la précédente
 _MIN_WORDS = 8
 
@@ -47,8 +48,8 @@ class Passage:
     def embedding_text(self) -> str:
         """Texte réellement indexé : le titre et la section situent le passage.
 
-        Les adresses web sont retirées : elles consomment beaucoup de tokens (limite de 128)
-        sans rien apporter au sens. Elles restent dans l'extrait affiché (`text`).
+        Les adresses web sont retirées : elles consomment beaucoup de tokens sans rien
+        apporter au sens. Elles restent dans l'extrait affiché (`text`).
         """
         # Présentations et registre : la section est le titre lui-même, inutile de le répéter
         context = self.titre if self.section == self.titre else f"{self.titre}. {self.section}"

@@ -46,6 +46,14 @@ def test_unknown_topic_returns_200_with_no_source(client: TestClient):
     assert body["confidence"] < 0.3
 
 
+def test_greeting_returns_a_presentation_with_null_confidence(client: TestClient):
+    body = client.post("/v1/query", json={"question": "Merci beaucoup"}).json()
+
+    assert body["sources"] == []
+    assert "assistant NARSA" in body["answer"]
+    assert body["confidence"] is None
+
+
 def test_short_follow_up_uses_the_previous_user_question(client: TestClient):
     history = [{"role": "user", "content": "Combien coûte la visite technique ?"}]
     body = client.post("/v1/query", json={"question": "Et ensuite ?", "history": history}).json()

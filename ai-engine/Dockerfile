@@ -30,7 +30,7 @@ WORKDIR /app
 COPY requirements.lock .
 RUN pip install --require-hashes --only-binary :all: -r requirements.lock
 
-# Téléchargement du modèle (113 Mo, version figée dans config.py) dans sa propre couche :
+# Téléchargement du modèle (135 Mo, version figée dans config.py) dans sa propre couche :
 # il n'est refait que si config.py ou rag/embedder.py change, pas à chaque modification d'une fiche.
 COPY config.py ./
 COPY rag/__init__.py rag/embedder.py ./rag/

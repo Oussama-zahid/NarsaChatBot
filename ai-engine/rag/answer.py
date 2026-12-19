@@ -27,6 +27,10 @@ _MESSAGES: dict[Language, dict[str, str]] = {
             "Je n'ai trouvé aucune information fiable sur ce point dans la base de connaissances NARSA. "
             "Pour une réponse sûre, consultez khadamatnarsa.ma ou contactez la NARSA."
         ),
+        "small_talk": (
+            "Bonjour ! Je suis l'assistant NARSA. Posez-moi une question sur le permis de conduire, "
+            "la carte grise, la visite technique, les amendes ou les démarches auprès de la NARSA."
+        ),
     },
     "ar": {
         "intro": "إليك أقرب المقاطع إلى سؤالك في قاعدة معارف NARSA (وهي مكتوبة بالفرنسية):",
@@ -36,6 +40,10 @@ _MESSAGES: dict[Language, dict[str, str]] = {
         "not_found": (
             "لم أجد معلومات موثوقة حول هذه النقطة في قاعدة معارف NARSA. "
             "للحصول على جواب مؤكد، يُرجى زيارة khadamatnarsa.ma أو التواصل مع NARSA."
+        ),
+        "small_talk": (
+            "مرحبا! أنا مساعد NARSA. اطرح عليّ سؤالا حول رخصة السياقة أو البطاقة الرمادية "
+            "أو الفحص التقني أو المخالفات أو الإجراءات لدى NARSA."
         ),
     },
     "en": {
@@ -47,6 +55,10 @@ _MESSAGES: dict[Language, dict[str, str]] = {
         "not_found": (
             "I found no reliable information on this point in the NARSA knowledge base. "
             "For a reliable answer, check khadamatnarsa.ma or contact NARSA."
+        ),
+        "small_talk": (
+            "Hello! I am the NARSA assistant. Ask me about driving licences, vehicle registration, "
+            "technical inspection, fines or NARSA procedures."
         ),
     },
 }
@@ -60,6 +72,10 @@ class RetrievedPassage:
 
 def not_found_message(language: Language) -> str:
     return _MESSAGES[language]["not_found"]
+
+
+def small_talk_message(language: Language) -> str:
+    return _MESSAGES[language]["small_talk"]
 
 
 def select_cited_passages(passages: Sequence[RetrievedPassage]) -> list[RetrievedPassage]:
