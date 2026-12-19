@@ -33,6 +33,11 @@ def test_language_detection():
     assert detect_language("كيف أجدد رخصة السياقة؟") == "ar"
     assert detect_language("Comment renouveler mon permis ?") == "fr"
     assert detect_language("123 ?") == "fr"
+    assert detect_language("How can I renew my driving licence?") == "en"
+    assert detect_language("Is car insurance mandatory in Morocco?") == "en"
+    # « car » et « a » existent aussi en français : ils ne font pas basculer vers l'anglais
+    assert detect_language("Il a une voiture, car il travaille loin") == "fr"
+    assert detect_language("Hello") == "en"
 
 
 def test_small_talk_is_recognised_but_not_real_questions():
@@ -72,6 +77,14 @@ def test_embedding_text_has_context_but_no_urls():
 
     assert passage.embedding_text() == "Titre. Où. En ligne ; ou en agence."
     assert "https://e.ma/x" in passage.text
+
+
+def test_translated_titles_are_indexed_but_not_displayed():
+    body = "**Où.** En agence."
+    passage = chunk_document("T1", "Fiche T1", "Titre", body, None, translated_titles="عنوان / Title")[0]
+
+    assert passage.embedding_text() == "Titre (عنوان / Title). Où. En agence."
+    assert passage.text == "En agence."
 
 
 def test_real_knowledge_base_gives_short_passages_for_every_document():

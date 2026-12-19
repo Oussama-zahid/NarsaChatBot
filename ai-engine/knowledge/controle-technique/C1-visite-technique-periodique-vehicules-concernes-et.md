@@ -1,6 +1,8 @@
 ---
 id: "C1"
 titre: "Visite technique périodique : véhicules concernés et périodicité"
+titre_ar: "الفحص التقني الدوري: المركبات المعنية والدورية"
+titre_en: "Periodic technical inspection: vehicles concerned and frequency"
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"

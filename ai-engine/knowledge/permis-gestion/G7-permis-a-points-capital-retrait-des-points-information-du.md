@@ -1,6 +1,8 @@
 ---
 id: "G7"
 titre: "Permis à points : capital, retrait des points, information du conducteur"
+titre_ar: "الرخصة بالنقط: الرصيد، سحب النقط، إخبار السائق"
+titre_en: "Points-based licence: balance, point deductions, driver notification"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

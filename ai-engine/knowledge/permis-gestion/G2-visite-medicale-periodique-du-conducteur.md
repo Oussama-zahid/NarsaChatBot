@@ -1,6 +1,8 @@
 ---
 id: "G2"
 titre: "Visite médicale périodique du conducteur"
+titre_ar: "الفحص الطبي الدوري للسائق"
+titre_en: "Periodic medical check-up of the driver"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

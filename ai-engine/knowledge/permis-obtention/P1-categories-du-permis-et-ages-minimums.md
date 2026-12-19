@@ -1,6 +1,8 @@
 ---
 id: "P1"
 titre: "Catégories du permis et âges minimums"
+titre_ar: "أصناف الرخصة والأعمار الدنيا"
+titre_en: "Licence categories and minimum ages"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

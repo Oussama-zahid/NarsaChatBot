@@ -1,6 +1,8 @@
 ---
 id: "P8"
 titre: "Cas particuliers : étrangers résidents et candidats en situation de handicap"
+titre_ar: "حالات خاصة: الأجانب المقيمون والمترشحون في وضعية إعاقة"
+titre_en: "Special cases: foreign residents and candidates with disabilities"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

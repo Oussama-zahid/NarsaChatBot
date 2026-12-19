@@ -23,6 +23,9 @@ class Document:
     consulte_le: str
     sources: tuple[str, ...]
     body: str
+    # Facultatifs : titre traduit, indexé pour les questions en arabe et en anglais
+    titre_ar: str = ""
+    titre_en: str = ""
 
     @property
     def label(self) -> str:
@@ -67,4 +70,6 @@ def _read(path: Path) -> Document:
         consulte_le=str(meta.get("consulte_le", "")),
         sources=tuple(str(url) for url in meta.get("sources") or ()),
         body=match.group(2),
+        titre_ar=str(meta.get("titre_ar") or ""),
+        titre_en=str(meta.get("titre_en") or ""),
     )

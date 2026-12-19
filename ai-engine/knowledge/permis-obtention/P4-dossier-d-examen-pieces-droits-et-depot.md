@@ -1,6 +1,8 @@
 ---
 id: "P4"
 titre: "Dossier d'examen : pièces, droits et dépôt"
+titre_ar: "ملف الامتحان: الوثائق والرسوم والإيداع"
+titre_en: "Exam file: documents, fees and submission"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "N7"
 titre: "Pièces communes, MRE et étrangers résidents"
+titre_ar: "الوثائق المشتركة، مغاربة العالم والأجانب المقيمون"
+titre_en: "Common documents, Moroccans abroad and foreign residents"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

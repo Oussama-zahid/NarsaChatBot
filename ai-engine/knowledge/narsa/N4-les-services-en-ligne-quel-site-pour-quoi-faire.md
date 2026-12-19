@@ -1,6 +1,8 @@
 ---
 id: "N4"
 titre: "Les services en ligne : quel site pour quoi faire ?"
+titre_ar: "الخدمات الإلكترونية: أي موقع لأي غرض؟"
+titre_en: "Online services: which website for what?"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "P5"
 titre: "Épreuve théorique (code de la route)"
+titre_ar: "الامتحان النظري (قانون السير)"
+titre_en: "Theory test (highway code)"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

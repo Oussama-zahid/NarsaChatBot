@@ -24,10 +24,12 @@ Le Backend le trouve à `http://localhost:8001` (variable `AI_ENGINE_URL`).
 Indexation (au démarrage, si une fiche a changé)
   knowledge/*.md → en-tête YAML + texte (rag/knowledge.py)
                → sections de la fiche, puis passages de 100 mots au plus (nlp/chunking.py)
+               → texte indexé : titre (+ titres arabe et anglais), section, passage
                → un vecteur de 384 nombres par passage, préfixe « passage: » (rag/embedder.py)
                → embeddings/index.json + vectors.npy (rag/index.py)
 
 Requête (POST /v1/query, main.py)
+  langue de la réponse : celle demandée, ou détectée (arabe, anglais, sinon français)
   salutation seule (« Bonjour », « Merci ») → message de présentation, sans recherche
   question (+ question précédente si c'est une relance courte)
      → vecteur, préfixe « query: » → 5 passages les plus proches (similarité cosinus)
@@ -63,6 +65,13 @@ viendra se brancher dans `rag/answer.py`.
   quelques millisecondes.
 - **Passages de 100 mots au plus** : meilleurs résultats que 50 ou 150 mots ; le modèle lit jusqu'à
   512 tokens, aucun passage n'est tronqué.
+- **Titres des fiches traduits en arabe et en anglais** (`titre_ar`, `titre_en` dans l'en-tête) et
+  ajoutés au texte indexé : une question en arabe retrouve mieux une fiche rédigée en français
+  (MRR de 0,49 à 0,62 sur les questions en arabe du jeu test). Traduire 58 titres coûte moins
+  que traduire les fiches entières, qu'il faudrait tenir à jour en trois langues.
+- **Détection de la langue sans bibliothèque** (`nlp/text.py`) : l'arabe par son alphabet,
+  l'anglais en comptant ses mots grammaticaux (« the », « how », « my »…) face aux mots français.
+  Les questions sont courtes, et les bibliothèques de détection sont peu fiables sur quelques mots.
 - **Salutations reconnues par une règle** (`nlp/text.py`) plutôt que par le score : les scores e5
   sont tassés et « Bonjour » obtiendrait un score proche de celui d'une vraie question.
 

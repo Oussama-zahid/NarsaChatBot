@@ -1,6 +1,8 @@
 ---
 id: "N6"
 titre: "Faire une démarche pour quelqu'un d'autre (procuration)"
+titre_ar: "إنجاز إجراء لفائدة شخص آخر (وكالة)"
+titre_en: "Doing a procedure for someone else (power of attorney)"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

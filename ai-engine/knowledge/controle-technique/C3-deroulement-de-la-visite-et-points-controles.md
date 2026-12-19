@@ -1,6 +1,8 @@
 ---
 id: "C3"
 titre: "Déroulement de la visite et points contrôlés"
+titre_ar: "مراحل الفحص والنقاط المراقبة"
+titre_en: "How the inspection works and what is checked"
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"

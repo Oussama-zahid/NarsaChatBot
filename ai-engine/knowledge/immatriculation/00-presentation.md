@@ -1,6 +1,8 @@
 ---
 id: "presentation-immatriculation"
 titre: "Carte grise : des barèmes officiels, des plaques latines au 1er janvier 2027"
+titre_ar: "البطاقة الرمادية: تعريفات رسمية، ولوحات بالحروف اللاتينية ابتداء من فاتح يناير 2027"
+titre_en: "Registration certificate: official fees, Latin-letter plates from 1 January 2027"
 domaine: "immatriculation"
 type: "presentation"
 consulte_le: "2026-12-17"

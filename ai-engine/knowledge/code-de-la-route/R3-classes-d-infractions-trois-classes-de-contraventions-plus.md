@@ -1,6 +1,8 @@
 ---
 id: "R3"
 titre: "Classes d'infractions : trois classes de contraventions, plus les délits"
+titre_ar: "أصناف المخالفات: ثلاث درجات من المخالفات، إضافة إلى الجنح"
+titre_en: "Classes of offences: three classes of traffic violations, plus misdemeanours"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

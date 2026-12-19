@@ -1,6 +1,8 @@
 ---
 id: "R5"
 titre: "Radars : payer, consulter ou contester une amende"
+titre_ar: "الرادارات: أداء غرامة أو الاطلاع عليها أو الطعن فيها"
+titre_en: "Speed cameras: pay, check or contest a fine"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

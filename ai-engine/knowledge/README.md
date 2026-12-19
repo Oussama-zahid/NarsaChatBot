@@ -29,6 +29,8 @@ qu'il faut conserver avec chaque passage indexé, pour pouvoir citer la source :
 ---
 id: "P1"                     # identifiant stable, à citer dans les réponses
 titre: "Catégories du permis et âges minimums"
+titre_ar: "أصناف الرخصة والأعمار الدنيا"      # facultatif : titre traduit en arabe
+titre_en: "Licence categories and minimum ages"  # facultatif : titre traduit en anglais
 domaine: "permis-obtention"
 type: "fiche"                # fiche | presentation | registre
 consulte_le: "2026-12-17"    # date de consultation des sources
@@ -36,6 +38,11 @@ sources:                     # URL citées dans la fiche
   - "https://www.narsa.ma/fr/permis-de-conduire"
 ---
 ```
+
+Les fiches sont rédigées en français. `titre_ar` et `titre_en` sont ajoutés au texte indexé
+(jamais affichés) pour qu'une question posée en arabe ou en anglais retrouve la bonne fiche :
+sur le jeu de questions de réglage, la bonne fiche arrive en tête pour 3 questions en arabe
+sur 4, contre 1 sans ces titres (voir `evaluation/README.md`).
 
 Le corps de chaque fiche suit la même grille : résumé, conditions, pièces à fournir,
 étapes, frais, délais, lieu de la démarche, textes de référence, sources et points
@@ -101,7 +108,8 @@ Vérifications à faire avant la mise en production :
 ## Mettre à jour une fiche
 
 1. Modifier le fichier de la fiche, en gardant la grille et les étiquettes de preuve.
-2. Mettre à jour `consulte_le` et la liste `sources` de l'en-tête.
+2. Mettre à jour `consulte_le` et la liste `sources` de l'en-tête. Si le titre change,
+   mettre aussi à jour `titre_ar` et `titre_en` (un test vérifie que chaque fiche les a).
 3. Si le changement lève ou crée une divergence, mettre à jour `registre-contradictions.md`.
 4. Reconstruire l'index du moteur RAG : les embeddings sont générés à partir de ce
    dossier et ne sont pas versionnés (voir `docs/PROJECT_ARCHITECTURE.md`).

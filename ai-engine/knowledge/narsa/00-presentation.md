@@ -1,6 +1,8 @@
 ---
 id: "presentation-narsa"
 titre: "La NARSA : 711 agences Barid et une dizaine de portails en ligne"
+titre_ar: "NARSA: 711 وكالة بريد وحوالي عشر بوابات إلكترونية"
+titre_en: "NARSA: 711 Barid post offices and about ten online portals"
 domaine: "narsa"
 type: "presentation"
 consulte_le: "2026-12-17"

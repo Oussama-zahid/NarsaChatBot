@@ -1,6 +1,8 @@
 ---
 id: "G9"
 titre: "Perte de tous les points : annulation et nouveau permis"
+titre_ar: "فقدان جميع النقط: الإلغاء ورخصة جديدة"
+titre_en: "Losing all points: cancellation and a new licence"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

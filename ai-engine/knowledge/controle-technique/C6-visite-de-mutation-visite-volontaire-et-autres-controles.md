@@ -1,6 +1,8 @@
 ---
 id: "C6"
 titre: "Visite de mutation, visite volontaire et autres contrôles obligatoires"
+titre_ar: "فحص نقل الملكية والفحص الاختياري وفحوصات إجبارية أخرى"
+titre_en: "Change-of-ownership inspection, voluntary inspection and other mandatory checks"
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"

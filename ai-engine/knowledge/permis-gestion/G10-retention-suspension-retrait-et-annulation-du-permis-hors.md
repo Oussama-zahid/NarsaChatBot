@@ -1,6 +1,8 @@
 ---
 id: "G10"
 titre: "Rétention, suspension, retrait et annulation du permis (hors points)"
+titre_ar: "الاحتفاظ بالرخصة وتوقيفها وسحبها وإلغاؤها (خارج النقط)"
+titre_en: "Retention, suspension, withdrawal and cancellation of the licence (outside points)"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

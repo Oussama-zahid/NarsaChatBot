@@ -1,6 +1,8 @@
 ---
 id: "P9"
 titre: "Réformes du permis annoncées en 2024-2026 (aucune adoptée)"
+titre_ar: "إصلاحات الرخصة المعلنة في 2024-2026 (لم يُعتمد أي منها)"
+titre_en: "Licence reforms announced in 2024-2026 (none adopted)"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "presentation-code-de-la-route"
 titre: "Code de la route : payer l'amende sous 24 heures la réduit presque de moitié"
+titre_ar: "مدونة السير: أداء الغرامة داخل 24 ساعة يخفضها إلى النصف تقريبا"
+titre_en: "Highway code: paying the fine within 24 hours nearly halves it"
 domaine: "code-de-la-route"
 type: "presentation"
 consulte_le: "2026-12-17"

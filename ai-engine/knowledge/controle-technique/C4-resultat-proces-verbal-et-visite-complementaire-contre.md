@@ -1,6 +1,8 @@
 ---
 id: "C4"
 titre: "Résultat, procès-verbal et visite complémentaire (« contre-visite »)"
+titre_ar: "النتيجة والمحضر والفحص التكميلي (إعادة الفحص)"
+titre_en: "Result, report and follow-up inspection (re-inspection)"
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"

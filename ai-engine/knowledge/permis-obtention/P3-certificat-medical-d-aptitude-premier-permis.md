@@ -1,6 +1,8 @@
 ---
 id: "P3"
 titre: "Certificat médical d'aptitude (premier permis)"
+titre_ar: "الشهادة الطبية للأهلية (أول رخصة)"
+titre_en: "Medical fitness certificate (first licence)"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

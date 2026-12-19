@@ -1,6 +1,8 @@
 ---
 id: "R4"
 titre: "Amendes transactionnelles et forfaitaires (ATF)"
+titre_ar: "الغرامات التصالحية والجزافية"
+titre_en: "Settlement and fixed fines (ATF)"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

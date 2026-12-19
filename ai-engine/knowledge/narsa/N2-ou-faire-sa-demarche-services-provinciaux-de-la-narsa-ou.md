@@ -1,6 +1,8 @@
 ---
 id: "N2"
 titre: "Où faire sa démarche : services provinciaux de la NARSA ou agences Barid"
+titre_ar: "أين تنجز إجراءك: المصالح الإقليمية لـ NARSA أو وكالات بريد"
+titre_en: "Where to apply: NARSA provincial offices or Barid post offices"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

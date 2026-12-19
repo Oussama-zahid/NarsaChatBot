@@ -1,6 +1,8 @@
 ---
 id: "G1"
 titre: "Renouvellement du permis (support de 10 ans)"
+titre_ar: "تجديد الرخصة (بطاقة صالحة 10 سنوات)"
+titre_en: "Licence renewal (10-year card)"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

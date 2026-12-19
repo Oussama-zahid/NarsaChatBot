@@ -16,6 +16,8 @@ def test_real_knowledge_base_loads_with_unique_ids():
     assert len([d for d in documents if d.type == "presentation"]) == 6
     assert len({d.id for d in documents}) == len(documents)
     assert all(d.sources and d.consulte_le == "2026-12-17" for d in fiches)
+    # Titres traduits (arabe, anglais) présents partout : ils aident la recherche multilingue
+    assert all(d.titre_ar and d.titre_en for d in documents)
 
 
 def test_labels_depend_on_document_type():
@@ -27,6 +29,10 @@ def test_labels_depend_on_document_type():
 
 def test_readme_is_ignored(knowledge_dir: Path):
     assert {d.id for d in load_documents(knowledge_dir)} == {"T1", "T2"}
+
+
+def test_translated_titles_are_optional(knowledge_dir: Path):
+    assert all(d.titre_ar == "" and d.titre_en == "" for d in load_documents(knowledge_dir))
 
 
 def test_missing_directory_is_reported(tmp_path: Path):

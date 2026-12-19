@@ -1,6 +1,8 @@
 ---
 id: "G6"
 titre: "Permis de conduire international (pour conduire à l'étranger)"
+titre_ar: "رخصة السياقة الدولية (للسياقة في الخارج)"
+titre_en: "International driving permit (for driving abroad)"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

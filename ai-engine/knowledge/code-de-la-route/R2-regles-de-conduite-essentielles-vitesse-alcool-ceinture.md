@@ -1,6 +1,8 @@
 ---
 id: "R2"
 titre: "Règles de conduite essentielles : vitesse, alcool, ceinture, enfants, casque, téléphone"
+titre_ar: "قواعد السياقة الأساسية: السرعة، الكحول، حزام السلامة، الأطفال، الخوذة، الهاتف"
+titre_en: "Essential driving rules: speed, alcohol, seat belt, children, helmet, phone"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

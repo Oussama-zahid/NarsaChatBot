@@ -1,6 +1,8 @@
 ---
 id: "P6"
 titre: "Épreuve pratique"
+titre_ar: "الامتحان التطبيقي"
+titre_en: "Practical test"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

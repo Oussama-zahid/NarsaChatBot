@@ -72,6 +72,8 @@ def test_greeting_gets_a_presentation_without_searching(engine: RagEngine):
 
 def test_answer_language_follows_the_question_or_the_request(engine: RagEngine):
     assert engine.answer("كيف أجدد رخصة السياقة؟").language == "ar"
+    # Le faux modèle ne relie pas l'anglais au français : la réponse est « rien trouvé », en anglais
+    assert engine.answer("How much is the technical inspection?").answer.startswith("I found no")
     english = engine.answer("visite technique", language="en")
     assert english.language == "en"
     assert english.answer.startswith("Here are")

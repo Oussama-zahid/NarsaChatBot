@@ -1,6 +1,8 @@
 ---
 id: "C2"
 titre: "Centres agréés, réseaux et rôle de la NARSA"
+titre_ar: "المراكز المعتمدة والشبكات ودور NARSA"
+titre_en: "Approved centres, networks and the role of NARSA"
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"

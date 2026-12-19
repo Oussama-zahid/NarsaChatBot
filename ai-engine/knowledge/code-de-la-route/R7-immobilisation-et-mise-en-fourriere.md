@@ -1,6 +1,8 @@
 ---
 id: "R7"
 titre: "Immobilisation et mise en fourrière"
+titre_ar: "توقيف المركبة ووضعها في المحجز"
+titre_en: "Vehicle immobilisation and impoundment"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "P2"
 titre: "Formation obligatoire en auto-école et coût de référence"
+titre_ar: "التكوين الإجباري في مدرسة تعليم السياقة والتكلفة المرجعية"
+titre_en: "Compulsory driving school training and reference cost"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

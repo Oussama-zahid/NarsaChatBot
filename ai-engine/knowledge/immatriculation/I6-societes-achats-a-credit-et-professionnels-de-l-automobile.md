@@ -1,6 +1,8 @@
 ---
 id: "I6"
 titre: "Sociétés, achats à crédit et professionnels de l'automobile (W18, WW)"
+titre_ar: "الشركات والشراء بالتقسيط ومهنيو السيارات (W18، WW)"
+titre_en: "Companies, purchases on credit and car professionals (W18, WW)"
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "I4"
 titre: "Duplicata de la carte grise (perte ou vol)"
+titre_ar: "نظير البطاقة الرمادية (ضياع أو سرقة)"
+titre_en: "Duplicate registration certificate (loss or theft)"
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"

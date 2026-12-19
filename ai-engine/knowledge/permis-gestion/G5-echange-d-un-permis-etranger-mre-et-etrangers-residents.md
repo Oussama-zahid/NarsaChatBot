@@ -1,6 +1,8 @@
 ---
 id: "G5"
 titre: "Échange d'un permis étranger (MRE et étrangers résidents)"
+titre_ar: "تبديل رخصة أجنبية (مغاربة العالم والأجانب المقيمون)"
+titre_en: "Exchanging a foreign licence (Moroccans abroad and foreign residents)"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

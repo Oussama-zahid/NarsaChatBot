@@ -1,6 +1,8 @@
 ---
 id: "P7"
 titre: "Délivrance : permis provisoire de 60 jours, puis carte de 10 ans"
+titre_ar: "التسليم: رخصة مؤقتة لمدة 60 يوما، ثم بطاقة صالحة 10 سنوات"
+titre_en: "Issue: 60-day provisional licence, then a 10-year card"
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"

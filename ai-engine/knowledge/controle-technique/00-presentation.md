@@ -1,6 +1,8 @@
 ---
 id: "presentation-controle-technique"
 titre: "Contrôle technique : un cahier des charges de 2006 fait encore foi"
+titre_ar: "الفحص التقني: دفتر تحملات 2006 ما يزال مرجعا"
+titre_en: "Technical inspection: a 2006 specification still applies"
 domaine: "controle-technique"
 type: "presentation"
 consulte_le: "2026-12-17"

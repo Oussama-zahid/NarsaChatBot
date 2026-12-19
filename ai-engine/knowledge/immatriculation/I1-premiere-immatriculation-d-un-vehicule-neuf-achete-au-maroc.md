@@ -1,6 +1,8 @@
 ---
 id: "I1"
 titre: "Première immatriculation d'un véhicule neuf acheté au Maroc"
+titre_ar: "التسجيل الأول لمركبة جديدة مشتراة في المغرب"
+titre_en: "First registration of a new vehicle bought in Morocco"
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"

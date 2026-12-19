@@ -91,8 +91,17 @@ def build_passages(documents: Sequence[Document], max_words: int = DEFAULT_MAX_W
     passages: list[Passage] = []
     for document in documents:
         default_url = document.sources[0] if document.sources else None
+        translated = " / ".join(title for title in (document.titre_ar, document.titre_en) if title)
         passages.extend(
-            chunk_document(document.id, document.label, document.titre, document.body, default_url, max_words)
+            chunk_document(
+                document.id,
+                document.label,
+                document.titre,
+                document.body,
+                default_url,
+                max_words,
+                translated_titles=translated,
+            )
         )
     return passages
 

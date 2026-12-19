@@ -13,6 +13,17 @@ _TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}")
 _SPACES = re.compile(r"[ \t]+")
 _WORDS = re.compile(r"\w+")
 
+# Petits mots fréquents propres à chaque langue, pour distinguer l'anglais du français.
+# Exclus car présents dans les deux langues : « a », « car », « on », « son », « fine »…
+_ENGLISH_WORDS = frozenset(
+    "the is are was how what which where when why who do does did can could should must my your "
+    "i you we they it this that to of in for with from and or not have has need get hello hi thanks thank".split()
+)
+_FRENCH_WORDS = frozenset(
+    "le la les un une des du de est sont comment quel quelle quels quelles quand pourquoi qui que quoi "
+    "mon ma mes je tu nous vous ils elle il pour avec dans sur et ou pas faut dois peut puis bonjour merci".split()
+)
+
 # Mots de salutation, de remerciement et de politesse (français, arabe, anglais, darija en
 # lettres latines). Un message composé uniquement de ces mots n'est pas une question.
 _SMALL_TALK_WORDS = frozenset(
@@ -81,13 +92,19 @@ def _table_row(header: list[str], cells: list[str]) -> str:
 
 
 def detect_language(text: str) -> Language:
-    """Arabe si une bonne part des lettres est en alphabet arabe, sinon français.
+    """Arabe si une bonne part des lettres est en alphabet arabe ; sinon anglais ou français.
 
-    Volontairement simple : sans modèle de langue, on ne distingue pas l'anglais du
-    français. Le Backend peut préciser la langue (`language` dans la requête).
+    Volontairement simple, sans modèle de langue : on compte les petits mots propres à
+    chaque langue (« the », « is », « how » contre « le », « est », « comment »). En cas
+    de doute, français. Le Backend peut imposer la langue (`language` dans la requête).
     """
     letters = [char for char in text if char.isalpha()]
     if not letters:
         return "fr"
     arabic = sum(1 for char in letters if "؀" <= char <= "ۿ")
-    return "ar" if arabic / len(letters) > 0.3 else "fr"
+    if arabic / len(letters) > 0.3:
+        return "ar"
+    words = _WORDS.findall(text.lower())
+    english = sum(word in _ENGLISH_WORDS for word in words)
+    french = sum(word in _FRENCH_WORDS for word in words)
+    return "en" if english > french else "fr"

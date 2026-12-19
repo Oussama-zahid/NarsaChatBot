@@ -1,6 +1,8 @@
 ---
 id: "N8"
 titre: "Le portail national idarati.ma"
+titre_ar: "البوابة الوطنية idarati.ma"
+titre_en: "The national portal idarati.ma"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

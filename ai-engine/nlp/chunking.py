@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from nlp.text import first_url, to_plain_text
 
 # À incrémenter quand le découpage ou le texte indexé change : l'index sera reconstruit
-CHUNKER_VERSION = 5
+CHUNKER_VERSION = 6
 DEFAULT_MAX_WORDS = 100
 # Une dernière fenêtre plus courte (ex. « [Officiel] » seul) est rattachée à la précédente
 _MIN_WORDS = 8
@@ -44,15 +44,19 @@ class Passage:
     section: str
     text: str  # extrait en texte brut, renvoyé dans les sources
     url: str | None  # lien cité dans la section, sinon première source du document
+    # Titre traduit (« نظير الرخصة / Duplicate licence ») : rapproche les questions en arabe
+    # et en anglais de fiches écrites en français. Indexé, jamais affiché.
+    translated_titles: str = ""
 
     def embedding_text(self) -> str:
-        """Texte réellement indexé : le titre et la section situent le passage.
+        """Texte réellement indexé : le titre (et ses traductions) et la section situent le passage.
 
         Les adresses web sont retirées : elles consomment beaucoup de tokens sans rien
         apporter au sens. Elles restent dans l'extrait affiché (`text`).
         """
         # Présentations et registre : la section est le titre lui-même, inutile de le répéter
-        context = self.titre if self.section == self.titre else f"{self.titre}. {self.section}"
+        titre = f"{self.titre} ({self.translated_titles})" if self.translated_titles else self.titre
+        context = titre if self.section == self.titre else f"{titre}. {self.section}"
         return _DOUBLE_SPACES.sub(" ", _URL.sub("", f"{context}. {self.text}"))
 
 
@@ -63,6 +67,8 @@ def chunk_document(
     body: str,
     default_url: str | None,
     max_words: int = DEFAULT_MAX_WORDS,
+    *,
+    translated_titles: str = "",
 ) -> list[Passage]:
     passages: list[Passage] = []
     for section, markdown in _sections(body, default_label=titre):
@@ -81,6 +87,7 @@ def chunk_document(
                     section=section,
                     text=window,
                     url=url,
+                    translated_titles=translated_titles,
                 )
             )
     return passages

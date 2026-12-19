@@ -1,6 +1,8 @@
 ---
 id: "presentation-permis-obtention"
 titre: "Obtenir le permis : une auto-école obligatoire, deux épreuves, environ 3 400 DH"
+titre_ar: "الحصول على الرخصة: مدرسة تعليم السياقة إجبارية، امتحانان، حوالي 3400 درهم"
+titre_en: "Getting the licence: compulsory driving school, two tests, about 3,400 MAD"
 domaine: "permis-obtention"
 type: "presentation"
 consulte_le: "2026-12-17"

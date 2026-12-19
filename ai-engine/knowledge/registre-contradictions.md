@@ -1,6 +1,8 @@
 ---
 id: "registre-contradictions"
 titre: "Une vingtaine de points contradictoires ou seulement annoncés appellent des réponses prudentes"
+titre_ar: "حوالي عشرين نقطة متناقضة أو معلنة فقط تستدعي أجوبة حذرة"
+titre_en: "About twenty contradictory or merely announced points call for cautious answers"
 domaine: "transversal"
 type: "registre"
 consulte_le: "2026-12-17"

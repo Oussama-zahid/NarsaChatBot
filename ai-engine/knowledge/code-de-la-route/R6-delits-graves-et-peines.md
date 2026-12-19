@@ -1,6 +1,8 @@
 ---
 id: "R6"
 titre: "Délits graves et peines"
+titre_ar: "الجنح الخطيرة والعقوبات"
+titre_en: "Serious offences and penalties"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "G8"
 titre: "Récupérer des points"
+titre_ar: "استرجاع النقط"
+titre_en: "Recovering points"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

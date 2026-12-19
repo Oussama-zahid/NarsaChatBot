@@ -1,6 +1,8 @@
 ---
 id: "N5"
 titre: "Payer une démarche : TGR, code multicanal, timbre électronique"
+titre_ar: "أداء رسوم إجراء: الخزينة العامة، الرمز متعدد القنوات، الطابع الإلكتروني"
+titre_en: "Paying for a procedure: TGR, multichannel code, electronic stamp"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "N1"
 titre: "Qui est la NARSA ?"
+titre_ar: "من هي NARSA؟"
+titre_en: "Who is NARSA?"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

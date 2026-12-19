@@ -1,6 +1,8 @@
 ---
 id: "R9"
 titre: "Contexte national : stratégie et statistiques"
+titre_ar: "السياق الوطني: الاستراتيجية والإحصائيات"
+titre_en: "National context: strategy and statistics"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

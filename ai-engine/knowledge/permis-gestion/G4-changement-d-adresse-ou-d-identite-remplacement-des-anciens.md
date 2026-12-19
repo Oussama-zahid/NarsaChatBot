@@ -1,6 +1,8 @@
 ---
 id: "G4"
 titre: "Changement d'adresse ou d'identité, remplacement des anciens permis papier"
+titre_ar: "تغيير العنوان أو الهوية، واستبدال الرخص الورقية القديمة"
+titre_en: "Change of address or identity, replacement of old paper licences"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

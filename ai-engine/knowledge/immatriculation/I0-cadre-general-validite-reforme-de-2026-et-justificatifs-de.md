@@ -1,6 +1,8 @@
 ---
 id: "I0"
 titre: "Cadre général : validité, réforme de 2026 et justificatifs de résidence"
+titre_ar: "الإطار العام: الصلاحية وإصلاح 2026 ووثائق إثبات السكن"
+titre_en: "General framework: validity, 2026 reform and proof of residence"
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"

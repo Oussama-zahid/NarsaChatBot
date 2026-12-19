@@ -1,6 +1,8 @@
 ---
 id: "G3"
 titre: "Duplicata du permis (perte, vol, détérioration)"
+titre_ar: "نظير الرخصة (ضياع، سرقة، تلف)"
+titre_en: "Duplicate licence (loss, theft, damage)"
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"

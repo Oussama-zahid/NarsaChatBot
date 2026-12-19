@@ -1,6 +1,8 @@
 ---
 id: "presentation-permis-gestion"
 titre: "Gérer son permis : E-ROKHSATI dématérialise, la loi de 2016 fixe les points"
+titre_ar: "تدبير الرخصة: E-ROKHSATI يرقمن الإجراءات، وقانون 2016 يحدد النقط"
+titre_en: "Managing your licence: E-ROKHSATI goes digital, the 2016 law sets the points"
 domaine: "permis-gestion"
 type: "presentation"
 consulte_le: "2026-12-17"

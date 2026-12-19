@@ -1,6 +1,8 @@
 ---
 id: "C5"
 titre: "Tarifs de la visite technique"
+titre_ar: "أسعار الفحص التقني"
+titre_en: "Technical inspection fees"
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"

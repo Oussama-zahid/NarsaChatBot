@@ -1,6 +1,8 @@
 ---
 id: "I3"
 titre: "Changement de propriétaire (mutation) entre particuliers"
+titre_ar: "تغيير المالك (نقل الملكية) بين الخواص"
+titre_en: "Change of owner (transfer) between private individuals"
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"

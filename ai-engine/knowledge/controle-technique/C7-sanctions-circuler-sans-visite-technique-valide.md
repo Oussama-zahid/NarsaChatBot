@@ -1,6 +1,8 @@
 ---
 id: "C7"
 titre: "Sanctions : circuler sans visite technique valide"
+titre_ar: "العقوبات: السير دون فحص تقني صالح"
+titre_en: "Penalties: driving without a valid technical inspection"
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"

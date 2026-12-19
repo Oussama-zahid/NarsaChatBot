@@ -1,6 +1,8 @@
 ---
 id: "R1"
 titre: "Textes en vigueur et réformes en cours"
+titre_ar: "النصوص الجاري بها العمل والإصلاحات الجارية"
+titre_en: "Laws in force and ongoing reforms"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "R8"
 titre: "Assurance de responsabilité civile obligatoire"
+titre_ar: "التأمين الإجباري عن المسؤولية المدنية"
+titre_en: "Compulsory third-party liability insurance"
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"

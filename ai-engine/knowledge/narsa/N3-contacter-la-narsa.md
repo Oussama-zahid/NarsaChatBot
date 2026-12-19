@@ -1,6 +1,8 @@
 ---
 id: "N3"
 titre: "Contacter la NARSA"
+titre_ar: "التواصل مع NARSA"
+titre_en: "Contacting NARSA"
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"

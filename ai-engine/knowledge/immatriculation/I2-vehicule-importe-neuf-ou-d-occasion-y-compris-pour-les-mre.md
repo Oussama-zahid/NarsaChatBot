@@ -1,6 +1,8 @@
 ---
 id: "I2"
 titre: "Véhicule importé, neuf ou d'occasion, y compris pour les MRE"
+titre_ar: "مركبة مستوردة، جديدة أو مستعملة، بما في ذلك لمغاربة العالم"
+titre_en: "Imported vehicle, new or used, including for Moroccans living abroad"
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"

@@ -1,6 +1,8 @@
 ---
 id: "I5"
 titre: "Échange ou renouvellement de la carte grise"
+titre_ar: "تبديل أو تجديد البطاقة الرمادية"
+titre_en: "Exchange or renewal of the registration certificate"
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"
