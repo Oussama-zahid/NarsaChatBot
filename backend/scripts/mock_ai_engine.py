@@ -1,4 +1,4 @@
-"""Faux AI Engine pour les essais manuels du Backend, conforme à docs/API_CONTRACT.md (v0.1).
+"""Faux AI Engine pour les essais manuels du Backend, conforme à docs/API_CONTRACT.md (v1.0).
 
 Ce n'est PAS l'AI Engine : aucune recherche ni génération, juste des réponses fixes
 au bon format, pour tester l'intégration avant que le vrai service soit prêt.
@@ -25,18 +25,24 @@ app = FastAPI(title="Mock AI Engine")
 
 @app.get("/v1/health")
 async def health():
-    return {"status": "ok", "version": "0.0.0-mock", "index_loaded": True}
+    return {"status": "ok", "version": "0.0.0-mock", "index_loaded": True, "answer_mode": "extractive"}
 
 
 @app.post("/v1/query")
 async def query(request: Request):
     started = time.perf_counter()
     body = await request.json()
-    question = str(body.get("question", ""))
-    if not question.strip():
+    if "question" not in body:
         return JSONResponse(
             status_code=400,
             content={"error": {"code": "INVALID_REQUEST", "message": "Le champ 'question' est obligatoire."}},
+        )
+    question = str(body["question"])
+    if not question.strip():
+        # Contrat v1.0 : champ présent mais invalide → 422
+        return JSONResponse(
+            status_code=422,
+            content={"error": {"code": "VALIDATION_ERROR", "message": "Champ 'question' invalide : question vide."}},
         )
 
     if "#lent" in question:

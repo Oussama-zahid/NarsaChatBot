@@ -1,4 +1,4 @@
-"""Schémas du contrat Backend ↔ AI Engine (docs/API_CONTRACT.md, v0.1).
+"""Schémas du contrat Backend ↔ AI Engine (docs/API_CONTRACT.md, v1.0).
 
 Ces modèles servent dans les deux sens :
 - construire la requête envoyée à `POST /v1/query` ;
@@ -38,7 +38,7 @@ class AISource(BaseModel):
     document: str
     excerpt: str | None = None
     score: float | None = None
-    # Non prévu par le contrat v0.1, mais exploité par le Frontend s'il est fourni
+    # Facultatif : lien vers la source, affiché par le Frontend s'il est fourni
     url: str | None = None
 
 
