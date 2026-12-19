@@ -61,6 +61,19 @@ viendra se brancher dans `rag/answer.py`.
 - **Passages de 50 mots au plus** : le modèle lit 128 tokens au maximum ; 0,5 % des passages
   dépassent légèrement cette limite et perdent leurs derniers mots dans l'index (pas dans l'extrait affiché).
 
+## Dépendances
+
+- `requirements.txt` : dépendances directes, avec des bornes de versions. C'est le fichier à modifier.
+- `requirements.lock` : généré, ne pas modifier à la main. Il fixe la version exacte et l'empreinte
+  de chaque paquet, dépendances indirectes comprises ; l'image Docker l'installe avec
+  `pip install --require-hashes`. Après toute modification de `requirements.txt`, le régénérer
+  (sous Linux, avec Python 3.11 comme l'image) :
+
+```bash
+docker run --rm -v "$PWD:/src" -w /src python:3.11-slim sh -c \
+  "pip install pip-tools && pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file=requirements.lock requirements.txt"
+```
+
 ## Tester
 
 ```bash

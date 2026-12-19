@@ -5,6 +5,8 @@
 #
 # Le modèle d'embeddings et l'index sont intégrés à l'image pendant la construction :
 # le conteneur démarre en quelques secondes et n'a besoin d'aucun accès réseau.
+# Tout est construit en root et appartient à root : l'utilisateur qui exécute le service
+# peut lire le code, le modèle et l'index, mais ne peut pas les modifier.
 
 FROM python:3.11-slim
 
@@ -15,29 +17,36 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HF_HUB_DISABLE_TELEMETRY=1
 
+# Utilisateur qui exécutera le service (voir USER plus bas). Il ne possède aucun fichier de /app :
+# le conteneur peut tourner en lecture seule (docker run --read-only).
+RUN useradd --create-home --uid 10001 appuser
+
 WORKDIR /app
 
-# Dépendances d'abord : cette couche reste en cache tant que requirements.txt ne change pas
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-
-# Ne jamais exécuter le service en root. L'utilisateur possède /app : il y écrit le modèle
-# et l'index pendant la construction, et pourrait reconstruire l'index si la configuration change.
-RUN useradd --create-home --uid 10001 appuser && chown appuser /app
-USER appuser
+# Dépendances d'abord : cette couche reste en cache tant que requirements.lock ne change pas.
+# requirements.lock fixe la version exacte et l'empreinte (hash) de chaque paquet, dépendances
+# indirectes comprises : pip refuse tout fichier qui ne correspond pas (--require-hashes).
+# --only-binary : uniquement des paquets précompilés (wheels), aucun script d'installation exécuté.
+COPY requirements.lock .
+RUN pip install --require-hashes --only-binary :all: -r requirements.lock
 
 # Téléchargement du modèle (113 Mo, version figée dans config.py) dans sa propre couche :
 # il n'est refait que si config.py ou rag/embedder.py change, pas à chaque modification d'une fiche.
-COPY --chown=appuser config.py ./
-COPY --chown=appuser rag/__init__.py rag/embedder.py ./rag/
-RUN python -c "from config import get_settings; from rag.embedder import create_embedder; create_embedder(get_settings())"
+COPY config.py ./
+COPY rag/__init__.py rag/embedder.py ./rag/
+RUN python -c "from config import get_settings; \
+    from rag.embedder import create_embedder; \
+    create_embedder(get_settings())"
 
 # Code et base de connaissances, puis construction de l'index (embeddings/)
-COPY --chown=appuser nlp ./nlp
-COPY --chown=appuser rag ./rag
-COPY --chown=appuser knowledge ./knowledge
-COPY --chown=appuser main.py schemas.py ./
+COPY nlp ./nlp
+COPY rag ./rag
+COPY knowledge ./knowledge
+COPY main.py schemas.py ./
 RUN python -m rag.engine
+
+# Ne jamais exécuter le service en root
+USER appuser
 
 # À l'exécution, plus aucun téléchargement : un fichier manquant donne une erreur claire
 ENV HF_HUB_OFFLINE=1
