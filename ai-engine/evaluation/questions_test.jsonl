@@ -1,0 +1,71 @@
+{"question": "À partir de quel âge peut-on conduire un camion ?", "expected": ["P1"]}
+{"question": "Est-ce obligatoire de passer par une auto-école pour avoir le permis ?", "expected": ["P2"]}
+{"question": "Quel examen médical faut-il passer avant le premier permis ?", "expected": ["P3"]}
+{"question": "Quels frais payer pour déposer le dossier du permis ?", "expected": ["P4"]}
+{"question": "Combien de bonnes réponses faut-il à l'examen du code ?", "expected": ["P5"]}
+{"question": "Que se passe-t-il si je rate l'examen pratique ?", "expected": ["P6"]}
+{"question": "Je suis étranger et je réside au Maroc, puis-je passer le permis ici ?", "expected": ["P8"]}
+{"question": "Une personne handicapée peut-elle obtenir le permis de conduire ?", "expected": ["P8"]}
+{"question": "Le permis de conduire va-t-il changer avec les réformes annoncées ?", "expected": ["P9"]}
+{"question": "Quand est-ce que je reçois ma carte de permis définitive ?", "expected": ["P7"]}
+{"question": "Mon permis expire le mois prochain, que dois-je faire ?", "expected": ["G1"]}
+{"question": "Les chauffeurs de taxi doivent-ils passer une visite médicale régulièrement ?", "expected": ["G2"]}
+{"question": "On m'a volé mon permis de conduire", "expected": ["G3"]}
+{"question": "J'ai changé de nom après mon mariage, dois-je modifier mon permis ?", "expected": ["G4"]}
+{"question": "Mon ancien permis en papier est-il encore valable ?", "expected": ["G4"]}
+{"question": "J'habite en France, comment convertir mon permis français en permis marocain ?", "expected": ["G5"]}
+{"question": "Je pars en vacances en Espagne, ai-je besoin d'un permis international ?", "expected": ["G6"]}
+{"question": "Combien de points perd-on pour une infraction grave ?", "expected": ["G7"]}
+{"question": "Peut-on suivre un stage pour regagner des points ?", "expected": ["G8"]}
+{"question": "Mon permis a été annulé faute de points, quand puis-je le repasser ?", "expected": ["G9"]}
+{"question": "La police peut-elle me retirer mon permis sur place ?", "expected": ["G10"]}
+{"question": "Mes plaques d'immatriculation en arabe seront-elles encore valables ?", "expected": ["I0", "presentation-immatriculation"]}
+{"question": "Qui s'occupe de la carte grise quand j'achète une voiture neuve chez un concessionnaire ?", "expected": ["I1"]}
+{"question": "J'ai ramené ma voiture d'Europe, comment l'immatriculer au Maroc ?", "expected": ["I2"]}
+{"question": "Je vends ma voiture, quels papiers dois-je donner à l'acheteur ?", "expected": ["I3"]}
+{"question": "On m'a volé mes papiers de voiture avec la carte grise", "expected": ["I4"]}
+{"question": "Ma carte grise est abîmée, comment la remplacer ?", "expected": ["I4", "I5"]}
+{"question": "Comment immatriculer une voiture achetée à crédit ?", "expected": ["I6"]}
+{"question": "C'est quoi une plaque W18 ?", "expected": ["I6"]}
+{"question": "Ma voiture a trois ans, dois-je déjà faire la visite technique ?", "expected": ["C1"]}
+{"question": "Comment trouver un centre de visite technique agréé ?", "expected": ["C2"]}
+{"question": "Qu'est-ce qui est vérifié pendant le contrôle technique ?", "expected": ["C3"]}
+{"question": "Combien de temps ai-je pour faire la contre-visite ?", "expected": ["C4"]}
+{"question": "Combien coûte la contre-visite ?", "expected": ["C4", "C5"]}
+{"question": "Faut-il une visite technique pour vendre sa voiture ?", "expected": ["C6"]}
+{"question": "Quelle amende si mon contrôle technique est expiré ?", "expected": ["C7"]}
+{"question": "Les motos doivent-elles passer le contrôle technique ?", "expected": ["C8"]}
+{"question": "Quel est le taux d'alcool autorisé au volant ?", "expected": ["R2"]}
+{"question": "Téléphoner en conduisant, c'est interdit ?", "expected": ["R2"]}
+{"question": "Brûler un feu rouge, c'est quelle classe de contravention ?", "expected": ["R3"]}
+{"question": "Si je paie l'amende tout de suite, est-ce moins cher ?", "expected": ["R4", "presentation-code-de-la-route"]}
+{"question": "Comment savoir si j'ai été flashé par un radar ?", "expected": ["R5"]}
+{"question": "Quelle peine pour un délit de fuite ?", "expected": ["R6"]}
+{"question": "La police peut-elle immobiliser ma voiture ?", "expected": ["R7"]}
+{"question": "Rouler sans assurance, quels risques ?", "expected": ["R8"]}
+{"question": "Que fait l'Agence nationale de la sécurité routière ?", "expected": ["N1"]}
+{"question": "Puis-je déposer mon dossier dans une agence Barid Al-Maghrib ?", "expected": ["N2"]}
+{"question": "Quel est le numéro de téléphone de la NARSA ?", "expected": ["N3"]}
+{"question": "Quel site utiliser pour prendre rendez-vous en ligne avec la NARSA ?", "expected": ["N4"]}
+{"question": "Où acheter un timbre électronique ?", "expected": ["N5"]}
+{"question": "Mon frère peut-il faire ma démarche à ma place ?", "expected": ["N6"]}
+{"question": "C'est quoi le site idarati.ma ?", "expected": ["N8"]}
+{"question": "ما هي عقوبة تجاوز السرعة المسموح بها؟", "expected": ["R2", "R3", "R4"]}
+{"question": "كيف أحصل على رخصة السياقة الدولية؟", "expected": ["G6"]}
+{"question": "سُرقت رخصة السياقة الخاصة بي، ماذا أفعل؟", "expected": ["G3"]}
+{"question": "كيف أنقل ملكية سيارة بعد شرائها؟", "expected": ["I3"]}
+{"question": "متى يجب إجراء الفحص التقني للسيارة؟", "expected": ["C1"]}
+{"question": "كيف أتصل بالوكالة الوطنية للسلامة الطرقية؟", "expected": ["N3"]}
+{"question": "What documents do I need to register an imported car?", "expected": ["I2"]}
+{"question": "Is car insurance mandatory in Morocco?", "expected": ["R8"]}
+{"question": "How many points does a Moroccan driving licence have?", "expected": ["G7"]}
+{"question": "Et pour un camion ?", "history": ["Combien coûte la visite technique ?"], "expected": ["C5"]}
+{"question": "Et si je l'ai perdu ?", "history": ["Comment renouveler mon permis de conduire ?"], "expected": ["G3"]}
+{"question": "Et pour une moto ?", "history": ["Quel est l'âge minimum pour le permis B ?"], "expected": ["P1"]}
+{"question": "Combien ça coûte ?", "history": ["Comment faire la mutation de la carte grise ?"], "expected": ["I3"]}
+{"question": "Et pour l'examen ?", "history": ["Combien coûte la formation en auto-école ?"], "expected": ["P4"]}
+{"question": "Comment obtenir une carte d'identité nationale ?", "expected": []}
+{"question": "Comment faire un passeport pour mon enfant ?", "expected": []}
+{"question": "Quel est le prix de l'essence aujourd'hui ?", "expected": []}
+{"question": "Comment créer une entreprise au Maroc ?", "expected": []}
+{"question": "Quelle voiture acheter avec un budget de 100 000 DH ?", "expected": []}

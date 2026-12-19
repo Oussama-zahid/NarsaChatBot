@@ -38,7 +38,7 @@ uvicorn app.main:app --reload --port 8000
 
 ```bash
 cd backend
-python scripts/mock_ai_engine.py      # http://localhost:8001, conforme au contrat v0.1
+python scripts/mock_ai_engine.py      # http://localhost:8001, conforme au contrat v1.0
 ```
 
 Mots-clés dans la question : `#lent` (timeout), `#erreur` (500), `#pasprêt` (503), `#invalide` (JSON invalide).

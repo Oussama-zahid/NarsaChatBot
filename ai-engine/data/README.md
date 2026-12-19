@@ -13,5 +13,8 @@ data/
 └── processed/   # données nettoyées / découpées (chunks)
 ```
 
+La base de connaissances rédigée par l'équipe (fiches des démarches) est, elle, versionnée
+à part, dans `ai-engine/knowledge/`. Ce dossier reste réservé aux documents bruts volumineux.
+
 Les données sont partagées hors GitHub : voir la section
 « Gestion des données et des modèles » de `docs/PROJECT_ARCHITECTURE.md`.
