@@ -74,12 +74,12 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 
 ## Technologies
 
-| Module    | Technologies prévues |
+| Module    | Technologies |
 |-----------|----------------------|
-| Frontend  | React 18, Vite, JavaScript |
+| Frontend  | React 19, Vite, Tailwind CSS, React Router, Axios |
 | Backend   | Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX |
 | AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; rédaction des réponses par Claude (SDK `anthropic`), facultative : sans clé, passages cités |
-| Outils    | Git, GitHub, pytest, ruff |
+| Outils    | Git, GitHub Actions, Docker Compose, pytest, ruff, ESLint, Vitest, SonarCloud |
 
 ---
 
