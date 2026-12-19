@@ -15,7 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent
 
 APP_NAME = "NARSA Chatbot — AI Engine"
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 
 
 class Settings(BaseSettings):
@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # Règle : le seuil le plus haut qui ne rejette aucune question du domaine du jeu dev
     # (voir evaluation/README.md). Il n'écarte que les questions très éloignées du sujet.
     rag_min_score: float = Field(default=0.80, ge=0, le=1)
+    # Question sans aucun mot du domaine (permis, voiture, amende, رخصة…) : « rien trouvé »,
+    # quel que soit le score. Écarte le hors sujet que le seuil laisse passer (nlp/text.py).
+    rag_domain_filter: bool = True
 
     # Rédaction des réponses par Claude, facultative. Sans clé, mode extractif : l'AI Engine
     # cite les passages trouvés. La clé se met UNIQUEMENT dans ai-engine/.env (jamais versionné).

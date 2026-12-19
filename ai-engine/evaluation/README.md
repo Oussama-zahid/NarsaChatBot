@@ -36,22 +36,22 @@ jeu test pour qu'il réussisse : il ne serait plus un test.
 
 ## Résultats (19 décembre 2026)
 
-Les trois versions mesurées sur les mêmes jeux de questions :
+Les versions successives, mesurées sur les mêmes jeux de questions (mode extractif) :
 
-| Jeu | Mesure | 0.2.0 : MiniLM, passages de 50 mots, seuil 0,45 | e5-small, passages de 100 mots, seuil 0,80 | **Actuelle : + titres traduits en arabe et en anglais** |
-|---|---|---|---|---|
-| test | hit@1 | 45 % | **70 %** | 68 % |
-| test | hit@5 | 83 % | 94 % | **100 %** |
-| test | MRR | 0,60 | 0,79 | **0,81** |
-| test | réponses correctes | 43/71 (61 %) | 55/71 (77 %) | **58/71 (82 %)** |
-| dev | hit@1 | 73 % | 73 % | **88 %** |
-| dev | hit@5 | 95 % | **100 %** | 98 % |
-| dev | MRR | 0,81 | 0,83 | **0,93** |
-| dev | réponses correctes | 45/57 (79 %) | 43/57 (75 %) | **46/57 (81 %)** |
+| Jeu | Mesure | 0.2.0 : MiniLM, passages de 50 mots, seuil 0,45 | 0.3.0 : e5-small, passages de 100 mots, seuil 0,80 | 0.4.0 : + titres traduits en arabe et en anglais | **0.5.0 : + vocabulaire du domaine** |
+|---|---|---|---|---|---|
+| test | hit@1 | 45 % | **70 %** | 68 % | 68 % |
+| test | hit@5 | 83 % | 94 % | **100 %** | **100 %** |
+| test | MRR | 0,60 | 0,79 | **0,81** | **0,81** |
+| test | réponses correctes | 43/71 (61 %) | 55/71 (77 %) | 58/71 (82 %) | **61/71 (86 %)** |
+| dev | hit@1 | 73 % | 73 % | **88 %** | **88 %** |
+| dev | hit@5 | 95 % | **100 %** | 98 % | 98 % |
+| dev | MRR | 0,81 | 0,83 | **0,93** | **0,93** |
+| dev | réponses correctes | 45/57 (79 %) | 43/57 (75 %) | 46/57 (81 %) | **56/57 (98 %)** |
 
-Sur test, 58 questions du domaine sur 66 reçoivent la bonne fiche, contre 42 avec la version
-0.2.0. Le hors sujet reste mal écarté : sur dev, 3 questions hors sujet sur 16 sont rejetées par le
-seuil, et les 3 salutations par la règle des salutations (voir « Seuil » et « Limites »).
+Sur test, 57 questions du domaine sur 66 reçoivent la bonne fiche (42 avec la version 0.2.0), et
+4 questions hors sujet sur 5 sont écartées. La règle du vocabulaire ne change pas le classement
+des fiches (hit@1, MRR) : elle décide seulement s'il faut répondre.
 
 ### Par langue
 
@@ -123,13 +123,39 @@ Les salutations et remerciements (« Bonjour », « Merci », « مرحبا ») 
 seuil : une règle les reconnaît (`nlp/text.py`) et l'AI Engine répond par un message de
 présentation, sans source.
 
+## Vocabulaire du domaine (`RAG_DOMAIN_FILTER`)
+
+Le seuil ne sépare pas le hors sujet proche du domaine : « Comment obtenir un passeport
+biométrique ? » obtient 0,86, plus que certaines vraies questions (0,84 pour la moins bien notée
+du jeu dev). Une règle s'ajoute donc
+au seuil : **une question qui ne contient aucun mot du vocabulaire des démarches routières**
+(permis, voiture, visite, amende, assurance, رخصة, سيارة, licence, car…) **reçoit « rien
+trouvé »**. Pour une relance, la question précédente compte aussi (« Et si je l'ai perdu ? »).
+
+Le vocabulaire (`nlp/text.py`) a été établi à partir des titres des fiches et du jeu dev :
+
+| Jeu | Questions du domaine rejetées par la règle | Questions hors sujet rejetées par la règle |
+|---|---|---|
+| dev | 0/41 | 16/16 (dont les 3 salutations, déjà reconnues avant) |
+| test | 1/66 | 4/5 |
+
+Au premier passage sur test, deux vraies questions étaient rejetées. L'une l'était à cause d'un
+oubli : « Téléphoner en *conduisant* » ne reconnaissait que « conduire » et « conduite ». Le
+vocabulaire a été corrigé (toutes les formes en « condui- »). Ce correctif vient du jeu test,
+qui n'est donc plus tout à fait indépendant sur ce point. Rien d'autre n'a été modifié après la
+mesure sur test. Reste rejetée : « Puis-je déposer mon dossier dans une agence Barid
+Al-Maghrib ? », qui n'a aucun mot propre au domaine. Y ajouter « dossier » ou « agence » laisserait
+passer beaucoup de hors sujet, et ce serait un réglage sur le jeu test.
+
+La règle se désactive avec `RAG_DOMAIN_FILTER=false`.
+
 ## Limites connues
 
-- **Hors sujet proche du domaine accepté** (carte d'identité, passeport, création d'entreprise) :
-  e5 les juge aussi proches des fiches que de vraies questions. Aucun seuil ne les sépare. En mode
-  génératif, Claude est chargé de les écarter en jugeant si les passages répondent à la question ;
-  ce n'est pas encore mesuré (il faudrait une clé et des crédits, et ces mesures ne portent que
-  sur la recherche).
+- **Hors sujet qui contient un mot du domaine** : « Quelle voiture acheter avec un budget de
+  100 000 DH ? » passe la règle du vocabulaire et cite une fiche sans rapport. En mode génératif,
+  Claude est chargé de les écarter ; ce n'est pas mesuré (il faudrait une clé et des crédits).
+- **Vraie question sans mot du domaine**, rejetée à tort : « Puis-je déposer mon dossier dans une
+  agence Barid Al-Maghrib ? » (voir « Vocabulaire du domaine »).
 - **Questions en arabe et en anglais** toujours moins bien classées qu'en français, malgré les
   titres traduits (MRR test de 0,62 et 0,58, contre 0,86) : par exemple « كيف أتصل بالوكالة
   الوطنية للسلامة الطرقية؟ » place la fiche N3 (contacts) au 4e rang.

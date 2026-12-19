@@ -1,7 +1,7 @@
 """Nettoyage du texte, détection de la langue et découpage en passages."""
 
 from nlp.chunking import DEFAULT_MAX_WORDS, chunk_document
-from nlp.text import detect_language, first_url, is_small_talk, to_plain_text
+from nlp.text import detect_language, first_url, is_in_domain, is_small_talk, to_plain_text
 from rag.engine import build_passages
 from rag.knowledge import load_documents
 from tests.conftest import REAL_KNOWLEDGE_DIR
@@ -98,3 +98,27 @@ def test_real_knowledge_base_gives_short_passages_for_every_document():
     assert all(p.url is None or p.url.startswith("http") for p in passages)
     # Les étiquettes de preuve restent dans le texte : la réponse doit pouvoir les citer
     assert any("[Officiel]" in p.text for p in passages)
+
+
+def test_domain_vocabulary_recognises_road_questions_in_every_language():
+    for question in [
+        "Combien coûte la visite technique ?",
+        "Je conduisais trop vite, que risque-t-il ?",
+        "Où faire immatriculer ma moto ?",
+        "كم ثمن الفحص التقني للسيارة؟",
+        "بغيت نجدد البيرمي",  # darija en lettres arabes
+        "How do I pay a speed camera fine?",
+        "Comment renouveler mon permis ? Et si je l'ai perdu ?",  # relance complétée
+    ]:
+        assert is_in_domain(question), question
+
+
+def test_questions_without_domain_vocabulary_are_off_topic():
+    for question in [
+        "Quelle est la recette du couscous ?",
+        "Comment obtenir un passeport biométrique ?",
+        "Donne-moi n'importe quelle blague",
+        "What is the weather like in Paris?",
+        "ما هي عاصمة اليابان؟",
+    ]:
+        assert not is_in_domain(question), question

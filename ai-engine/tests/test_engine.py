@@ -137,6 +137,18 @@ def test_search_on_an_empty_index_returns_nothing():
     assert VectorIndex([], np.zeros((0, 4), dtype=np.float32), "vide").search(np.ones(4), 5) == []
 
 
+def test_question_without_domain_vocabulary_is_off_topic(settings: Settings, engine: RagEngine):
+    # Mots communs avec la fiche T2 (perte, vol, agence), mais aucun mot du domaine
+    question = "Que faire en cas de perte ou de vol de mon passeport à l'agence ?"
+    unfiltered = create_engine(settings.model_copy(update={"rag_domain_filter": False}), FakeEmbedder())
+
+    assert unfiltered.answer(question).sources[0].passage.document_id == "T2"
+    result = engine.answer(question)
+    assert result.sources == []
+    assert "aucune information fiable" in result.answer
+    assert result.confidence == unfiltered.answer(question).confidence
+
+
 def test_engine_uses_the_configured_minimum_score(settings: Settings):
     strict = create_engine(settings.model_copy(update={"rag_min_score": 0.99}), FakeEmbedder())
 

@@ -11,7 +11,8 @@ Mesures :
 - hit@1, hit@5, MRR : rang de la bonne fiche parmi les documents trouvés (questions du domaine) ;
 - réponses correctes : la réponse renvoyée en mode extractif cite la bonne fiche, ou répond « rien
   trouvé » à une question hors sujet : ce que voit l'utilisateur quand Claude n'est pas configuré ;
-- scores du meilleur passage, pour choisir le seuil RAG_MIN_SCORE.
+- scores du meilleur passage, pour choisir le seuil RAG_MIN_SCORE ;
+- effet de la règle du vocabulaire du domaine (RAG_DOMAIN_FILTER, nlp/text.py).
 
 Lancement (depuis ai-engine/), avec le vrai modèle :
     python -m evaluation.evaluate            # les deux jeux, résumé
@@ -24,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from config import get_settings
+from nlp.text import is_in_domain
 from rag.engine import RagEngine, build_search_query, create_engine
 
 EVALUATION_DIR = Path(__file__).parent
@@ -53,18 +55,20 @@ class QuestionResult:
     best_score: float
     correct: bool  # la réponse renvoyée cite la bonne fiche, ou dit « rien trouvé » si hors sujet
     first_cited: str
+    in_vocabulary: bool  # la question (complétée si c'est une relance) contient un mot du domaine
 
 
 def score_question(engine: RagEngine, item: dict) -> QuestionResult:
     history = item.get("history", [])
     expected = item["expected"]
-    ranking, best_score = document_ranking(engine, build_search_query(item["question"], history))
+    query = build_search_query(item["question"], history)
+    ranking, best_score = document_ranking(engine, query)
     cited = [
         source.passage.document_id for source in engine.answer(item["question"], previous_questions=history).sources
     ]
     rank = next((position for position, doc in enumerate(ranking, 1) if doc in expected), None)
     correct = bool(set(cited) & set(expected)) if expected else not cited
-    return QuestionResult(expected, rank, best_score, correct, cited[0] if cited else "(rien)")
+    return QuestionResult(expected, rank, best_score, correct, cited[0] if cited else "(rien)", is_in_domain(query))
 
 
 def print_details(item: dict, result: QuestionResult) -> None:
@@ -95,6 +99,9 @@ def print_summary(name: str, results: list[QuestionResult], min_score: float) ->
         f"hors sujet : max {max(off_topic, default=0):.2f}"
     )
     print(f"  seuil RAG_MIN_SCORE = {min_score} : {threshold_effect(scores, off_topic, min_score)}")
+    rejected = sum(not r.in_vocabulary for r in in_domain)
+    caught = sum(not r.in_vocabulary for r in results if not r.expected)
+    print(f"  vocabulaire du domaine : domaine rejeté {rejected}/{total}, hors sujet rejeté {caught}/{len(off_topic)}")
 
 
 def print_thresholds(results: list[QuestionResult]) -> None:

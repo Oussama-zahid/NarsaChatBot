@@ -6,8 +6,8 @@ revient aussi à la réponse extractive : une question reçoit toujours une rép
 
 Claude renvoie une sortie structurée (`GeneratedAnswer`, validée par le SDK) : la réponse, les
 fiches qu'il a utilisées (elles deviennent les sources), et s'il a pu répondre. Il peut ainsi
-écarter une question proche du domaine que la recherche n'a pas su rejeter (« Comment obtenir
-un passeport ? »), ce qu'aucun seuil de score ne permet (voir evaluation/README.md).
+écarter une question hors sujet que ni le seuil ni le vocabulaire du domaine n'ont rejetée
+(« Quelle voiture acheter avec 100 000 DH ? », voir evaluation/README.md).
 """
 
 import logging

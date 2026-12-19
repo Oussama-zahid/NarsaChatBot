@@ -46,7 +46,7 @@ Permet au Backend de vérifier que l'AI Engine est disponible et prêt.
 ```json
 {
   "status": "ok",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "index_loaded": true,
   "answer_mode": "extractive"
 }
@@ -160,6 +160,7 @@ l'AI Engine renvoie la réponse extractive : la requête aboutit quand même en 
 |---|---|---|---|
 | Question du domaine | Réponse | 1 à 6 passages | Score du meilleur passage |
 | Aucun passage au-dessus de `RAG_MIN_SCORE` | Message explicite (« Je n'ai trouvé aucune information fiable… ») renvoyant vers khadamatnarsa.ma | `[]` | Score du meilleur passage (sous le seuil) |
+| Question sans aucun mot du domaine (« Comment obtenir un passeport ? »), règle désactivable par `RAG_DOMAIN_FILTER` | Même message explicite | `[]` | Score du meilleur passage |
 | Mode `generative` : Claude juge que les passages ne répondent pas à la question | Même message explicite | `[]` | Score du meilleur passage |
 | Message fait uniquement de salutations ou de remerciements (« Bonjour », « Merci », « مرحبا ») | Présentation de l'assistant | `[]` | `null` |
 

@@ -3,6 +3,7 @@
     salutation (« Bonjour ») → message de présentation, sans recherche
     question → (question précédente si c'est une relance courte) → vecteur
              → passages les plus proches dans l'index → filtrage par score minimal
+             → aucun mot du domaine dans la question : hors sujet, « rien trouvé »
              → réponse rédigée par Claude à partir des passages retenus (si une clé est
                configurée), sinon passages cités tels quels ; ou message « rien trouvé »
 
@@ -17,7 +18,7 @@ from typing import Literal
 
 from config import Settings, get_settings
 from nlp.chunking import DEFAULT_MAX_WORDS, Passage, chunk_document
-from nlp.text import Language, detect_language, is_small_talk
+from nlp.text import Language, detect_language, is_in_domain, is_small_talk
 from rag.answer import (
     RetrievedPassage,
     compose_extractive_answer,
@@ -53,11 +54,14 @@ class RagEngine:
         embedder: Embedder,
         min_score: float,
         generator: AnswerGenerator | None = None,
+        *,
+        domain_filter: bool = True,
     ):
         self.index = index
         self.embedder = embedder
         self.min_score = min_score
         self.generator = generator
+        self.domain_filter = domain_filter
 
     @property
     def answer_mode(self) -> Literal["extractive", "generative"]:
@@ -80,12 +84,15 @@ class RagEngine:
             # « Bonjour », « Merci » : rien à chercher, on rappelle ce que l'assistant sait faire
             return EngineAnswer(small_talk_message(language), [], language, None)
         previous = find_follow_up_context(question, previous_questions)
-        results = self.retrieve(build_search_query(question, previous_questions), top_k)
+        query = build_search_query(question, previous_questions)
+        results = self.retrieve(query, top_k)
         confidence = round(max(results[0].score, 0.0), 2) if results else 0.0
         relevant = [item for item in results if item.score >= self.min_score]
-        if not relevant:
-            # Contrat d'API : rien de pertinent → message explicite, aucune source, confiance faible.
-            # Claude n'est pas appelé : il n'aurait rien sur quoi s'appuyer.
+        # Une relance (« Et si je l'ai perdu ? ») hérite du vocabulaire de la question précédente
+        off_topic = self.domain_filter and not is_in_domain(query)
+        if not relevant or off_topic:
+            # Contrat d'API : rien de pertinent → message explicite, aucune source, confiance du
+            # meilleur passage. Claude n'est pas appelé : il n'aurait rien sur quoi s'appuyer.
             return EngineAnswer(not_found_message(language), [], language, confidence)
         cited = select_cited_passages(relevant)
         if self.generator is not None:
@@ -163,7 +170,13 @@ def create_engine(settings: Settings | None = None, embedder: Embedder | None = 
     settings = settings or get_settings()
     embedder = embedder or create_embedder(settings)
     index = load_or_build_index(settings, embedder)
-    return RagEngine(index, embedder, settings.rag_min_score, create_generator(settings))
+    return RagEngine(
+        index,
+        embedder,
+        settings.rag_min_score,
+        create_generator(settings),
+        domain_filter=settings.rag_domain_filter,
+    )
 
 
 if __name__ == "__main__":

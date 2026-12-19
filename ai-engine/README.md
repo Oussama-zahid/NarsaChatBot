@@ -34,7 +34,8 @@ Requête (POST /v1/query, main.py)
   question (+ question précédente si c'est une relance courte)
      → vecteur, préfixe « query: » → 5 passages les plus proches (similarité cosinus)
      → passages sous le score minimal écartés (RAG_MIN_SCORE = 0,80)
-     → aucun passage retenu : « je n'ai trouvé aucune information fiable », sources vides
+     → aucun passage retenu, ou aucun mot du domaine dans la question (« passeport ») :
+       « je n'ai trouvé aucune information fiable », sources vides
      → passages retenus (3 fiches au plus) :
          mode génératif : Claude rédige la réponse à partir de ces seuls passages (rag/generator.py)
          mode extractif, ou si l'appel à Claude échoue : passages cités tels quels (rag/answer.py)
@@ -98,9 +99,15 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
 - **Détection de la langue sans bibliothèque** (`nlp/text.py`) : l'arabe par son alphabet,
   l'anglais en comptant ses mots grammaticaux (« the », « how », « my »…) face aux mots français.
   Les questions sont courtes, et les bibliothèques de détection sont peu fiables sur quelques mots.
+- **Vocabulaire du domaine** (`nlp/text.py`) : une question sans aucun mot des démarches
+  routières (permis, voiture, amende, رخصة, licence…) reçoit « rien trouvé ». Les scores d'e5 ne
+  séparent pas « Comment obtenir un passeport ? » d'une vraie question ; cette règle en écarte
+  4 sur 5 sur le jeu test, pour 1 vraie question rejetée sur 66 (`RAG_DOMAIN_FILTER=false` la
+  désactive).
 - **Claude, en sortie structurée** (`rag/generator.py`, SDK officiel `anthropic`) : Claude renvoie
   la réponse, les fiches utilisées (elles deviennent les sources) et s'il a pu répondre. Il peut
-  ainsi écarter une question proche du domaine que le seuil laisse passer (« passeport »).
+  ainsi écarter une question hors sujet que le seuil et le vocabulaire laissent passer
+  (« Quelle voiture acheter avec 100 000 DH ? »).
   Effort `low` (reformuler quelques passages ne demande pas plus) ; un seul essai de 20 s au
   plus, pour rester sous le délai du Backend (25 s) ; repli côté serveur activé
   (`fallbacks="default"`) : si le modèle décline une requête, l'API la relance sur un autre modèle.

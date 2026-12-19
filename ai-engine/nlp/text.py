@@ -1,4 +1,4 @@
-"""Nettoyage du Markdown des fiches, détection simple de la langue et des salutations."""
+"""Nettoyage du Markdown des fiches, détection simple de la langue, des salutations et du hors sujet."""
 
 import re
 import unicodedata
@@ -37,16 +37,58 @@ _SMALL_TALK_WORDS = frozenset(
 )
 
 
+def _plain(text: str) -> str:
+    """Minuscules, sans accents ni signes diacritiques : « Vérifié » → « verifie », « أ » → « ا »."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
 def is_small_talk(text: str) -> bool:
     """Vrai pour « Bonjour », « Merci beaucoup ! », « مرحبا، كيف حالك؟ » : rien à chercher.
 
     Une vraie question contient au moins un autre mot (« Bonjour, comment renouveler mon
     permis ? ») et suit le chemin normal. Les accents et signes diacritiques sont ignorés.
     """
-    decomposed = unicodedata.normalize("NFKD", text.lower())
-    plain = "".join(char for char in decomposed if not unicodedata.combining(char))
-    words = _WORDS.findall(plain)
+    words = _WORDS.findall(_plain(text))
     return bool(words) and all(word in _SMALL_TALK_WORDS for word in words)
+
+
+# Vocabulaire des démarches routières. Une question qui n'en contient aucun mot est hors sujet,
+# même si la recherche la juge proche d'une fiche : « Comment obtenir un passeport ? » obtient
+# le même score qu'une vraie question (voir evaluation/README.md). Établi à partir des titres
+# des fiches et du jeu dev, jamais du jeu test. Comparaison sans accents ni majuscules.
+# Débuts de mots (français, anglais, darija en lettres latines) :
+_DOMAIN_PREFIXES = tuple(
+    """
+    permis condui conduct auto voitur vehicul moto camion cyclomot tracteur remorque taxi
+    immatricul plaque mutation duplicata concession dedouan douane visite techni controle
+    rout vitesse radar amende contravention infraction delit alcool ceinture casque fourriere
+    immobilis stationn circul roul accident assur constat pieton priorite signalisation panneau
+    examen epreuve probatoire demarche procuration narsa rokhsa khadamat idarati multicanal timbre
+    licen driv vehicle motor truck inspection insurance speed traffic road highway seatbelt helmet
+    impound parking permit
+    tomobil tonobil lpermis
+    """.split()
+)
+# Mots courts ou ambigus en début de mot, comparés en entier :
+_DOMAIN_WORDS = frozenset("code grise point points car cars bus fine fines plate plates mre tgr ww volant".split())
+# Arabe et darija en lettres arabes : fragments cherchés dans le texte, pour tolérer les
+# préfixes collés au mot (ال، و، ب، ل) : « بالسيارة » contient « سيار ».
+_DOMAIN_ARABIC = tuple(
+    _plain(fragment)
+    for fragment in """
+    رخص سياق سائق سيار مركب دراج شاحن حافل رمادي ترقيم فحص مخالف غرامة غرامات رادار سرعة تأمين
+    محجز طرقي حادث خوذ حزام كحول مرور نارسا توكيل بيرمي كريز طوموبيل طونوبيل فيزيت
+    """.split()
+)
+
+
+def is_in_domain(text: str) -> bool:
+    """Vrai si le texte contient au moins un mot du vocabulaire des démarches routières."""
+    plain = _plain(text)
+    if any(fragment in plain for fragment in _DOMAIN_ARABIC):
+        return True
+    return any(word in _DOMAIN_WORDS or word.startswith(_DOMAIN_PREFIXES) for word in _WORDS.findall(plain))
 
 
 def first_url(markdown: str) -> str | None:

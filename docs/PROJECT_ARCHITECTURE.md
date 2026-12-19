@@ -7,7 +7,7 @@ Le projet se compose de trois modules indépendants qui communiquent par HTTP :
 ```text
 ┌──────────────┐  HTTP/JSON   ┌──────────────┐  HTTP/JSON   ┌────────────────────────┐
 │   Frontend   │ ───────────► │   Backend    │ ───────────► │       AI Engine        │
-│   (React)    │ ◄─────────── │  (FastAPI)   │ ◄─────────── │  NLP → Retrieval → LLM │
+│   (React)    │ ◄─────────── │  (FastAPI)   │ ◄─────────── │ NLP → Recherche → (LLM)│
 │   :5173      │              │   :8000      │              │        :8001           │
 └──────────────┘              └──────────────┘              └───────────┬────────────┘
                                                                         │
@@ -77,17 +77,23 @@ app/
 | `evaluation/` | Jeux de questions de test, métriques de qualité |
 | `main.py` | Point d'entrée du service |
 
-Pipeline RAG cible :
+Pipeline RAG implémenté (détails et choix : [ai-engine/README.md](../ai-engine/README.md)) :
 
 ```text
-Indexation (hors ligne)
-  fiches (knowledge/) + documents (data/) → nettoyage (nlp/) → découpage → embeddings
-           → index (embeddings/)
+Indexation (au démarrage si une fiche a changé ; dans l'image Docker, à sa construction)
+  fiches (knowledge/) → nettoyage du Markdown, passages de 100 mots au plus (nlp/)
+           → embeddings multilingual-e5-small, en local (rag/embedder.py) → index (embeddings/)
 
 Requête (en ligne)
-  question → prétraitement (nlp/) → embedding → recherche top-k (rag/)
-           → construction du prompt → LLM → réponse + sources
+  question → langue (fr/ar/en), salutation ? (nlp/) → embedding → 5 passages les plus proches
+           → seuil de score + vocabulaire du domaine → sinon « rien trouvé »
+           → réponse extractive : passages cités avec leur source (mode par défaut)
+             ou réponse rédigée par Claude à partir de ces passages (si LLM_API_KEY est configurée)
+           → réponse + sources
 ```
+
+La qualité de la recherche est mesurée sur deux jeux de questions annotées
+([ai-engine/evaluation/README.md](../ai-engine/evaluation/README.md)).
 
 ## 3. Indépendance des modules
 
