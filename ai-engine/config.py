@@ -6,15 +6,16 @@ Toute la configuration passe par l'objet `Settings` : aucun autre module ne lit
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Dossier ai-engine/, quel que soit le dossier depuis lequel le service est lancé
 BASE_DIR = Path(__file__).resolve().parent
 
 APP_NAME = "NARSA Chatbot — AI Engine"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 
 
 class Settings(BaseSettings):
@@ -43,10 +44,29 @@ class Settings(BaseSettings):
     rag_top_k: int = Field(default=5, ge=1, le=20)
     # Score minimal (similarité cosinus) pour qu'un passage soit jugé pertinent.
     # En dessous, l'AI Engine répond qu'il n'a rien trouvé plutôt que d'inventer.
-    # Les scores e5 sont tassés (≈ 0,77 sans rapport, 0,85 à 0,92 pour une bonne réponse).
+    # Les scores e5 sont tassés (≈ 0,77 sans rapport, 0,81 à 0,92 pour une question du domaine).
     # Règle : le seuil le plus haut qui ne rejette aucune question du domaine du jeu dev
     # (voir evaluation/README.md). Il n'écarte que les questions très éloignées du sujet.
     rag_min_score: float = Field(default=0.80, ge=0, le=1)
+
+    # Rédaction des réponses par Claude, facultative. Sans clé, mode extractif : l'AI Engine
+    # cite les passages trouvés. La clé se met UNIQUEMENT dans ai-engine/.env (jamais versionné).
+    # SecretStr : la clé n'apparaît ni dans les journaux ni dans les messages d'erreur.
+    llm_api_key: SecretStr | None = None
+    llm_model: str = "claude-opus-5-5"
+    # Effort de raisonnement du modèle : « low » suffit pour reformuler quelques passages et
+    # garde la réponse loin du délai du Backend (25 s)
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    llm_max_tokens: int = Field(default=4096, ge=256, le=32000)
+    # Délai d'un appel à Claude, en secondes, sans nouvel essai : au-delà, réponse extractive.
+    # Doit rester sous AI_ENGINE_TIMEOUT du Backend (25 s).
+    llm_timeout: float = Field(default=20.0, gt=0, le=60)
+
+    @field_validator("llm_api_key", mode="before")
+    @classmethod
+    def empty_key_means_no_key(cls, value: object) -> object:
+        """`LLM_API_KEY=` (ligne vide de .env.example) : pas de clé, plutôt qu'une clé vide."""
+        return value or None
 
     @field_validator("knowledge_dir", "embeddings_dir", "models_dir")
     @classmethod

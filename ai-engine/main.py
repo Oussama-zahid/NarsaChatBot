@@ -46,8 +46,14 @@ def get_engine(request: Request) -> RagEngine:
 
 @router.get("/health")
 def health(request: Request) -> HealthResponse:
-    ready = request.app.state.engine is not None
-    return HealthResponse(status="ok" if ready else "degraded", version=APP_VERSION, index_loaded=ready)
+    engine: RagEngine | None = request.app.state.engine
+    return HealthResponse(
+        status="ok" if engine is not None else "degraded",
+        version=APP_VERSION,
+        index_loaded=engine is not None,
+        # Sans index, aucune question n'obtient de réponse : le mode n'a pas de sens
+        answer_mode=engine.answer_mode if engine is not None else "extractive",
+    )
 
 
 # Fonction synchrone : FastAPI l'exécute dans un thread, le calcul du vecteur ne bloque pas le serveur

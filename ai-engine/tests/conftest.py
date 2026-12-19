@@ -1,4 +1,4 @@
-"""Outils communs aux tests : un faux modèle d'embeddings et une petite base de fiches.
+"""Outils communs aux tests : faux modèle d'embeddings, faux Claude et petite base de fiches.
 
 Les tests n'utilisent jamais le vrai modèle : ils restent rapides, déterministes et
 ne téléchargent rien. La qualité de la recherche réelle est mesurée à part, par
@@ -17,8 +17,11 @@ from fastapi.testclient import TestClient
 
 from config import BASE_DIR, Settings
 from main import create_app
+from nlp.text import Language
+from rag.answer import RetrievedPassage
 from rag.embedder import normalize
 from rag.engine import RagEngine, create_engine
+from rag.generator import GeneratedAnswer
 
 REAL_KNOWLEDGE_DIR = BASE_DIR / "knowledge"
 
@@ -100,7 +103,29 @@ def settings(knowledge_dir: Path, tmp_path: Path) -> Settings:
         embeddings_dir=tmp_path / "embeddings",
         models_dir=tmp_path / "models",
         rag_min_score=0.3,
+        # Jamais d'appel à Claude dans les tests, même si une clé est définie sur la machine
+        llm_api_key=None,
     )
+
+
+class FakeGenerator:
+    """Remplace Claude : renvoie une réponse fixée et enregistre chaque appel."""
+
+    def __init__(self, result: GeneratedAnswer | None) -> None:
+        self.result = result
+        self.calls: list[dict] = []
+
+    def generate(
+        self,
+        question: str,
+        passages: Sequence[RetrievedPassage],
+        language: Language,
+        previous_question: str | None = None,
+    ) -> GeneratedAnswer | None:
+        self.calls.append(
+            {"question": question, "passages": list(passages), "language": language, "previous": previous_question}
+        )
+        return self.result
 
 
 @pytest.fixture

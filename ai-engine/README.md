@@ -34,21 +34,47 @@ Requête (POST /v1/query, main.py)
   question (+ question précédente si c'est une relance courte)
      → vecteur, préfixe « query: » → 5 passages les plus proches (similarité cosinus)
      → passages sous le score minimal écartés (RAG_MIN_SCORE = 0,80)
-     → réponse citant au plus 3 fiches, avec leurs sources (rag/answer.py)
      → aucun passage retenu : « je n'ai trouvé aucune information fiable », sources vides
+     → passages retenus (3 fiches au plus) :
+         mode génératif : Claude rédige la réponse à partir de ces seuls passages (rag/generator.py)
+         mode extractif, ou si l'appel à Claude échoue : passages cités tels quels (rag/answer.py)
 ```
 
-**Mode actuel : extractif.** Sans modèle de langage, l'AI Engine ne rédige pas : il cite les
-passages trouvés, avec leur étiquette de preuve ([Officiel], [Secondaire]…). Il ne peut donc
-rien inventer. La génération par Claude, qui reformulera ces passages en une vraie réponse,
-viendra se brancher dans `rag/answer.py`.
+## Deux modes de réponse
+
+| Mode | Quand | Réponse |
+|---|---|---|
+| **Extractif** (par défaut) | `LLM_API_KEY` vide | Les passages trouvés, cités tels quels avec leur étiquette de preuve ([Officiel], [Secondaire]…). Rien ne peut être inventé, mais la réponse n'est pas rédigée. |
+| **Génératif** | `LLM_API_KEY` renseignée dans `ai-engine/.env` | Claude (`claude-opus-5-5`) rédige une réponse courte dans la langue de la question, en citant les fiches ([C5]). Il ne s'appuie que sur les passages transmis et répond « rien trouvé » s'ils ne répondent pas à la question. |
+
+`GET /v1/health` indique le mode actif (`answer_mode`). En mode génératif, si l'appel échoue
+(réseau, crédit épuisé, délai de 20 s dépassé, refus du modèle), l'AI Engine renvoie la réponse
+extractive : l'utilisateur reçoit toujours une réponse, et l'avertissement est écrit dans les journaux.
+
+**Activer Claude.** Créer une clé sur [platform.claude.com](https://platform.claude.com) (compte
+Claude Console, distinct d'un abonnement claude.ai, avec des crédits), puis :
+
+```bash
+cp ai-engine/.env.example ai-engine/.env   # puis renseigner LLM_API_KEY=… dans ai-engine/.env
+docker compose up -d ai-engine            # ou relancer uvicorn : la clé est lue au démarrage
+```
+
+La clé se met **uniquement** dans `ai-engine/.env` (ignoré par git, lu par Docker Compose), jamais
+dans une variable d'environnement du système. Le service n'utilise que cette clé : ni la variable
+`ANTHROPIC_API_KEY`, ni une connexion `ant auth login` présentes sur la machine.
+
+**Coût et données.** Chaque question envoie à Anthropic la question, la question précédente si
+c'est une relance, et les passages retrouvés (environ 2 000 tokens). Au tarif de
+`claude-opus-5-5` (4 $ par million de tokens en entrée, 20 $ en sortie), une question coûte
+de l'ordre de 1 à 3 centimes de dollar ; les salutations et les questions sans passage
+pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle jamais Claude.
 
 | Dossier / fichier | Rôle |
 |---|---|
 | `main.py`, `schemas.py` | Endpoints du contrat, validation, format d'erreur `{"error": {"code", "message"}}` |
 | `config.py` | Configuration (variables d'environnement ou `.env`, voir `.env.example`) |
 | `nlp/` | Nettoyage du Markdown, détection de la langue, découpage en passages |
-| `rag/` | Chargement des fiches, embeddings, index, moteur, mise en forme de la réponse |
+| `rag/` | Chargement des fiches, embeddings, index, moteur, réponse extractive (`answer.py`) ou rédigée par Claude (`generator.py`) |
 | `evaluation/` | Jeux de questions annotées (dev et test) et mesure de la qualité de la recherche |
 | `tests/` | Tests automatiques (faux modèle d'embeddings : rapides et sans téléchargement) |
 
@@ -72,6 +98,12 @@ viendra se brancher dans `rag/answer.py`.
 - **Détection de la langue sans bibliothèque** (`nlp/text.py`) : l'arabe par son alphabet,
   l'anglais en comptant ses mots grammaticaux (« the », « how », « my »…) face aux mots français.
   Les questions sont courtes, et les bibliothèques de détection sont peu fiables sur quelques mots.
+- **Claude, en sortie structurée** (`rag/generator.py`, SDK officiel `anthropic`) : Claude renvoie
+  la réponse, les fiches utilisées (elles deviennent les sources) et s'il a pu répondre. Il peut
+  ainsi écarter une question proche du domaine que le seuil laisse passer (« passeport »).
+  Effort `low` (reformuler quelques passages ne demande pas plus) ; un seul essai de 20 s au
+  plus, pour rester sous le délai du Backend (25 s) ; repli côté serveur activé
+  (`fallbacks="default"`) : si le modèle décline une requête, l'API la relance sur un autre modèle.
 - **Salutations reconnues par une règle** (`nlp/text.py`) plutôt que par le score : les scores e5
   sont tassés et « Bonjour » obtiendrait un score proche de celui d'une vraie question.
 
@@ -92,7 +124,7 @@ docker run --rm -v "$PWD:/src" -w /src python:3.11-slim sh -c \
 
 ```bash
 cd ai-engine
-pytest --cov=.                  # tests (les tests du vrai modèle sont ignorés s'il n'est pas téléchargé)
+pytest --cov=.                  # tests (faux Claude, aucun appel réseau ; tests du vrai modèle ignorés s'il est absent)
 ruff check . && ruff format --check .
 python -m evaluation.evaluate   # qualité de la recherche avec le vrai modèle (jeux dev et test)
 ```

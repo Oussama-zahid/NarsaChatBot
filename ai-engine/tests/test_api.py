@@ -5,13 +5,26 @@ from fastapi.testclient import TestClient
 from config import APP_VERSION
 from main import create_app
 from rag.engine import RagEngine
+from tests.conftest import FakeGenerator
 
 
 def test_health_is_ok_when_the_index_is_loaded(client: TestClient):
     response = client.get("/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": APP_VERSION, "index_loaded": True}
+    assert response.json() == {
+        "status": "ok",
+        "version": APP_VERSION,
+        "index_loaded": True,
+        "answer_mode": "extractive",
+    }
+
+
+def test_health_reports_the_generative_mode(engine: RagEngine):
+    generative = RagEngine(engine.index, engine.embedder, engine.min_score, FakeGenerator(None))
+
+    with TestClient(create_app(lambda: generative)) as client:
+        assert client.get("/v1/health").json()["answer_mode"] == "generative"
 
 
 def test_query_returns_the_contract_format(client: TestClient):
@@ -92,7 +105,12 @@ def test_engine_failure_at_startup_gives_degraded_health_and_503():
         raise RuntimeError("modèle introuvable")
 
     with TestClient(create_app(broken_factory)) as client:
-        assert client.get("/v1/health").json() == {"status": "degraded", "version": APP_VERSION, "index_loaded": False}
+        assert client.get("/v1/health").json() == {
+            "status": "degraded",
+            "version": APP_VERSION,
+            "index_loaded": False,
+            "answer_mode": "extractive",
+        }
         response = client.post("/v1/query", json={"question": "Visite technique ?"})
 
     assert response.status_code == 503

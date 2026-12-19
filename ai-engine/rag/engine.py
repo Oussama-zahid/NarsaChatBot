@@ -3,7 +3,8 @@
     salutation (« Bonjour ») → message de présentation, sans recherche
     question → (question précédente si c'est une relance courte) → vecteur
              → passages les plus proches dans l'index → filtrage par score minimal
-             → réponse citant les passages retenus, ou message « rien trouvé »
+             → réponse rédigée par Claude à partir des passages retenus (si une clé est
+               configurée), sinon passages cités tels quels ; ou message « rien trouvé »
 
 Reconstruire ou vérifier l'index à la main (depuis ai-engine/) :
     python -m rag.engine
@@ -12,6 +13,7 @@ Reconstruire ou vérifier l'index à la main (depuis ai-engine/) :
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from config import Settings, get_settings
 from nlp.chunking import DEFAULT_MAX_WORDS, Passage, chunk_document
@@ -24,6 +26,7 @@ from rag.answer import (
     small_talk_message,
 )
 from rag.embedder import Embedder, create_embedder
+from rag.generator import AnswerGenerator, GeneratedAnswer, create_generator
 from rag.index import VectorIndex, compute_fingerprint
 from rag.knowledge import Document, load_documents
 
@@ -44,10 +47,21 @@ class EngineAnswer:
 
 
 class RagEngine:
-    def __init__(self, index: VectorIndex, embedder: Embedder, min_score: float):
+    def __init__(
+        self,
+        index: VectorIndex,
+        embedder: Embedder,
+        min_score: float,
+        generator: AnswerGenerator | None = None,
+    ):
         self.index = index
         self.embedder = embedder
         self.min_score = min_score
+        self.generator = generator
+
+    @property
+    def answer_mode(self) -> Literal["extractive", "generative"]:
+        return "generative" if self.generator is not None else "extractive"
 
     def retrieve(self, query: str, top_k: int) -> list[RetrievedPassage]:
         query_vector = self.embedder.embed_query(query)
@@ -65,25 +79,49 @@ class RagEngine:
         if is_small_talk(question):
             # « Bonjour », « Merci » : rien à chercher, on rappelle ce que l'assistant sait faire
             return EngineAnswer(small_talk_message(language), [], language, None)
+        previous = find_follow_up_context(question, previous_questions)
         results = self.retrieve(build_search_query(question, previous_questions), top_k)
-        best_score = max(results[0].score, 0.0) if results else 0.0
+        confidence = round(max(results[0].score, 0.0), 2) if results else 0.0
         relevant = [item for item in results if item.score >= self.min_score]
         if not relevant:
-            # Contrat d'API : rien de pertinent → message explicite, aucune source, confiance faible
-            return EngineAnswer(not_found_message(language), [], language, round(best_score, 2))
+            # Contrat d'API : rien de pertinent → message explicite, aucune source, confiance faible.
+            # Claude n'est pas appelé : il n'aurait rien sur quoi s'appuyer.
+            return EngineAnswer(not_found_message(language), [], language, confidence)
         cited = select_cited_passages(relevant)
-        return EngineAnswer(compose_extractive_answer(cited, language), cited, language, round(best_score, 2))
+        if self.generator is not None:
+            generated = self.generator.generate(question, cited, language, previous)
+            if generated is not None:
+                return answer_from_generation(generated, cited, language, confidence)
+        return EngineAnswer(compose_extractive_answer(cited, language), cited, language, confidence)
 
 
-def build_search_query(question: str, previous_questions: Sequence[str]) -> str:
-    """Complète une relance courte avec la question précédente de l'utilisateur.
+def answer_from_generation(
+    generated: GeneratedAnswer, cited: Sequence[RetrievedPassage], language: Language, confidence: float
+) -> EngineAnswer:
+    """Réponse rédigée par Claude ; ses sources sont les passages des fiches qu'il dit avoir utilisées."""
+    if not generated.answered or not generated.answer.strip():
+        # Les passages ne répondent pas à la question : même réponse que « rien trouvé »
+        return EngineAnswer(not_found_message(language), [], language, confidence)
+    used = set(generated.used_documents)
+    # Identifiants absents ou inconnus : on garde tous les passages transmis plutôt qu'aucune source
+    sources = [item for item in cited if item.passage.document_id in used] or list(cited)
+    return EngineAnswer(generated.answer.strip(), sources, language, confidence)
+
+
+def find_follow_up_context(question: str, previous_questions: Sequence[str]) -> str | None:
+    """Question précédente de l'utilisateur si `question` est une relance courte, sinon None.
 
     « Et pour une moto ? » ne veut rien dire seul : chercher « Combien coûte la visite
     technique ? Et pour une moto ? » retrouve les bons passages.
     """
     if len(question.split()) > FOLLOW_UP_MAX_WORDS:
-        return question
-    previous = next((q for q in reversed(previous_questions) if q.strip() and q.strip() != question.strip()), None)
+        return None
+    return next((q for q in reversed(previous_questions) if q.strip() and q.strip() != question.strip()), None)
+
+
+def build_search_query(question: str, previous_questions: Sequence[str]) -> str:
+    """Texte réellement cherché : la question, précédée de la question précédente si c'est une relance."""
+    previous = find_follow_up_context(question, previous_questions)
     return f"{previous} {question}" if previous else question
 
 
@@ -124,10 +162,11 @@ def load_or_build_index(settings: Settings, embedder: Embedder) -> VectorIndex:
 def create_engine(settings: Settings | None = None, embedder: Embedder | None = None) -> RagEngine:
     settings = settings or get_settings()
     embedder = embedder or create_embedder(settings)
-    return RagEngine(load_or_build_index(settings, embedder), embedder, settings.rag_min_score)
+    index = load_or_build_index(settings, embedder)
+    return RagEngine(index, embedder, settings.rag_min_score, create_generator(settings))
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     engine = create_engine()
-    print(f"Index prêt : {len(engine.index)} passages, score minimal {engine.min_score}")
+    print(f"Index prêt : {len(engine.index)} passages, score minimal {engine.min_score}, mode {engine.answer_mode}")

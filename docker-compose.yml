@@ -47,6 +47,11 @@ services:
   # Pour simuler des pannes, le faux AI Engine reste disponible : backend/scripts/mock_ai_engine.py.
   ai-engine:
     build: ./ai-engine
+    # Clé Claude (LLM_API_KEY) et réglages facultatifs : ai-engine/.env, jamais versionné.
+    # Sans ce fichier, l'AI Engine démarre en mode extractif (voir ai-engine/.env.example).
+    env_file:
+      - path: ./ai-engine/.env
+        required: false
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     expose:

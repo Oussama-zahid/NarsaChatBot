@@ -126,8 +126,10 @@ présentation, sans source.
 ## Limites connues
 
 - **Hors sujet proche du domaine accepté** (carte d'identité, passeport, création d'entreprise) :
-  e5 les juge aussi proches des fiches que de vraies questions. Aucun seuil ne les sépare ; la
-  génération par Claude pourra les écarter en jugeant si les passages répondent à la question.
+  e5 les juge aussi proches des fiches que de vraies questions. Aucun seuil ne les sépare. En mode
+  génératif, Claude est chargé de les écarter en jugeant si les passages répondent à la question ;
+  ce n'est pas encore mesuré (il faudrait une clé et des crédits, et ces mesures ne portent que
+  sur la recherche).
 - **Questions en arabe et en anglais** toujours moins bien classées qu'en français, malgré les
   titres traduits (MRR test de 0,62 et 0,58, contre 0,86) : par exemple « كيف أتصل بالوكالة
   الوطنية للسلامة الطرقية؟ » place la fiche N3 (contacts) au 4e rang.

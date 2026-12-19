@@ -22,3 +22,7 @@ onnxruntime>=1.17
 tokenizers>=1.0,<2
 huggingface-hub>=0.23
 numpy>=1.26
+
+# Rédaction des réponses par Claude (facultative : sans clé LLM_API_KEY, mode extractif).
+# SDK officiel d'Anthropic, licence Apache-2.0 ; 2.x : version actuelle de l'API (2026-10-21)
+anthropic>=2.23,<3

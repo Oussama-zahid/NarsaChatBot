@@ -9,8 +9,8 @@ précédentes (`history`). Deux jeux :
 
 Mesures :
 - hit@1, hit@5, MRR : rang de la bonne fiche parmi les documents trouvés (questions du domaine) ;
-- réponses correctes : la réponse réellement renvoyée cite la bonne fiche, ou répond « rien
-  trouvé » à une question hors sujet. C'est ce que voit l'utilisateur ;
+- réponses correctes : la réponse renvoyée en mode extractif cite la bonne fiche, ou répond « rien
+  trouvé » à une question hors sujet : ce que voit l'utilisateur quand Claude n'est pas configuré ;
 - scores du meilleur passage, pour choisir le seuil RAG_MIN_SCORE.
 
 Lancement (depuis ai-engine/), avec le vrai modèle :
@@ -23,6 +23,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from config import get_settings
 from rag.engine import RagEngine, build_search_query, create_engine
 
 EVALUATION_DIR = Path(__file__).parent
@@ -136,7 +137,9 @@ def main() -> None:
     if unknown := set(args.sets) - set(QUESTION_SETS):
         parser.error(f"jeu inconnu : {', '.join(sorted(unknown))} (choix : {', '.join(QUESTION_SETS)})")
 
-    engine = create_engine()
+    # Sans Claude, même si une clé est configurée : on mesure la recherche, et 128 appels
+    # payants donneraient en plus des résultats qui varient d'une exécution à l'autre
+    engine = create_engine(get_settings().model_copy(update={"llm_api_key": None}))
     print(f"Index : {len(engine.index)} passages")
     for name in args.sets or QUESTION_SETS:
         evaluate(engine, name, load_questions(QUESTION_SETS[name]), args.details)

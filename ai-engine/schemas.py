@@ -33,7 +33,7 @@ class Source(BaseModel):
     document: str
     excerpt: str
     score: float = Field(ge=0, le=1)
-    # Non prévu par le contrat v0.1, mais lu par le Backend et affiché par le Frontend
+    # Lien vers la source, affiché par le Frontend (null si la fiche n'en cite aucun)
     url: str | None = None
 
 
@@ -49,3 +49,5 @@ class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     version: str
     index_loaded: bool
+    # generative : réponses rédigées par Claude ; extractive : passages cités tels quels
+    answer_mode: Literal["extractive", "generative"]

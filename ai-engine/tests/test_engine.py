@@ -9,9 +9,10 @@ from config import Settings
 from nlp.chunking import Passage
 from rag.answer import RetrievedPassage, compose_extractive_answer, select_cited_passages
 from rag.engine import RagEngine, build_search_query, create_engine, load_or_build_index
+from rag.generator import GeneratedAnswer
 from rag.index import VectorIndex, compute_fingerprint
 from rag.knowledge import load_documents
-from tests.conftest import FakeEmbedder
+from tests.conftest import FakeEmbedder, FakeGenerator
 
 
 def test_relevant_question_returns_cited_passages(engine: RagEngine):
@@ -140,3 +141,80 @@ def test_engine_uses_the_configured_minimum_score(settings: Settings):
     strict = create_engine(settings.model_copy(update={"rag_min_score": 0.99}), FakeEmbedder())
 
     assert strict.answer("Combien coûte la visite technique ?").sources == []
+
+
+# --- Rédaction par Claude (faux générateur : aucun appel réseau) ---
+
+BOTH_FICHES = "Visite technique des voitures ou duplicata de la carte grise ?"
+
+
+def with_generator(engine: RagEngine, result: GeneratedAnswer | None) -> tuple[RagEngine, FakeGenerator]:
+    generator = FakeGenerator(result)
+    return RagEngine(engine.index, engine.embedder, engine.min_score, generator), generator
+
+
+def test_generated_answer_cites_only_the_fiches_claude_used(engine: RagEngine):
+    generative, generator = with_generator(
+        engine, GeneratedAnswer(answered=True, answer=" La visite coûte 300 DH [T1]. ", used_documents=["T1"])
+    )
+
+    result = generative.answer(BOTH_FICHES)
+
+    sent = {item.passage.document_id for item in generator.calls[0]["passages"]}
+    assert sent == {"T1", "T2"}
+    assert result.answer == "La visite coûte 300 DH [T1]."
+    assert result.sources and {item.passage.document_id for item in result.sources} == {"T1"}
+    # La confiance reste le score de la recherche, comme en mode extractif
+    assert result.confidence == engine.answer(BOTH_FICHES).confidence
+    assert generative.answer_mode == "generative"
+    assert engine.answer_mode == "extractive"
+
+
+def test_unknown_fiche_ids_keep_every_passage_sent(engine: RagEngine):
+    generative, generator = with_generator(
+        engine, GeneratedAnswer(answered=True, answer="Réponse [Z9].", used_documents=["Z9"])
+    )
+
+    result = generative.answer(BOTH_FICHES)
+
+    assert result.sources == generator.calls[0]["passages"]
+
+
+def test_passages_judged_off_topic_by_claude_give_the_not_found_answer(engine: RagEngine):
+    generative, _ = with_generator(engine, GeneratedAnswer(answered=False, answer="", used_documents=[]))
+
+    result = generative.answer("Combien coûte la visite technique ?")
+
+    assert result.sources == []
+    assert "aucune information fiable" in result.answer
+    assert result.confidence is not None
+
+
+def test_failed_generation_falls_back_to_the_extractive_answer(engine: RagEngine):
+    generative, generator = with_generator(engine, None)
+
+    result = generative.answer("Combien coûte la visite technique ?")
+
+    assert len(generator.calls) == 1
+    assert result == engine.answer("Combien coûte la visite technique ?")
+    assert "**Fiche T1 — Visite technique des voitures**" in result.answer
+
+
+def test_claude_is_called_only_when_passages_are_relevant(engine: RagEngine):
+    generative, generator = with_generator(engine, None)
+
+    generative.answer("Bonjour !")
+    generative.answer("Recette du couscous aux légumes")
+
+    assert generator.calls == []
+
+
+def test_follow_up_and_language_are_passed_to_claude(engine: RagEngine):
+    generative, generator = with_generator(engine, None)
+
+    generative.answer("Et pour une moto ?", previous_questions=["Combien coûte la visite technique ?"], language="en")
+    generative.answer("Combien coûte la visite technique ?")
+
+    assert generator.calls[0]["previous"] == "Combien coûte la visite technique ?"
+    assert generator.calls[0]["language"] == "en"
+    assert generator.calls[1]["previous"] is None

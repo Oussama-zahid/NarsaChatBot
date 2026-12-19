@@ -78,7 +78,7 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 |-----------|----------------------|
 | Frontend  | React 18, Vite, JavaScript |
 | Backend   | Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX |
-| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; génération par LLM (Claude) : étape suivante |
+| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; rédaction des réponses par Claude (SDK `anthropic`), facultative : sans clé, passages cités |
 | Outils    | Git, GitHub, pytest, ruff |
 
 ---
@@ -155,6 +155,10 @@ Copy-Item frontend\.env.example  frontend\.env
 Copy-Item backend\.env.example   backend\.env
 Copy-Item ai-engine\.env.example ai-engine\.env
 ```
+
+Dans `ai-engine/.env`, seule `LLM_API_KEY` est à renseigner, et seulement pour que Claude
+rédige les réponses : sans elle, l'AI Engine cite les passages trouvés (voir
+[ai-engine/README.md](ai-engine/README.md#deux-modes-de-réponse)). Docker Compose lit aussi ce fichier.
 
 ### 5. Données et modèles
 
