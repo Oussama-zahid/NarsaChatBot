@@ -1,0 +1,59 @@
+# NARSA Chatbot — lancement complet en une commande
+#
+#   docker compose up --build        puis ouvrir http://localhost:8080
+#   docker compose down              arrêt
+#
+# Réseau interne : frontend (Nginx) → backend:8000 → ai-engine:8001
+# Seuls le Frontend (8080) et, en local uniquement, le Backend (8000) sont exposés.
+# Variables facultatives (fichier .env à la racine ou environnement) :
+#   FRONTEND_PORT (8080), BACKEND_PORT (8000), LOG_LEVEL (INFO), AI_ENGINE_TIMEOUT (25)
+
+name: narsa-chatbot
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_USE_MOCK_API: "false"
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      AI_ENGINE_URL: http://ai-engine:8001
+      AI_ENGINE_TIMEOUT: ${AI_ENGINE_TIMEOUT:-25}
+      # Le navigateur passe par Nginx (même origine) ; utile seulement pour un appel direct
+      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-8080}
+    ports:
+      # 127.0.0.1 : accessible depuis cette machine (Swagger /docs, k6), pas depuis le réseau
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      # Pas « service_healthy » : le Backend démarre et signale l'AI Engine comme « down »
+      - ai-engine
+    restart: unless-stopped
+
+  # AI Engine : recherche dans les fiches de ai-engine/knowledge (voir ai-engine/README.md).
+  # Le modèle et l'index sont intégrés à l'image : démarrage en quelques secondes, sans réseau.
+  # Contrôle de santé défini dans ai-engine/Dockerfile (sain seulement si l'index est chargé).
+  # Pour simuler des pannes, le faux AI Engine reste disponible : backend/scripts/mock_ai_engine.py.
+  ai-engine:
+    build: ./ai-engine
+    # Clé Claude (LLM_API_KEY) et réglages facultatifs : ai-engine/.env, jamais versionné.
+    # Sans ce fichier, l'AI Engine démarre en mode extractif (voir ai-engine/.env.example).
+    env_file:
+      - path: ./ai-engine/.env
+        required: false
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    expose:
+      - "8001"
+    restart: unless-stopped

@@ -1,0 +1,134 @@
+# NARSA Chatbot — Frontend
+
+Interface web du chatbot : React 19, Vite, Tailwind CSS v4, React Router, Axios et Lucide.
+
+## Démarrage rapide
+
+```bash
+cd frontend
+npm install
+cp .env.example .env        # Windows PowerShell : Copy-Item .env.example .env
+npm run dev                 # http://localhost:5173
+```
+
+Par défaut, l'application fonctionne en **mode démo** : aucun Backend n'est nécessaire.
+
+| Script | Rôle |
+|--------|------|
+| `npm run dev` | Serveur de développement |
+| `npm run build` | Build de production dans `dist/` |
+| `npm run preview` | Sert le build de production localement |
+| `npm run lint` | Analyse ESLint |
+| `npm test` | Tests unitaires (Vitest) |
+
+## Variables d'environnement
+
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `VITE_API_BASE_URL` | `http://localhost:5000/api` | URL de base de l'API Backend |
+| `VITE_USE_MOCK_API` | `true` en dev, `false` en prod | `true` : données simulées · `false` : véritables API REST |
+| `VITE_API_TIMEOUT_MS` | `30000` | Délai maximal d'une requête |
+
+Toutes les variables `VITE_*` sont visibles dans le navigateur : **n'y placez jamais de secret**.
+
+## Architecture
+
+```text
+src/
+├── components/
+│   ├── layout/      MainLayout, Sidebar, ConversationItem, Header
+│   ├── chat/        ChatWindow, ChatInput, MessageList, MessageBubble, TypingIndicator,
+│   │                SuggestedQuestions, WelcomeScreen, MarkdownContent, SourceList, CopyButton
+│   └── common/      Button, Loader, ErrorMessage, ConfirmDialog, Brand, ModeBadge
+├── pages/           ChatPage (/ et /c/:conversationId), NotFoundPage (*)
+├── context/         ChatContext (état global du chat), ToastContext (notifications)
+├── hooks/           useChat, useTranslation, useToast, useMediaQuery, useCopyToClipboard…
+├── services/
+│   ├── api.js                 client Axios unique + normalisation des erreurs
+│   ├── endpoints.js           tous les chemins d'URL
+│   ├── errors.js              ApiError (codes d'erreur communs)
+│   ├── chatService.js         façade : choisit HTTP ou mock
+│   ├── conversationService.js façade : choisit HTTP ou mock
+│   ├── http/                  implémentation RÉELLE + mappers JSON ↔ interface
+│   └── mock/                  implémentation SIMULÉE (aucun lien avec http/)
+├── i18n/            textes de l'interface (fr) — prêt pour l'arabe (RTL)
+├── config/env.js    lecture centralisée des variables d'environnement
+└── utils/           dates, URL sûres, stockage local…
+```
+
+Flux d'un message : `ChatInput` → `ChatWindow` → `useChat().sendMessage` (`ChatContext`)
+→ `chatService` → `http/chatApi` **ou** `mock/mockChatApi`.
+
+Les composants ne connaissent jamais le mode utilisé : ils appellent uniquement les services.
+
+## Intégration avec le Backend
+
+Les endpoints sont des **propositions initiales**, à confirmer avec le Backend :
+
+| Fonctionnalité | Méthode | Endpoint |
+|---|---|---|
+| Envoyer un message | POST | `/chat` |
+| Lister les conversations | GET | `/conversations` |
+| Créer une conversation | POST | `/conversations` |
+| Messages d'une conversation | GET | `/conversations/:id/messages` |
+| Supprimer une conversation | DELETE | `/conversations/:id` |
+
+Quand le contrat définitif sera disponible, seuls deux fichiers devraient changer :
+
+1. [`src/services/endpoints.js`](src/services/endpoints.js) — chemins d'URL ;
+2. [`src/services/http/mappers.js`](src/services/http/mappers.js) — conversion des JSON.
+
+Les mappers acceptent déjà plusieurs variantes courantes (`snake_case` / `camelCase`, `id` / `_id`,
+`{ answer, sources }` ou `{ message: {...} }`, listes nues ou emballées dans `{ items }`…).
+
+Corps envoyé par `POST /chat` :
+
+```json
+{ "conversation_id": "abc", "message": "Question", "history": [{ "role": "user", "content": "…" }] }
+```
+
+Réponses acceptées, par exemple :
+
+```json
+{ "answer": "Texte Markdown", "sources": [{ "title": "Document", "url": "https://…", "excerpt": "…" }] }
+```
+
+Le Backend doit autoriser l'origine `http://localhost:5173` (CORS).
+
+## Mode démo
+
+- Historique de 5 conversations d'exemple, réparties sur plusieurs dates.
+- Réponses simulées selon des mots-clés (permis, carte grise, contrôle technique, véhicule, documents).
+- Délai de génération simulé, annulable avec le bouton « Arrêter ».
+- Données conservées dans le `localStorage` du navigateur. Pour réinitialiser :
+  `localStorage.removeItem('narsa.mock.db.v1')` dans la console, puis recharger la page.
+
+Mots-clés pour tester les états d'erreur :
+
+| Message contenant | Effet simulé |
+|-------------------|--------------|
+| `#erreur` | Erreur serveur (500) |
+| `#timeout` | Délai d'attente dépassé |
+| `#reseau` | Serveur injoignable |
+
+## Sécurité de l'affichage
+
+- Le Markdown reçu est rendu **sans HTML brut** (`skipHtml`) : aucune injection de balises.
+- Les URL `javascript:`, `data:`… sont neutralisées, dans le texte comme dans les sources.
+- Les liens externes s'ouvrent avec `rel="noopener noreferrer"`.
+- Les messages d'erreur affichés sont génériques ; le détail technique n'est jamais montré.
+
+## Accessibilité
+
+Navigation complète au clavier, lien « Aller au contenu », libellés sur tous les champs et boutons
+icônes, zone de messages annoncée aux lecteurs d'écran (`role="log"`), boîte de dialogue native
+(`<dialog>`), respect de `prefers-reduced-motion`, cibles tactiles d'au moins 44 px sur mobile.
+
+## Ajouter l'arabe (RTL)
+
+1. Créer `src/i18n/locales/ar.js` avec les mêmes clés que `fr.js`.
+2. Le déclarer dans `src/i18n/config.js` avec `dir: 'rtl'`.
+3. Appeler `setLocale('ar')` (via `useTranslation()`), par exemple depuis un sélecteur de langue.
+
+L'attribut `dir` de `<html>` est mis à jour automatiquement. Les composants utilisent des classes
+logiques (`ms-`, `pe-`, `start-`, `text-start`…) : la mise en page s'inverse sans autre modification.

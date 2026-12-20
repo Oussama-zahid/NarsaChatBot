@@ -1,0 +1,82 @@
+"""Fixtures communes : une application de test et un faux AI Engine.
+
+Le faux AI Engine est branché via `httpx.MockTransport` : le vrai AIEngineClient est
+utilisé (donc testé), seule la couche réseau est remplacée. Aucun port n'est ouvert.
+"""
+
+from collections.abc import Callable
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.dependencies import get_ai_engine_client
+from app.clients.ai_engine_client import AIEngineClient
+from app.core.config import Settings, get_settings
+from app.main import create_app
+
+AI_ANSWER = {
+    "answer": "Pour obtenir le permis, inscrivez-vous dans une auto-école agréée.",
+    "sources": [{"document": "guide_permis.pdf", "excerpt": "Étapes de l'examen…", "score": 0.87}],
+    "language": "fr",
+    "confidence": 0.82,
+    "processing_time_ms": 1240,
+}
+AI_HEALTH = {"status": "ok", "version": "0.1.0", "index_loaded": True}
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+class FakeAIEngine:
+    """Simule /v1/query et /v1/health ; mémorise les requêtes reçues."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.on_query: Handler = lambda request: httpx.Response(200, json=AI_ANSWER)
+        self.on_health: Handler = lambda request: httpx.Response(200, json=AI_HEALTH)
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if request.url.path == "/v1/query":
+            return self.on_query(request)
+        if request.url.path == "/v1/health":
+            return self.on_health(request)
+        return httpx.Response(404)
+
+    @property
+    def query_count(self) -> int:
+        return sum(1 for r in self.requests if r.url.path == "/v1/query")
+
+
+@pytest.fixture
+def settings() -> Settings:
+    # _env_file=None : les tests n'utilisent jamais le backend/.env du développeur
+    return Settings(_env_file=None, cors_origins="http://localhost:5173", chat_history_max=10)
+
+
+@pytest.fixture
+def fake_ai() -> FakeAIEngine:
+    return FakeAIEngine()
+
+
+def _build_client(settings: Settings, fake_ai: FakeAIEngine, **kwargs) -> TestClient:
+    app = create_app(settings)
+    http_client = httpx.AsyncClient(transport=httpx.MockTransport(fake_ai.handle), base_url="http://ai-engine.test")
+    ai_client = AIEngineClient(http_client, timeout=settings.ai_engine_timeout, health_timeout=1)
+    app.dependency_overrides[get_ai_engine_client] = lambda: ai_client
+    app.dependency_overrides[get_settings] = lambda: settings
+    return TestClient(app, **kwargs)
+
+
+@pytest.fixture
+def client(settings: Settings, fake_ai: FakeAIEngine):
+    # « with » déclenche le lifespan (création du ConversationStore)
+    with _build_client(settings, fake_ai) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def client_no_raise(settings: Settings, fake_ai: FakeAIEngine):
+    """Comme `client`, mais renvoie la réponse 500 au lieu de relancer l'exception dans le test."""
+    with _build_client(settings, fake_ai, raise_server_exceptions=False) as test_client:
+        yield test_client

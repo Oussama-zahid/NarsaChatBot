@@ -74,12 +74,12 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 
 ## Technologies
 
-| Module    | Technologies prévues |
+| Module    | Technologies |
 |-----------|----------------------|
-| Frontend  | React 18, Vite, JavaScript |
+| Frontend  | React 19, Vite, Tailwind CSS, React Router, Axios |
 | Backend   | Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX |
-| AI Engine | Python 3.10+, NumPy, Pandas, FastAPI ; à confirmer : sentence-transformers, FAISS ou Chroma, LLM |
-| Outils    | Git, GitHub, pytest, ruff |
+| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; rédaction des réponses par Claude (SDK `anthropic`), facultative : sans clé, passages cités |
+| Outils    | Git, GitHub Actions, Docker Compose, pytest, ruff, ESLint, Vitest, SonarCloud |
 
 ---
 
@@ -156,27 +156,51 @@ Copy-Item backend\.env.example   backend\.env
 Copy-Item ai-engine\.env.example ai-engine\.env
 ```
 
+Dans `ai-engine/.env`, seule `LLM_API_KEY` est à renseigner, et seulement pour que Claude
+rédige les réponses : sans elle, l'AI Engine cite les passages trouvés (voir
+[ai-engine/README.md](ai-engine/README.md#deux-modes-de-réponse)). Docker Compose lit aussi ce fichier.
+
 ### 5. Données et modèles
 
-Les datasets et les modèles ne sont **pas** stockés sur GitHub. Récupérez-les depuis
-l'espace de stockage partagé de l'équipe et placez-les dans `ai-engine/data/` et
-`ai-engine/models/` (voir [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md#gestion-des-données-et-des-modèles)).
+La base de connaissances (fiches des démarches) est versionnée dans `ai-engine/knowledge/`.
+Le modèle d'embeddings n'est **pas** stocké sur GitHub : l'AI Engine le télécharge lui-même,
+à une version figée, dans `ai-engine/models/` au premier démarrage, puis construit l'index
+dans `ai-engine/embeddings/` (voir [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md#gestion-des-données-et-des-modèles)).
 
 ---
 
-## Lancement en développement
+## Lancement avec Docker (recommandé)
 
-Ports par défaut :
+Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/) démarré.
 
-| Service   | URL |
-|-----------|-----|
-| Frontend  | http://localhost:5173 |
-| Backend   | http://localhost:8000 |
-| AI Engine | http://localhost:8001 |
+```bash
+docker compose up --build -d     # construit et lance les 3 services
+docker compose ps                # état : les 3 doivent être « healthy »
+docker compose logs -f backend   # journaux d'un service
+docker compose down              # arrêt
+```
 
-Les commandes de lancement de chaque service seront ajoutées ici une fois les
-points d'entrée implémentés. Pour le frontend, `npm run dev` sera disponible après
-création de `index.html` et de `vite.config.js`.
+| Service   | URL | Remarque |
+|-----------|-----|----------|
+| Application | http://localhost:8080 | Nginx sert l'interface et relaie `/api` vers le Backend |
+| Backend (Swagger) | http://localhost:8000/docs | accessible depuis cette machine uniquement |
+| AI Engine | — | interne au réseau Docker |
+
+La première construction télécharge le modèle d'embeddings (135 Mo) dans l'image de l'AI Engine ;
+les suivantes le reprennent du cache Docker. Détails : [ai-engine/README.md](ai-engine/README.md).
+
+## Lancement en développement (sans Docker)
+
+| Service   | Commande | URL |
+|-----------|----------|-----|
+| AI Engine | `cd ai-engine` puis `uvicorn main:app --port 8001` | http://localhost:8001 |
+| AI Engine simulé (pannes, lenteurs) | `cd backend` puis `python scripts/mock_ai_engine.py` | http://localhost:8001 |
+| Backend   | `cd backend` puis `uvicorn app.main:app --reload --port 8000` | http://localhost:8000 |
+| Frontend  | `cd frontend` puis `npm run dev` | http://localhost:5173 |
+
+Pour que le Frontend appelle le Backend, `frontend/.env` doit contenir
+`VITE_API_BASE_URL=http://localhost:8000/api` et `VITE_USE_MOCK_API=false`.
+Détails : [backend/README.md](backend/README.md) et [frontend/README.md](frontend/README.md).
 
 ---
 
@@ -203,6 +227,20 @@ git push origin feature/ai-engine
 ```
 
 Guide complet : [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
+
+### Intégration continue
+
+Chaque push et chaque Pull Request vers `develop` ou `main` lance
+[.github/workflows/ci.yml](.github/workflows/ci.yml) (onglet **Actions** de GitHub) :
+
+| Job | Vérifie |
+|-----|---------|
+| Backend | `ruff check`, `ruff format --check`, pytest avec couverture minimale de 90 % |
+| Frontend | eslint, vitest, build de production |
+| SonarCloud | analyse de qualité et Quality Gate ([sonar-project.properties](sonar-project.properties)), sur les Pull Requests et sur `develop` uniquement (limite du plan gratuit) |
+| Intégration | construction des images, `docker compose up`, tests de fumée à travers Nginx |
+
+**Une Pull Request n'est fusionnée que si tous les jobs sont verts.**
 
 ---
 
