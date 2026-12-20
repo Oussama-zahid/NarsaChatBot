@@ -1,0 +1,18 @@
+# Fichiers exclus du contexte de construction Docker (image plus légère, aucun secret)
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+.venv/
+tests/
+evaluation/
+README.md
+# Modèle et index locaux : l'image télécharge le modèle à sa version figée et reconstruit l'index
+models/
+embeddings/
+data/

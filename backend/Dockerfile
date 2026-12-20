@@ -18,8 +18,6 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY app ./app
-# Faux AI Engine (utilisé par docker-compose tant que ai-engine/ n'est pas implémenté)
-COPY scripts ./scripts
 
 # Ne jamais exécuter le serveur en root
 RUN useradd --create-home --uid 10001 appuser
