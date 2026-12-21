@@ -40,7 +40,8 @@ Principes :
 | `.env.example` | `VITE_API_URL` : adresse du Backend |
 
 Responsabilités : interface de conversation, affichage des réponses et des sources,
-gestion des états (chargement, erreur).
+gestion des états (chargement, erreur), trace réelle de chaque réponse (étapes exécutées,
+durées mesurées, passages trouvés), avis 👍 / 👎 et signalement d'une réponse incorrecte.
 
 ### 2.2 Backend — `backend/` (Membre 1)
 
@@ -51,7 +52,9 @@ gestion des états (chargement, erreur).
 | `.env.example` | Port, CORS, URL de l'AI Engine |
 
 Responsabilités : exposer l'API publique, valider les entrées, gérer CORS et erreurs,
-relayer les questions vers l'AI Engine, mettre en forme les réponses.
+relayer les questions vers l'AI Engine, mettre en forme les réponses, relayer la trace de
+l'AI Engine, enregistrer les avis, attribuer à chaque requête un identifiant `X-Request-ID`
+transmis à l'AI Engine et écrit dans les journaux.
 
 Organisation suggérée de `app/` (à créer lors du développement) :
 
@@ -84,12 +87,16 @@ Indexation (au démarrage si une fiche a changé ; dans l'image Docker, à sa co
   fiches (knowledge/) → nettoyage du Markdown, passages de 100 mots au plus (nlp/)
            → embeddings multilingual-e5-small, en local (rag/embedder.py) → index (embeddings/)
 
-Requête (en ligne)
-  question → langue (fr/ar/en), salutation ? (nlp/) → embedding → 5 passages les plus proches
-           → seuil de score + vocabulaire du domaine → sinon « rien trouvé »
-           → réponse extractive : passages cités avec leur source (mode par défaut)
+Requête (en ligne) — chaque étape est mesurée et ajoutée à la trace
+  question → langue (fr/ar/en), salutation ? (nlp/)
+           → réécriture pour la recherche : darija traduite, fautes corrigées (nlp/rewrite.py)
+           → sujets de la question (téléphone, ceinture, sanctions…) (nlp/intent.py)
+           → embedding → 5 passages les plus proches, reclassés selon le sujet
+           → seuil de score + vocabulaire du domaine + contrôle de pertinence → sinon « rien trouvé »
+           → réponse extractive recomposée : réponse directe, lignes du sujet seulement, exemple,
+             conseil de prévention sourcé, sources (mode par défaut)
              ou réponse rédigée par Claude à partir de ces passages (si LLM_API_KEY est configurée)
-           → réponse + sources
+           → réponse + sources + trace (X-Request-ID, étapes, durées, passages)
 ```
 
 La qualité de la recherche est mesurée sur deux jeux de questions annotées
