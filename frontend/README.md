@@ -38,7 +38,8 @@ src/
 ├── components/
 │   ├── layout/      MainLayout, Sidebar, ConversationItem, Header
 │   ├── chat/        ChatWindow, ChatInput, MessageList, MessageBubble, TypingIndicator,
-│   │                SuggestedQuestions, WelcomeScreen, MarkdownContent, SourceList, CopyButton
+│   │                SuggestedQuestions, WelcomeScreen, MarkdownContent, SourceList, CopyButton,
+│   │                AnswerTrace (trace réelle de la réponse), FeedbackBar (👍 / 👎, signalement)
 │   └── common/      Button, Loader, ErrorMessage, ConfirmDialog, Brand, ModeBadge
 ├── pages/           ChatPage (/ et /c/:conversationId), NotFoundPage (*)
 ├── context/         ChatContext (état global du chat), ToastContext (notifications)
@@ -63,17 +64,18 @@ Les composants ne connaissent jamais le mode utilisé : ils appellent uniquement
 
 ## Intégration avec le Backend
 
-Les endpoints sont des **propositions initiales**, à confirmer avec le Backend :
+Endpoints du Backend FastAPI (voir [backend/README.md](../backend/README.md)) :
 
 | Fonctionnalité | Méthode | Endpoint |
 |---|---|---|
-| Envoyer un message | POST | `/chat` |
+| Envoyer un message | POST | `/chat/message` |
 | Lister les conversations | GET | `/conversations` |
 | Créer une conversation | POST | `/conversations` |
 | Messages d'une conversation | GET | `/conversations/:id/messages` |
 | Supprimer une conversation | DELETE | `/conversations/:id` |
+| Avis sur une réponse (👍 / 👎, signalement) | PUT | `/conversations/:id/messages/:messageId/feedback` |
 
-Quand le contrat définitif sera disponible, seuls deux fichiers devraient changer :
+Si le contrat évolue, seuls deux fichiers devraient changer :
 
 1. [`src/services/endpoints.js`](src/services/endpoints.js) — chemins d'URL ;
 2. [`src/services/http/mappers.js`](src/services/http/mappers.js) — conversion des JSON.
@@ -81,7 +83,7 @@ Quand le contrat définitif sera disponible, seuls deux fichiers devraient chang
 Les mappers acceptent déjà plusieurs variantes courantes (`snake_case` / `camelCase`, `id` / `_id`,
 `{ answer, sources }` ou `{ message: {...} }`, listes nues ou emballées dans `{ items }`…).
 
-Corps envoyé par `POST /chat` :
+Corps envoyé par `POST /chat/message` :
 
 ```json
 { "conversation_id": "abc", "message": "Question", "history": [{ "role": "user", "content": "…" }] }
@@ -94,6 +96,20 @@ Réponses acceptées, par exemple :
 ```
 
 Le Backend doit autoriser l'origine `http://localhost:5173` (CORS).
+
+### Trace de la réponse et avis
+
+- Sous chaque réponse, le bloc dépliable « Comment cette réponse a été trouvée »
+  (`AnswerTrace`) affiche la `trace` renvoyée par l'AI Engine et relayée par le Backend : texte
+  réellement cherché (darija traduite, fautes corrigées), sujets détectés, étapes **réellement
+  exécutées** avec leur durée mesurée, passages trouvés avec leur score et ceux qui ont été cités,
+  identifiant de la requête. Sans trace (mode démo, AI Engine simulé), rien n'est affiché :
+  l'interface n'invente aucune étape. Pendant l'attente, seul le message neutre « L'assistant
+  rédige une réponse… » est affiché.
+- `FeedbackBar` : 👍 / 👎 (un second clic annule) et « Signaler » avec un commentaire facultatif
+  (1000 caractères au plus). L'avis est enregistré par le Backend (`PUT …/feedback`), puis gardé
+  dans l'état du chat : il reste affiché après un rechargement. En mode démo, il est enregistré
+  dans le `localStorage`.
 
 ## Mode démo
 

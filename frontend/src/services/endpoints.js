@@ -10,6 +10,7 @@
  * | Créer une conversation    | POST    | /conversations                |
  * | Messages d'une conversation | GET   | /conversations/:id/messages   |
  * | Supprimer une conversation| DELETE  | /conversations/:id            |
+ * | Avis sur une réponse      | PUT     | /conversations/:id/messages/:messageId/feedback |
  */
 const enc = encodeURIComponent;
 
@@ -18,4 +19,5 @@ export const ENDPOINTS = Object.freeze({
   conversations: () => '/conversations',
   conversation: (id) => `/conversations/${enc(id)}`,
   conversationMessages: (id) => `/conversations/${enc(id)}/messages`,
+  messageFeedback: (id, messageId) => `/conversations/${enc(id)}/messages/${enc(messageId)}/feedback`,
 });

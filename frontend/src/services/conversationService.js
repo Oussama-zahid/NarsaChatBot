@@ -13,6 +13,8 @@ export const conversationService = {
   create: (input, options) => impl.create(input, options),
   getMessages: (conversationId, options) => impl.getMessages(conversationId, options),
   remove: (conversationId, options) => impl.remove(conversationId, options),
+  setFeedback: (conversationId, messageId, feedback, options) =>
+    impl.setFeedback(conversationId, messageId, feedback, options),
 };
 
 export const isMockMode = env.useMockApi;

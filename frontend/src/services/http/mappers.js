@@ -4,8 +4,11 @@
  *
  * Modèle interne :
  *   Conversation { id, title, createdAt, updatedAt }
- *   Message      { id, role: 'user' | 'assistant', content, createdAt, sources: Source[] }
+ *   Message      { id, role: 'user' | 'assistant', content, createdAt, sources: Source[],
+ *                  trace: Trace | null, feedback: Feedback | null }
  *   Source       { title, url, excerpt }
+ *   Trace        ce que l'AI Engine a réellement fait (étapes exécutées, durées mesurées)
+ *   Feedback     { rating: 'up' | 'down' | null, reported, comment }
  */
 import { safeUrl } from '@/utils/url';
 
@@ -46,6 +49,52 @@ export function toSources(raw) {
   return Array.isArray(raw) ? raw.map(toSource) : [];
 }
 
+const toNumber = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/**
+ * Trace de l'AI Engine (relayée par le Backend). Seules les étapes réellement
+ * exécutées y figurent : l'interface n'en invente aucune. null si absente.
+ */
+export function toTrace(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.steps)) return null;
+  return {
+    requestId: pick(raw, 'request_id', 'requestId') ?? null,
+    searchQuery: pick(raw, 'search_query', 'searchQuery') ?? '',
+    rewritten: Boolean(raw.rewritten),
+    themes: Array.isArray(raw.themes) ? raw.themes.map(String) : [],
+    outcome: raw.outcome ?? null,
+    answerMode: pick(raw, 'answer_mode', 'answerMode') ?? null,
+    minScore: toNumber(pick(raw, 'min_score', 'minScore')),
+    retrieved: toNumber(raw.retrieved),
+    aboveThreshold: toNumber(pick(raw, 'above_threshold', 'aboveThreshold')),
+    steps: raw.steps.map((step) => ({
+      name: String(step?.name ?? ''),
+      durationMs: toNumber(pick(step, 'duration_ms', 'durationMs')),
+    })),
+    passages: (Array.isArray(raw.passages) ? raw.passages : []).map((passage) => ({
+      document: String(passage?.document ?? ''),
+      section: String(passage?.section ?? ''),
+      score: toNumber(passage?.score),
+      cited: Boolean(passage?.cited),
+    })),
+    totalMs: toNumber(pick(raw, 'total_ms', 'totalMs')),
+  };
+}
+
+export function toFeedback(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    rating: raw.rating === 'up' || raw.rating === 'down' ? raw.rating : null,
+    reported: Boolean(raw.reported),
+    comment: raw.comment ? String(raw.comment) : null,
+  };
+}
+
+/** Corps de PUT /conversations/:id/messages/:messageId/feedback. */
+export function toFeedbackPayload({ rating = null, reported = false, comment = null }) {
+  return { rating, reported, comment: comment?.trim() || null };
+}
+
 export function toConversation(raw) {
   const createdAt = toIsoDate(pick(raw, 'created_at', 'createdAt'));
   return {
@@ -63,6 +112,8 @@ export function toMessage(raw) {
     content: String(pick(raw, 'content', 'text', 'message', 'answer') ?? ''),
     createdAt: toIsoDate(pick(raw, 'created_at', 'createdAt', 'timestamp')),
     sources: toSources(pick(raw, 'sources', 'references')),
+    trace: toTrace(raw?.trace),
+    feedback: toFeedback(raw?.feedback),
   };
 }
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { toChatResponse, toConversation, toMessage, toSendMessagePayload, unwrapList } from './mappers';
+import {
+  toChatResponse,
+  toConversation,
+  toFeedback,
+  toFeedbackPayload,
+  toMessage,
+  toSendMessagePayload,
+  toTrace,
+  unwrapList,
+} from './mappers';
 
 describe('mappers Backend → interface', () => {
   it('accepte snake_case et camelCase', () => {
@@ -39,6 +48,49 @@ describe('mappers Backend → interface', () => {
       message: 'Q',
       history: [{ role: 'user', content: 'a' }],
     });
+  });
+
+  it('lit la trace réelle de l’AI Engine relayée par le Backend', () => {
+    const trace = toTrace({
+      request_id: 'rid-1',
+      search_query: 'est-ce que téléphone en main dans voiture interdit ?',
+      rewritten: true,
+      themes: ['telephone'],
+      outcome: 'answered',
+      answer_mode: 'extractive',
+      min_score: 0.8,
+      retrieved: 5,
+      above_threshold: 4,
+      passages: [{ document: 'Fiche R2', section: 'Téléphone', score: 0.91, cited: true }],
+      steps: [{ name: 'retrieval', duration_ms: 2.5 }],
+      total_ms: 7.1,
+    });
+    expect(trace).toMatchObject({
+      requestId: 'rid-1',
+      rewritten: true,
+      themes: ['telephone'],
+      minScore: 0.8,
+      aboveThreshold: 4,
+      steps: [{ name: 'retrieval', durationMs: 2.5 }],
+      passages: [{ document: 'Fiche R2', section: 'Téléphone', score: 0.91, cited: true }],
+      totalMs: 7.1,
+    });
+  });
+
+  it('n’invente aucune trace quand le serveur n’en renvoie pas', () => {
+    expect(toTrace(undefined)).toBeNull();
+    expect(toTrace({ outcome: 'answered' })).toBeNull(); // pas d'étapes : rien à afficher
+    expect(toMessage({ role: 'assistant', content: 'x' })).toMatchObject({ trace: null, feedback: null });
+  });
+
+  it('lit et construit l’avis sur une réponse', () => {
+    expect(toFeedback({ rating: 'down', reported: true, comment: 'Faux' })).toEqual({
+      rating: 'down',
+      reported: true,
+      comment: 'Faux',
+    });
+    expect(toFeedback({ rating: 'peut-être' })).toEqual({ rating: null, reported: false, comment: null });
+    expect(toFeedbackPayload({ rating: 'up', comment: '   ' })).toEqual({ rating: 'up', reported: false, comment: null });
   });
 
   it('déballe les listes', () => {
