@@ -39,6 +39,8 @@ sources:
 
 **Où.** Agences Al Barid Bank et Barid Cash.
 
+**Exemple.** La carte grise de Hassan a été volée avec son portefeuille. Il fait une déclaration de vol à la police, puis dépose sa demande de duplicata dans une agence Barid de son lieu de résidence et paie 405 DH pour sa voiture. Il reçoit un récépissé valable 60 jours et suit son dossier en ligne.
+
 **Sources (consultées le 2026-12-17).** [NARSA – Duplicata](https://khadamatnarsa.ma/fr/services/duplicata-de-ma-carte-grise) ; [NARSA – Carte grise](https://khadamatnarsa.ma/fr/services/carte-grise) ; [maroctl.com – Arrêté 2711-10](https://maroctl.com/routier/code-de-la-route/arrete-n-2711-10-immatriculation-des-vehicules-a-moteur-et-des-remorques/).
 
 **Points incertains.**

@@ -1,5 +1,7 @@
 """Endpoints du contrat (docs/API_CONTRACT.md) : formats de réponse et codes d'erreur."""
 
+import json
+
 from fastapi.testclient import TestClient
 
 from config import APP_VERSION
@@ -41,7 +43,7 @@ def test_query_returns_the_contract_format(client: TestClient):
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"answer", "sources", "language", "confidence", "processing_time_ms"}
+    assert set(body) == {"answer", "sources", "language", "confidence", "processing_time_ms", "trace"}
     assert 1 <= len(body["sources"]) <= 2
     first = body["sources"][0]
     assert first["document"] == "Fiche T1 — Visite technique des voitures"
@@ -49,6 +51,56 @@ def test_query_returns_the_contract_format(client: TestClient):
     assert first["url"].startswith("https://example.org/")
     assert body["language"] == "fr"
     assert isinstance(body["processing_time_ms"], int)
+
+
+def test_query_returns_the_real_trace_and_the_request_id(client: TestClient):
+    response = client.post(
+        "/v1/query", json={"question": "Combien coûte la visite technique ?"}, headers={"X-Request-ID": "req-42"}
+    )
+
+    trace = response.json()["trace"]
+    assert response.headers["X-Request-ID"] == "req-42" == trace["request_id"]
+    assert [step["name"] for step in trace["steps"]] == [
+        "analysis",
+        "embedding",
+        "retrieval",
+        "validation",
+        "selection",
+        "generation",
+    ]
+    assert trace["outcome"] == "answered" and trace["search_query"] == "Combien coûte la visite technique ?"
+    assert any(passage["cited"] for passage in trace["passages"])
+    assert all(0 <= passage["score"] <= 1 for passage in trace["passages"])
+
+
+def test_request_id_is_created_when_missing_or_invalid(client: TestClient):
+    created = client.post("/v1/query", json={"question": "Bonjour"})
+    replaced = client.post("/v1/query", json={"question": "Bonjour"}, headers={"X-Request-ID": "<script>"})
+
+    assert len(created.headers["X-Request-ID"]) == 32
+    assert replaced.headers["X-Request-ID"] != "<script>"
+    # Une salutation n'est pas cherchée : la trace n'a que l'analyse
+    assert [step["name"] for step in created.json()["trace"]["steps"]] == ["analysis"]
+
+
+def test_each_query_is_logged_as_one_json_line(client: TestClient, caplog):
+    with caplog.at_level("INFO", logger="ai_engine"):
+        client.post(
+            "/v1/query", json={"question": "Combien coûte la visite technique ?"}, headers={"X-Request-ID": "r1"}
+        )
+
+    records = [json.loads(record.message) for record in caplog.records if record.message.startswith("{")]
+    assert records[-1]["request_id"] == "r1"
+    assert records[-1]["outcome"] == "answered"
+    assert set(records[-1]["steps_ms"]) == {
+        "analysis",
+        "embedding",
+        "retrieval",
+        "validation",
+        "selection",
+        "generation",
+    }
+    assert records[-1]["cache"] == "none"
 
 
 def test_unknown_topic_returns_200_with_no_source(client: TestClient):

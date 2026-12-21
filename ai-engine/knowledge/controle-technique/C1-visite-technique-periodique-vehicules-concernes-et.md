@@ -36,6 +36,8 @@ sources:
 
 **Où.** Tout centre agréé pour la catégorie du véhicule, quel que soit le lieu d'immatriculation.
 
+**Exemple.** Salma a mis sa voiture en circulation en mars 2022. Elle passe sa première visite dans les 6 mois avant mars 2027, puis chaque année. Un taxi, lui, passe la visite tous les 6 mois dès sa mise en circulation.
+
 **Textes de référence.**
 - Loi 52-05, art. 66 à 69.
 - Décret 2-10-421, art. 113 à 126, modifié par les décrets 2-12-494 et 2-15-89.

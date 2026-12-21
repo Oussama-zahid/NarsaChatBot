@@ -79,6 +79,8 @@ Formules : BI et BII.
 
 **Plaques.** La première mutation entraîne le passage à la nouvelle plaque prévue par l'arrêté 640.26. **[Secondaire]**
 
+**Exemple.** Omar vend sa voiture de 6 CV à Fatima. Omar déclare la cession dans les 15 jours. Tous deux font légaliser leurs signatures ensemble sur la formule BI et déclarent la vente sur mutationvehicule.ma. La voiture passe le contrôle technique de mutation, puis le dossier est déposé en agence Barid dans les 30 jours. Les droits sont de 605 DH (50 × 6 + 305).
+
 **Textes de référence.** Loi 52-05, art. 66 ; arrêté 2711-10, art. 2 et 9 ; arrêté 640.26.
 
 **Sources (consultées le 2026-12-17).** [NARSA – Mutation de véhicules](https://khadamatnarsa.ma/fr/services/mutation-de-vehicules) ; [NARSA – Mutation de mon véhicule](https://khadamatnarsa.ma/fr/mutation-de-mon-vehicule) ; [Le Matin, 26/10/2026](https://lematin.ma/nation/carte-grise-la-narsa-simplifie-le-transfert-de-propriete-des-vehicules/372409) ; [maroctl.com – Arrêté 2711-10](https://maroctl.com/routier/code-de-la-route/arrete-n-2711-10-immatriculation-des-vehicules-a-moteur-et-des-remorques/) ; [La Vie éco](https://www.lavieeco.com/au-royaume/plaques-dimmatriculation-le-31-decembre-2026-ne-concerne-pas-tous-les-vehicules/).

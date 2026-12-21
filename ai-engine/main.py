@@ -9,23 +9,32 @@ Au premier démarrage, le modèle d'embeddings est téléchargé dans models/ et
 construit dans embeddings/ ; les démarrages suivants les réutilisent.
 """
 
+import json
 import logging
+import re
 import time
-from collections.abc import Callable
+import uuid
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from config import APP_NAME, APP_VERSION, get_settings
-from rag.engine import RagEngine, create_engine
-from schemas import HealthResponse, QueryRequest, QueryResponse, Source
+from rag.engine import AnswerTrace, RagEngine, create_engine
+from schemas import HealthResponse, QueryRequest, QueryResponse, QueryTrace, Source, TracePassage, TraceStep
 
 logger = logging.getLogger("ai_engine")
 router = APIRouter(prefix="/v1")
+
+# Identifiant de requête transmis par le Backend (en-tête X-Request-ID), sinon créé ici
+REQUEST_ID_HEADER = "X-Request-ID"
+_VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+# Longueur de la question gardée dans le journal
+LOGGED_QUESTION_CHARS = 200
 
 
 class EngineNotReadyError(Exception):
@@ -58,7 +67,7 @@ def health(request: Request) -> HealthResponse:
 
 # Fonction synchrone : FastAPI l'exécute dans un thread, le calcul du vecteur ne bloque pas le serveur
 @router.post("/query")
-def query(body: QueryRequest, engine: Annotated[RagEngine, Depends(get_engine)]) -> QueryResponse:
+def query(request: Request, body: QueryRequest, engine: Annotated[RagEngine, Depends(get_engine)]) -> QueryResponse:
     started = time.perf_counter()
     result = engine.answer(
         body.question,
@@ -66,6 +75,9 @@ def query(body: QueryRequest, engine: Annotated[RagEngine, Depends(get_engine)])
         language=None if body.language == "auto" else body.language,
         top_k=body.options.top_k if body.options else get_settings().rag_top_k,
     )
+    processing_time_ms = round((time.perf_counter() - started) * 1000)
+    trace = to_trace(result.trace, request.state.request_id, engine.min_score)
+    log_query(body.question, result.language, trace, processing_time_ms)
     return QueryResponse(
         answer=result.answer,
         sources=[
@@ -79,8 +91,59 @@ def query(body: QueryRequest, engine: Annotated[RagEngine, Depends(get_engine)])
         ],
         language=result.language,
         confidence=result.confidence,
-        processing_time_ms=round((time.perf_counter() - started) * 1000),
+        processing_time_ms=processing_time_ms,
+        trace=trace,
     )
+
+
+def to_trace(trace: AnswerTrace, request_id: str, min_score: float) -> QueryTrace:
+    return QueryTrace(
+        request_id=request_id,
+        search_query=trace.search_query,
+        rewritten=trace.rewritten,
+        themes=list(trace.themes),
+        outcome=trace.outcome,
+        answer_mode=trace.answer_mode,
+        min_score=min_score,
+        retrieved=trace.retrieved,
+        above_threshold=trace.above_threshold,
+        on_topic=trace.on_topic,
+        passages=[
+            TracePassage(
+                document=item.document_label,
+                section=item.section,
+                score=min(max(item.score, 0.0), 1.0),
+                cited=item.cited,
+            )
+            for item in trace.passages
+        ],
+        steps=[TraceStep(name=step.name, duration_ms=step.duration_ms) for step in trace.steps],
+        total_ms=round(trace.total_ms, 2),
+    )
+
+
+def log_query(question: str, language: str, trace: QueryTrace, processing_time_ms: int) -> None:
+    """Une ligne JSON par question : ce qui a été cherché, trouvé, retenu, et le temps de chaque étape."""
+    record = {
+        "event": "query",
+        "request_id": trace.request_id,
+        "question": question[:LOGGED_QUESTION_CHARS],
+        "language": language,
+        "search_query": trace.search_query[:LOGGED_QUESTION_CHARS],
+        "rewritten": trace.rewritten,
+        "themes": trace.themes,
+        "outcome": trace.outcome,
+        "answer_mode": trace.answer_mode,
+        "retrieved": trace.retrieved,
+        "above_threshold": trace.above_threshold,
+        "on_topic": trace.on_topic,
+        "top_scores": [round(item.score, 3) for item in trace.passages[:3]],
+        "cited": [f"{item.document.split(' — ')[0]} / {item.section}" for item in trace.passages if item.cited],
+        "steps_ms": {step.name: step.duration_ms for step in trace.steps},
+        "total_ms": processing_time_ms,
+        "cache": "none",  # aucun cache de réponses : chaque question est réellement traitée
+    }
+    logger.info(json.dumps(record, ensure_ascii=False))
 
 
 def create_app(engine_factory: Callable[[], RagEngine] = create_engine) -> FastAPI:
@@ -100,6 +163,15 @@ def create_app(engine_factory: Callable[[], RagEngine] = create_engine) -> FastA
 
     app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
     app.include_router(router)
+
+    @app.middleware("http")
+    async def request_id(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        """Relie les journaux du Backend et de l'AI Engine : même identifiant pour une même question."""
+        received = request.headers.get(REQUEST_ID_HEADER, "")
+        request.state.request_id = received if _VALID_REQUEST_ID.fullmatch(received) else uuid.uuid4().hex
+        response = await call_next(request)
+        response.headers[REQUEST_ID_HEADER] = request.state.request_id
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def on_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:

@@ -47,11 +47,13 @@ sources:
 - Le piéton engagé sur un passage piéton est prioritaire.
 - Le train est prioritaire au passage à niveau.
 
-**Distances de sécurité.** Hors agglomération : 70 m entre véhicules d'un même convoi, 100 m pour les véhicules de plus de 3,5 t.
+**Distances de sécurité.** Hors agglomération : 70 m entre véhicules d'un même convoi, 100 m pour les véhicules de plus de 3,5 t. Règle générale et distance de freinage : fiche R11.
 
 **Alcool.** La loi punit la conduite sous l'empire de l'alcool même sans signe d'ivresse, au-delà d'un taux fixé par l'administration (art. 183). **[Officiel]** Le seuil vient de l'arrêté 2707-10. **[Texte reproduit]**
 
 **Consigne.** La signalisation locale prime toujours.
+
+**Exemple.** Ilyas a son permis depuis un an : il est en période probatoire. Sur l'autoroute, il ne dépasse pas 90 km/h, alors que la limite est de 120 km/h pour les autres voitures. Son fils de 8 ans voyage à l'arrière, et Ilyas ne tient pas son téléphone en main en conduisant.
 
 **Sources (consultées le 2026-12-17).** [maroctl.com – Limitations de vitesse](https://maroctl.com/routier/code-de-la-route/les-regles-de-la-circulation/limitations-de-vitesse/) ; [maroctl.com – Décret 2-10-420](https://maroctl.com/routier/code-de-la-route/decret-n-2-10-420-regles-de-la-circulation-routiere/) ; [maroctl.com – Délits liés au comportement](https://maroctl.com/routier/code-de-la-route/sanctions/delit-routier-delits-concernant-le-comportement-du-conducteur/) ; [Loi 52-05 consolidée](https://adala.justice.gov.ma/api/uploads/2025/06/11/%D8%B8%D9%87%D9%8A%D8%B1%20%D8%B4%D8%B1%D9%8A%D9%81%201.10.07%20%D8%A8%D8%AA%D9%86%D9%81%D9%8A%D8%B0%20%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%2052.05%20%D8%A7%D9%84%D9%85%D8%AA%D8%B9%D9%84%D9%82%20%D8%A8%D9%85%D8%AF%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82%20-1749642259749.pdf).
 

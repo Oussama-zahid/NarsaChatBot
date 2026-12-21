@@ -21,7 +21,11 @@ from tokenizers import Padding, Tokenizer, Truncation
 
 from config import Settings
 
-_BATCH_SIZE = 32
+# Un texte à la fois. Le modèle quantifié calcule ses échelles sur tout le lot : un passage
+# encodé avec d'autres reçoit un vecteur un peu différent (jusqu'à 0,006 de score), qui dépend
+# de ses voisins. Seul, il reçoit toujours le même vecteur, comme la question : ajouter une fiche
+# ne déplace plus les autres. Mesuré presque aussi rapide (7,7 s contre 7,1 s pour 423 passages).
+_BATCH_SIZE = 1
 
 
 class Embedder(Protocol):
@@ -96,10 +100,11 @@ def create_embedder(settings: Settings) -> OnnxEmbedder:
                 revision=settings.embedding_model_revision,
                 local_dir=model_dir,
             )
-    # Tout ce qui change les vecteurs : modèle, version, fichier, préfixes, longueur maximale
+    # Tout ce qui change les vecteurs : modèle, version, fichier, préfixes, longueur maximale, lot
     model_id = (
         f"{settings.embedding_model}@{settings.embedding_model_revision[:12]}/{settings.embedding_model_file}"
         f"|{settings.embedding_query_prefix!r}|{settings.embedding_passage_prefix!r}|{settings.embedding_max_tokens}"
+        f"|lot-{_BATCH_SIZE}"
     )
     return OnnxEmbedder(
         model_dir,

@@ -39,6 +39,8 @@ sources:
 
 **Où.** Auto-école, puis service territorial de la NARSA (fiche P4).
 
+**Exemple.** À 16 ans, Yassine peut passer le permis A1, pour une moto de 125 cm³ au plus. Il doit attendre 18 ans pour le permis B (voiture), et 21 ans pour conduire un bus (catégorie D).
+
 **Textes de référence.**
 - Loi 52-05 portant Code de la route, dahir n° 1-10-07 du 11 février 2010.
 - Décret n° 2-10-311 du 29 septembre 2010 relatif au permis de conduire.

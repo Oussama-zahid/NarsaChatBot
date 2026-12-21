@@ -37,7 +37,7 @@ _SMALL_TALK_WORDS = frozenset(
 )
 
 
-def _plain(text: str) -> str:
+def fold(text: str) -> str:
     """Minuscules, sans accents ni signes diacritiques : « Vérifié » → « verifie », « أ » → « ا »."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(char for char in decomposed if not unicodedata.combining(char))
@@ -49,7 +49,7 @@ def is_small_talk(text: str) -> bool:
     Une vraie question contient au moins un autre mot (« Bonjour, comment renouveler mon
     permis ? ») et suit le chemin normal. Les accents et signes diacritiques sont ignorés.
     """
-    words = _WORDS.findall(_plain(text))
+    words = _WORDS.findall(fold(text))
     return bool(words) and all(word in _SMALL_TALK_WORDS for word in words)
 
 
@@ -70,12 +70,19 @@ _DOMAIN_PREFIXES = tuple(
     tomobil tonobil lpermis
     """.split()
 )
-# Mots courts ou ambigus en début de mot, comparés en entier :
-_DOMAIN_WORDS = frozenset("code grise point points car cars bus fine fines plate plates mre tgr ww volant".split())
+# Mots courts ou ambigus en début de mot, comparés en entier. Les sigles sont ceux du lexique
+# (knowledge/glossaire.yml) propres à la route : CNIE, PV ou HT ne suffisent pas à dire qu'une
+# question porte sur une démarche routière.
+_DOMAIN_WORDS = frozenset(
+    """
+    code grise point points car cars bus fine fines plate plates mre tgr ww volant
+    atf ptac cneh fgac w18
+    """.split()
+)
 # Arabe et darija en lettres arabes : fragments cherchés dans le texte, pour tolérer les
 # préfixes collés au mot (ال، و، ب، ل) : « بالسيارة » contient « سيار ».
 _DOMAIN_ARABIC = tuple(
-    _plain(fragment)
+    fold(fragment)
     for fragment in """
     رخص سياق سائق سيار مركب دراج شاحن حافل رمادي ترقيم فحص مخالف غرامة غرامات رادار سرعة تأمين
     محجز طرقي حادث خوذ حزام كحول مرور نارسا توكيل بيرمي كريز طوموبيل طونوبيل فيزيت
@@ -85,7 +92,7 @@ _DOMAIN_ARABIC = tuple(
 
 def is_in_domain(text: str) -> bool:
     """Vrai si le texte contient au moins un mot du vocabulaire des démarches routières."""
-    plain = _plain(text)
+    plain = fold(text)
     if any(fragment in plain for fragment in _DOMAIN_ARABIC):
         return True
     return any(word in _DOMAIN_WORDS or word.startswith(_DOMAIN_PREFIXES) for word in _WORDS.findall(plain))
@@ -106,20 +113,30 @@ def to_plain_text(markdown: str) -> str:
     Chaque ligne de tableau reprend les en-têtes de colonnes, pour rester
     compréhensible seule une fois le tableau découpé en passages.
     """
-    lines: list[str] = []
+    return "\n".join(plain for _, plain in plain_lines(markdown) if plain)
+
+
+def plain_lines(markdown: str) -> list[tuple[str, str]]:
+    """Chaque ligne Markdown avec son texte brut (vide pour l'en-tête et le séparateur d'un tableau).
+
+    Permet de retrouver de quelles lignes d'une fiche vient un passage, pour les afficher
+    avec leur mise en forme d'origine.
+    """
+    lines: list[tuple[str, str]] = []
     header: list[str] | None = None
     for raw_line in markdown.splitlines():
         line = _ITALIC.sub(r"\1", _BOLD.sub(r"\1", _LINK.sub(r"\1", raw_line))).strip()
         if not line.startswith("|"):
             header = None
-            lines.append(_SPACES.sub(" ", line))
+            lines.append((raw_line, _SPACES.sub(" ", line)))
         elif _TABLE_SEPARATOR.match(line):
-            continue  # ligne |---|---| sous les en-têtes
+            lines.append((raw_line, ""))  # ligne |---|---| sous les en-têtes
         elif header is None:
             header = _cells(line)  # première ligne du tableau : les en-têtes
+            lines.append((raw_line, ""))
         else:
-            lines.append(_table_row(header, _cells(line)))
-    return "\n".join(line for line in lines if line)
+            lines.append((raw_line, _table_row(header, _cells(line))))
+    return lines
 
 
 def _cells(line: str) -> list[str]:

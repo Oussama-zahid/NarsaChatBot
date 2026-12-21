@@ -59,7 +59,7 @@ En principe, la douane n'accepte que les véhicules de **moins de 5 ans**. **[Of
 
 **Règles douanières propres aux MRE.** Circulaire de la campagne **2025** ([ADII](https://www.finances.gov.ma/Publication/adii/2025/circulaire_96034.pdf)). **[Officiel]**
 - **Admission temporaire (AT).** Elle dure **180 jours par année civile**, sans prorogation. Une AT qui expire à partir du 1er décembre peut être prolongée de 6 mois sans pénalité. La carte d'AT doit être présentée à tout contrôle.
-- **Dépassement.** Pénalités de **1 000 DH** (jusqu'à 30 jours), **2 500 DH** (31 à 60 jours), **5 000 DH** (61 à 180 jours) et **10 000 DH** (au-delà).
+- **Dépassement du délai.** Pénalités de **1 000 DH** (jusqu'à 30 jours), **2 500 DH** (31 à 60 jours), **5 000 DH** (61 à 180 jours) et **10 000 DH** (au-delà).
 - **Vente.** Un véhicule sous AT ne peut être vendu à un résident qu'après paiement des droits et taxes.
 - **Abattement de 90 %.** Il bénéficie aux MRE d'au moins 60 ans comptant 10 ans de résidence à l'étranger. Il s'applique à la valeur à neuf, plafonnée à **300 000 DH**, pour une seule voiture de tourisme dans la vie. Le dépôt se fait en personne, sans procuration.
 - **Retour définitif.** Un vieillissement supplémentaire de **3 ans** est retenu pour calculer la valeur taxable, une seule fois dans la vie.

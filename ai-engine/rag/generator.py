@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from config import Settings
 from nlp.text import Language
 from rag.answer import RetrievedPassage
+from rag.fiches import is_official
 
 logger = logging.getLogger(__name__)
 
@@ -40,20 +41,39 @@ l'usager. Des usagers s'appuient sur tes réponses pour leurs démarches : une e
 faire perdre du temps ou de l'argent. Réponds donc uniquement à partir de ces passages, sans \
 jamais les compléter par tes propres connaissances.
 
-- Si les passages ne contiennent pas la réponse, mets `answered` à false et laisse `answer` vide. \
-S'ils n'y répondent qu'en partie, réponds à cette partie et dis ce qui manque.
+- Si les passages ne contiennent pas la réponse à la question posée, mets `answered` à false et \
+laisse `answer` vide : ne remplace jamais la réponse attendue par des informations générales sur le \
+sujet. S'ils n'y répondent qu'en partie, réponds à cette partie et dis clairement ce que la base ne \
+précise pas.
+- Un passage proche du sujet n'est pas forcément pertinent : une autre règle de conduite, une autre \
+démarche ou la sanction d'une autre infraction ne répond pas à la question. Ignore ces passages, \
+même s'ils te sont fournis.
+- Commence par la réponse directe, en une ou deux phrases. Viennent ensuite les détails utiles : \
+une liste numérotée pour les étapes, une liste à puces pour les pièces à fournir, les montants et \
+les délais en gras. Les références juridiques (articles de loi, décrets) ne viennent qu'à la fin.
+- Écris pour un usager sans connaissances juridiques : phrases courtes, mots simples. Si sa question \
+emploie des termes techniques ou juridiques, tu peux être plus précis.
+- Explique en quelques mots chaque sigle ou terme juridique à sa première apparition, par exemple \
+« ATF (amende que l'on paie tout de suite pour éviter un procès) ».
+- Quand cela aide à comprendre, ajoute un court exemple concret (« Par exemple : … ») construit \
+uniquement avec les faits des passages : n'invente ni montant, ni délai, ni règle.
 - Respecte le niveau de preuve indiqué dans les passages : [Officiel] s'affirme ; [Texte \
 reproduit] s'affirme, mais un montant tiré de ce texte est « à vérifier » ; [Secondaire] est \
 indicatif ; [Annoncé] n'est jamais présenté comme une règle en vigueur ; [Contradictoire] : \
 donne les deux versions et oriente vers Ask NARSA.
-- Ne déduis jamais le montant d'une démarche à partir de celui d'une autre.
+- N'invente aucune disposition juridique : ni article, ni règle, ni montant, ni délai absent des \
+passages. Ne déduis jamais le montant d'une démarche à partir de celui d'une autre.
+- Distingue les obligations légales (ce qu'impose la loi ou un décret, et sa sanction) des conseils \
+pratiques (bonnes pratiques, guides) : ne présente jamais un conseil comme une obligation.
 - Pour un montant, un délai ou une réforme récente, invite à vérifier sur khadamatnarsa.ma ou \
 auprès d'Ask NARSA.
-- Rédige dans la langue demandée, même si les passages sont en français. Sois bref et concret : \
-150 mots au plus, des listes à puces pour les étapes ou les pièces à fournir, du Markdown simple \
-(gras, listes), sans titre.
 - Après chaque information, indique entre crochets la fiche qui l'appuie, par exemple [C5]. \
-Mets dans `used_documents` les identifiants des fiches que tu as utilisées.
+Mets dans `used_documents` les identifiants des seules fiches qui appuient ta réponse.
+- Termine par une ligne « Sources : » avec les liens des seuls passages qui appuient ta réponse \
+(attribut `lien`), en Markdown [nom du site](adresse), les sources officielles (`officiel="oui"`) \
+d'abord.
+- Rédige dans la langue demandée, même si les passages sont en français : 200 mots au plus, du \
+Markdown simple (gras, listes), sans titre.
 """
 
 
@@ -83,10 +103,10 @@ def build_user_message(
     language: Language,
     previous_question: str | None = None,
 ) -> str:
-    """Passages balisés (fiche, titre, section), puis la question et la langue de la réponse."""
+    """Passages balisés (fiche, titre, section, lien), puis la question et la langue de la réponse."""
     blocks = "\n\n".join(
         f'<passage fiche="{item.passage.document_id}" titre="{item.passage.document_label}" '
-        f'section="{item.passage.section}">\n{item.passage.text}\n</passage>'
+        f'section="{item.passage.section}"{_link(item.passage.url)}>\n{item.passage.text}\n</passage>'
         for item in passages
     )
     lines = [f"<passages>\n{blocks}\n</passages>", ""]
@@ -96,6 +116,11 @@ def build_user_message(
     lines.append(f"Question : {question}")
     lines.append(f"Langue de la réponse : {LANGUAGE_NAMES[language]}")
     return "\n".join(lines)
+
+
+def _link(url: str | None) -> str:
+    """Attributs du lien d'un passage : Claude cite les sources officielles en premier."""
+    return f' lien="{url}" officiel="{"oui" if is_official(url) else "non"}"' if url else ""
 
 
 class ClaudeGenerator:

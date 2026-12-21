@@ -58,6 +58,8 @@ sources:
 
 **Où.** En ligne, 24 h/24 : https://e-rokhsati.narsa.gov.ma/. Retrait et dépôt au guichet : agences Al Barid Bank ou Barid Cash.
 
+**Exemple.** Le support du permis de Hamid atteint ses 10 ans en janvier 2027. Il fait faire un certificat médical, se connecte à E-ROKHSATI avec Mon e-ID, joint le certificat, sa photo et sa signature, puis paie avec le code multicanal. Il retire ensuite sa nouvelle carte en personne à l'agence Barid choisie. Il a jusqu'en avril 2027 ; au-delà, une amende de 200 DH, majorée de 10 % par mois de retard, s'applique.
+
 **Textes de référence.**
 - Loi 52-05, art. 14, 21, 38, 218 et 309 ; loi 116-14, art. 5.
 - Décret 2-10-311, art. 17, 18, 39 et 41.

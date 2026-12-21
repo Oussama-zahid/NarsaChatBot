@@ -9,6 +9,7 @@ crédits.
 """
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 import anthropic
@@ -98,6 +99,16 @@ def test_user_message_carries_passages_question_and_language():
     assert "La visite coûte 300 DH. **[Secondaire]**" in message
     assert "Question précédente de l'usager : Combien coûte la visite ?" in message
     assert message.endswith("Question : Et pour une moto ?\nLangue de la réponse : arabe")
+
+
+def test_user_message_gives_each_passage_its_link_and_whether_it_is_official():
+    official = RetrievedPassage(replace(PASSAGES[0].passage, url="https://khadamatnarsa.ma/fr/x"), 0.9)
+    press = RetrievedPassage(replace(PASSAGES[0].passage, url="https://presse.ma/a"), 0.8)
+
+    message = build_user_message("Combien coûte la visite ?", [official, press], "fr")
+
+    assert 'section="Frais" lien="https://khadamatnarsa.ma/fr/x" officiel="oui">' in message
+    assert 'lien="https://presse.ma/a" officiel="non">' in message
     assert "Question précédente" not in build_user_message("Combien coûte la visite ?", PASSAGES, "fr")
 
 

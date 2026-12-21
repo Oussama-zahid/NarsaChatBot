@@ -67,6 +67,8 @@ sources:
 
 **Où.** Service provincial ou préfectoral de la NARSA dont relève l'acheteur, via la plateforme des concessionnaires.
 
+**Exemple.** Sara achète à crédit une voiture neuve de 6 CV. Le concessionnaire lui remet une déclaration WW pour circuler 30 jours, et la banque dépose le dossier sur la plateforme de la NARSA. D'après le barème, les droits d'immatriculation s'élèvent à 4 305 DH.
+
 **Textes de référence.** Arrêté 2711-10, art. 2, 4 et 38 ; loi 52-05, art. 59 et 60.
 
 **Sources (consultées le 2026-12-17).** [NARSA – Véhicule neuf](https://khadamatnarsa.ma/fr/services/immatriculation-dun-vehicule-automobile-neuf-acquis-au-maroc) ; [NARSA – Carte grise](https://khadamatnarsa.ma/fr/services/carte-grise) ; [maroctl.com – Arrêté 2711-10](https://maroctl.com/routier/code-de-la-route/arrete-n-2711-10-immatriculation-des-vehicules-a-moteur-et-des-remorques/) ; [Challenge.ma](https://www.challenge.ma/reforme-de-limmatriculation-le-compte-a-rebours-est-lance-323348/).

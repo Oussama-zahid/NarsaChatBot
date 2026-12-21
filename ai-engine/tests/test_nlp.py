@@ -1,6 +1,8 @@
-"""Nettoyage du texte, détection de la langue et découpage en passages."""
+"""Nettoyage du texte, détection de la langue, thèmes et découpage en passages."""
 
 from nlp.chunking import DEFAULT_MAX_WORDS, chunk_document
+from nlp.intent import analyze_question, detect_themes, themes_in_order
+from nlp.rewrite import QueryRewriter
 from nlp.text import detect_language, first_url, is_in_domain, is_small_talk, to_plain_text
 from rag.engine import build_passages
 from rag.knowledge import load_documents
@@ -109,6 +111,7 @@ def test_domain_vocabulary_recognises_road_questions_in_every_language():
         "بغيت نجدد البيرمي",  # darija en lettres arabes
         "How do I pay a speed camera fine?",
         "Comment renouveler mon permis ? Et si je l'ai perdu ?",  # relance complétée
+        "C'est quoi l'ATF ?",  # sigle du lexique propre à la route
     ]:
         assert is_in_domain(question), question
 
@@ -120,5 +123,98 @@ def test_questions_without_domain_vocabulary_are_off_topic():
         "Donne-moi n'importe quelle blague",
         "What is the weather like in Paris?",
         "ما هي عاصمة اليابان؟",
+        "Quel est le prix TTC de ce téléphone ?",  # sigle du lexique, mais pas propre à la route
     ]:
         assert not is_in_domain(question), question
+
+
+def test_question_themes_name_its_precise_subject():
+    assert detect_themes("Quelle est la distance de sécurité sur autoroute ?") == ("distance_securite",)
+    assert detect_themes("Quelle est la vitesse maximale sur autoroute ?") == ("vitesse",)
+    phone = "Quelle est la sanction pour utilisation du téléphone au volant ?"
+    assert detect_themes(phone) == ("telephone", "sanctions")
+    assert detect_themes("Que faire en cas d'accident avec blessés ?") == ("accident", "blesses_secours")
+    assert detect_themes("ما هي عقوبة استعمال الهاتف أثناء السياقة؟") == ("telephone", "sanctions")
+    assert detect_themes("What is the braking distance at 100 km/h?") == ("distance_freinage", "vitesse")
+
+
+def test_a_word_out_of_its_context_does_not_make_a_theme():
+    # Le numéro de téléphone d'un service n'est pas le téléphone au volant
+    assert "telephone" not in detect_themes("Quel est le numéro de téléphone de la NARSA ?")
+    # « dépassement de la vitesse » parle de vitesse, pas de la manœuvre de dépassement…
+    assert detect_themes("Amende pour dépassement de la vitesse autorisée") == ("vitesse", "sanctions")
+    # … mais « dépassement défectueux » en est bien une, même si « dé » commence comme « de »
+    assert detect_themes("dépassement défectueux") == ("depassement",)
+
+
+def test_the_subject_of_the_question_matters_more_than_the_aspect_asked():
+    # Une sanction de l'alcool ne répond pas à une question sur le téléphone
+    assert analyze_question("Quelle sanction pour le téléphone au volant ?").required_themes == {"telephone"}
+    # Sans sujet précis, l'aspect demandé suffit
+    assert analyze_question("Quelles sont les sanctions prévues ?").required_themes == {"sanctions"}
+    # « permis » est dans la moitié des fiches : trop général pour écarter un passage
+    assert analyze_question("Combien de points sur mon permis ?").specific_themes == set()
+
+
+def test_passages_get_the_themes_of_their_own_text_not_of_the_fiche_title():
+    body = "**Distances de sécurité.** Hors agglomération : 70 m entre véhicules d'un même convoi."
+    passages = chunk_document("R2", "Fiche R2", "Règles : vitesse, alcool, téléphone", body, None)
+
+    assert [passage.themes for passage in passages] == [("distance_securite",)]
+
+
+# --- Réécriture de la question : darija, fautes de frappe ---
+
+REWRITER = QueryRewriter.from_texts(
+    ["La vitesse sur autoroute est limitée. Une amende est due. La carte grise est autorisée par l'autorisation."]
+)
+
+
+def test_darija_in_latin_letters_is_translated_word_by_word_and_by_expression():
+    assert REWRITER.rewrite("Wach téléphone f yeddi f tomobil mamnou3 ?") == (
+        "est-ce que téléphone en main dans voiture interdit ?"
+    )
+    assert REWRITER.rewrite("Ch7al l'amende dyal la ceinture ?") == "combien l'amende de la ceinture ?"
+
+
+def test_darija_in_arabic_letters_tolerates_attached_prefixes():
+    # « فاليد » = ف + اليد, « فالطوموبيل » = ف + الطوموبيل
+    assert REWRITER.rewrite("واش التيليفون فاليد ممنوع فالطوموبيل؟") == (
+        "est-ce que téléphone en main interdit voiture؟"
+    )
+
+
+def test_short_darija_words_are_translated_only_in_a_darija_question():
+    # « f » existe aussi ailleurs (« catégorie F ») : traduit seulement avec un autre mot de darija
+    assert REWRITER.rewrite("permis de catégorie f") == "permis de catégorie f"
+
+
+def test_typos_are_corrected_towards_road_words_of_the_base_only():
+    assert REWRITER.rewrite("vitese sur otoroute") == "vitesse sur autoroute"
+    assert REWRITER.rewrite("amande") == "amende"
+    # Une forme accordée d'un mot de la base n'est pas une faute
+    assert REWRITER.rewrite("autorisée") == "autorisée"
+    # Aucun mot routier proche : la question hors sujet reste hors sujet
+    assert REWRITER.rewrite("Raconte une blague") == "Raconte une blague"
+
+
+def test_new_themes_name_seatbelt_helmet_pedestrians_children_and_signs():
+    assert set(detect_themes("Est-il obligatoire de porter la ceinture ?")) == {"ceinture"}
+    assert set(detect_themes("Le casque est-il obligatoire à moto ?")) == {"casque"}
+    assert "pietons" in detect_themes("Un piéton engagé est-il prioritaire ?")
+    assert "enfants" in detect_themes("À quel âge s'asseoir à l'avant ?")
+    assert "signalisation" in detect_themes("Que signifie un feu rouge clignotant ?")
+    # L'éclairage et la signalisation d'un véhicule (visite technique) ne sont pas des panneaux
+    assert "signalisation" not in detect_themes("5. éclairage et signalisation ;")
+
+
+def test_a_road_subject_makes_a_question_in_domain_without_domain_word():
+    question = "Que signifie un feu rouge clignotant ?"
+
+    assert not is_in_domain(question)
+    assert analyze_question(question).is_road_question
+    assert not analyze_question("Comment ouvrir un compte bancaire ?").is_road_question
+
+
+def test_themes_in_order_follow_the_text():
+    assert themes_in_order("Ilyas roule à 90 km/h et ne tient pas son téléphone en main.") == ["vitesse", "telephone"]

@@ -42,6 +42,8 @@ Il coûte un droit fixe de **305 ou 405 DH**. Un changement d'adresse ou d'ident
 
 **Délais.** Changement d'adresse ou d'identité à déclarer **dans le mois** (loi 52-05, art. 58 ; arrêté 2711-10, art. 18). **[Texte reproduit]**
 
+**Exemple.** Khadija a fini de rembourser le crédit de sa voiture. Elle dépose en agence Barid la formule, l'original de la carte grise et la mainlevée, puis paie le droit fixe (305 ou 405 DH selon le cas). Elle reçoit un récépissé de 60 jours. Si elle déménage, elle doit aussi déclarer sa nouvelle adresse dans le mois.
+
 **Textes de référence.** Loi 52-05, art. 58 et 118 ; arrêté 2711-10, art. 18.
 
 **Sources (consultées le 2026-12-17).** [NARSA – Échange de ma carte grise](https://khadamatnarsa.ma/fr/services/echange-de-ma-carte-grise) ; [NARSA – Immatriculation](https://khadamatnarsa.ma/fr/immatriculation) ; [maroctl.com – Arrêté 2711-10](https://maroctl.com/routier/code-de-la-route/arrete-n-2711-10-immatriculation-des-vehicules-a-moteur-et-des-remorques/).

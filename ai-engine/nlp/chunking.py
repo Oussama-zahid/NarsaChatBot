@@ -14,10 +14,11 @@ d'embeddings lit jusqu'à 512 tokens : aucun passage n'est tronqué.
 import re
 from dataclasses import dataclass
 
+from nlp.intent import detect_themes
 from nlp.text import first_url, to_plain_text
 
 # À incrémenter quand le découpage ou le texte indexé change : l'index sera reconstruit
-CHUNKER_VERSION = 6
+CHUNKER_VERSION = 7
 DEFAULT_MAX_WORDS = 100
 # Une dernière fenêtre plus courte (ex. « [Officiel] » seul) est rattachée à la précédente
 _MIN_WORDS = 8
@@ -25,8 +26,9 @@ _MIN_WORDS = 8
 # Début de section : « **Conditions.** », « *Résumé.* », « **Étapes en ligne** (…) : »,
 # mais pas une étiquette de preuve comme « **[Officiel]** ».
 _SECTION_LABEL = re.compile(r"^(\*\*|\*)(?!\[)([^*\n]+?)\1")
-# Sections sans intérêt pour la recherche : la liste des liens consultés
-_SKIPPED_SECTIONS = ("Sources",)
+# Sections non indexées : la liste des liens consultés, et l'exemple (une situation
+# inventée pour illustrer la fiche, affichée avec la réponse mais qui n'est pas une source)
+_SKIPPED_SECTIONS = ("Sources", "Exemple")
 # Fin de phrase : ponctuation après une lettre (pas « 1. » ni « art. 38 »), puis une majuscule
 _SENTENCE_END = re.compile(r"(?<=[A-Za-zÀ-ÿ)»\]%][.!?])\s+(?=[A-ZÀ-ÖØ-Ý«])")
 # Adresse web, avec ses parenthèses éventuelles : « (https://khadamatnarsa.ma/fr) »
@@ -47,6 +49,9 @@ class Passage:
     # Titre traduit (« نظير الرخصة / Duplicate licence ») : rapproche les questions en arabe
     # et en anglais de fiches écrites en français. Indexé, jamais affiché.
     translated_titles: str = ""
+    # Sujets traités par le passage lui-même (section et texte, sans le titre de la fiche) :
+    # « téléphone », « sanctions »… Voir nlp/intent.py.
+    themes: tuple[str, ...] = ()
 
     def embedding_text(self) -> str:
         """Texte réellement indexé : le titre (et ses traductions) et la section situent le passage.
@@ -71,7 +76,7 @@ def chunk_document(
     translated_titles: str = "",
 ) -> list[Passage]:
     passages: list[Passage] = []
-    for section, markdown in _sections(body, default_label=titre):
+    for section, markdown in split_sections(body, default_label=titre):
         if section.startswith(_SKIPPED_SECTIONS):
             continue
         url = first_url(markdown) or default_url
@@ -88,13 +93,18 @@ def chunk_document(
                     text=window,
                     url=url,
                     translated_titles=translated_titles,
+                    themes=detect_themes(f"{section}. {window}"),
                 )
             )
     return passages
 
 
-def _sections(body: str, default_label: str) -> list[tuple[str, str]]:
-    """Regroupe les blocs (séparés par une ligne vide) sous le dernier intitulé rencontré."""
+def split_sections(body: str, default_label: str) -> list[tuple[str, str]]:
+    """Regroupe les blocs (séparés par une ligne vide) sous le dernier intitulé rencontré.
+
+    Renvoie des couples (intitulé, Markdown de la section sans son intitulé). Sert au
+    découpage en passages et à l'affichage des sections citées dans les réponses.
+    """
     sections: list[tuple[str, str]] = []
     label, blocks = default_label, []
     for block in re.split(r"\n\s*\n", body.strip()):

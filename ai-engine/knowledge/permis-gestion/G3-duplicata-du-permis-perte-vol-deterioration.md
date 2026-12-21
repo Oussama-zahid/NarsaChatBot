@@ -50,6 +50,8 @@ sources:
 
 **Où.** https://e-rokhsati.narsa.gov.ma/ ou agences Al Barid Bank et Barid Cash.
 
+**Exemple.** Amine a perdu son permis. Il fait une déclaration de perte, dépose sa demande sur E-ROKHSATI ou dans une agence Barid, et paie 400 DH. Quand il reçoit le SMS qui l'invite à récupérer le duplicata, il va le retirer en personne.
+
 **Textes de référence.** Loi 52-05, art. 38-5, 152 et 228 ; arrêté 2709-10.
 
 **Sources (consultées le 2026-12-17).** [khadamat.narsa.gov.ma – Duplicata (extrait indexé)](https://khadamat.narsa.gov.ma/fr/services/duplicata-de-mon-permis-de-conduire) ; [NARSA – Permis de conduire](https://khadamatnarsa.ma/fr/services/permis-de-conduire) ; [maroctl.com – Duplicata](https://maroctl.com/routier/code-de-la-route/duplicata-du-permis-de-conduire/) ; [Le Matin, 24/11/2026](https://lematin.ma/societe/e-rokhsati-les-etapes-pour-renouveler-son-permis-en-ligne/377369/amp) ; [maroc.ma](https://maroc.ma/fr/actualites/presentation-rabat-de-e-rokhsati-une-plateforme-de-dematerialisation-des-procedures-de-renouvellement).

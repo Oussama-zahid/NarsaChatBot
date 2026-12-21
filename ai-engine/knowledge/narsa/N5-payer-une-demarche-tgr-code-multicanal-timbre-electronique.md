@@ -30,6 +30,8 @@ sources:
 
 **Consigne.** Ne pas affirmer « payez par e-timbre » en général. Ne pas reprendre les montants d'un site privé qui annonce 250 DH pour un permis et 150 DH pour un duplicata de carte grise.
 
+**Exemple.** Pour échanger son permis étranger, Anas paie 700 DH à une perception de la TGR et joint le reçu à son dossier. Pour renouveler son permis sur E-ROKHSATI, il paie plutôt avec le code de paiement multicanal.
+
 **Points incertains.**
 - La vente de timbres électroniques chez les buralistes n'est confirmée par aucune source officielle.
 - Les canaux acceptés par le code multicanal d'E-ROKHSATI n'ont pas été trouvés.

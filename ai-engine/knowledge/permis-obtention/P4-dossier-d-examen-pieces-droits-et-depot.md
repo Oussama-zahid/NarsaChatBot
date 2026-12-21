@@ -51,6 +51,8 @@ sources:
 
 **Où.** Le service territorial de la NARSA (centre immatriculateur) de la résidence du candidat. Suivi des dossiers : http://khadamatnarsa.ma/fr/suivi-des-dossiers. Questions : Ask NARSA (http://asknarsa.ma/?lang=fr). **[Officiel]**
 
+**Exemple.** Meryem a terminé sa formation en auto-école. Elle paie les droits (700 DH) à une perception de la TGR et réunit sa CNIE, un certificat médical de moins de 3 mois, l'attestation de fin de formation et deux photos sur fond bleu. L'auto-école la saisit en ligne et prend le rendez-vous. Le dossier est déposé au service de la NARSA dont relève l'adresse de sa CNIE.
+
 **Textes de référence.** Arrêté n° 2709.10 du 29 septembre 2010, relatif à la demande, à l'établissement et à la délivrance du permis. Il a été modifié par les arrêtés 3506.11, 111.13, 1191.13, 93.14, 1375.18 et 1513.20. **[Officiel]**
 
 **Sources (consultées le 2026-12-17).** [NARSA – Obtention du permis](http://khadamatnarsa.ma/fr/services/obtention-de-mon-permis-de-conduire-1ere-fois) ; [NARSA – Permis de conduire](http://khadamatnarsa.ma/fr/services/permis-de-conduire) ; [Hespress FR, 26/07/2026](https://fr.hespress.com/482884-auto-ecoles-vers-une-reforme-de-la-formation-et-des-conditions-dagrement.html).

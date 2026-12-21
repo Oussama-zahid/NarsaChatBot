@@ -32,6 +32,8 @@ sources:
 
 **Consigne.** Le montant TTC payé par l'usager n'a été trouvé dans **aucune source officielle**. Renvoyer au tarif affiché dans le centre.
 
+**Exemple.** Karim présente sa voiture au centre. Il paie avant le contrôle le tarif affiché : 200 DH hors taxes pour la visite, plus les frais annexes et les taxes. Le montant est le même que la voiture soit acceptée ou non. S'il doit revenir pour une visite complémentaire, elle coûte 70 DH hors taxes.
+
 **Textes de référence.** Loi 52-05, art. 69 ; décret 2-10-421, art. 115 ; cahier des charges, art. 11, 12, 27 et annexe V.
 
 **Sources (consultées le 2026-12-17).** [maroctl.com – Cahier des charges](https://maroctl.com/routier/controle-technique-des-vehicules/cahier-des-charges-general-relatif-a-lorganisation-du-controle-technique-des-vehicules/) ; [Moteur.ma (arabe)](https://moteur.ma/ar/autonews/actualites-maroc/almrakb-altkny-balmghrb-643.html) ; [La Vie Éco, 21/09/2025](https://www.lavieeco.com/?p=424196) ; [NARSA, 08/04/2025](https://narsa-securiteroutiere.ma/fr/le-controle-technique-des-vehicules-une-mesure-indispensable/).

@@ -63,6 +63,8 @@ Les diplomates et consuls accrédités relèvent de règles particulières (déc
 
 **Où.** Service provincial ou préfectoral de la NARSA. L'échange ne figure **pas** parmi les services d'E-ROKHSATI.
 
+**Exemple.** Leïla, Marocaine résidant en France, revient s'installer définitivement au Maroc avec son permis français. Elle peut conduire avec pendant 1 an au plus. Pour l'échanger, elle paie 700 DH à une perception de la TGR, puis dépose son dossier au service de la NARSA de sa province, avec l'original du permis. Elle reçoit un permis provisoire de 60 jours pendant la vérification.
+
 **Textes de référence.**
 - Loi 52-05, art. 1 à 3 ; décret 2-10-311, art. 9 à 11.
 - Arrêté 02-11 du 31/12/2010.

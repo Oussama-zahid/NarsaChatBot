@@ -39,6 +39,8 @@ sources:
 
 **[Officiel]**
 
+**Exemple.** Saïd est arrêté avec son téléphone en main, une contravention de 2e classe. S'il paie l'amende à l'agent, sur place, il paie 300 DH au lieu de 500 DH. Sinon, l'agent retient son permis contre un reçu qui l'autorise à conduire 30 jours : il paie 350 DH sous 15 jours, ou 500 DH sous 30 jours.
+
 **Sources (consultées le 2026-12-17).** [Loi 52-05 consolidée](https://adala.justice.gov.ma/api/uploads/2025/06/11/%D8%B8%D9%87%D9%8A%D8%B1%20%D8%B4%D8%B1%D9%8A%D9%81%201.10.07%20%D8%A8%D8%AA%D9%86%D9%81%D9%8A%D8%B0%20%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%2052.05%20%D8%A7%D9%84%D9%85%D8%AA%D8%B9%D9%84%D9%82%20%D8%A8%D9%85%D8%AF%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82%20-1749642259749.pdf) ; [maroctl.com – ATF](https://maroctl.com/routier/code-de-la-route/sanctions/amendes-transactionnelles-et-forfaitaires/) ; [demarchesmaroc.com](https://www.demarchesmaroc.com/infraction-routiere-amende/).
 
 **Points incertains.**

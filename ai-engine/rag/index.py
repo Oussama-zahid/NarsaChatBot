@@ -4,7 +4,7 @@ L'index est un artefact régénérable (non versionné), enregistré dans embedd
 - index.json  : les passages et l'empreinte des données qui ont servi à le construire ;
 - vectors.npy : la matrice (nombre de passages × 384) des vecteurs normalisés.
 
-L'empreinte change dès qu'une fiche, le modèle ou le découpage change : l'index est
+L'empreinte change dès qu'une fiche, le modèle, le découpage ou les thèmes changent : l'index est
 alors reconstruit au démarrage, sans action manuelle.
 """
 
@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from nlp.chunking import CHUNKER_VERSION, Passage
+from nlp.intent import THEMES_VERSION
 from rag.knowledge import Document
 
 _INDEX_FILE = "index.json"
@@ -34,14 +35,10 @@ class VectorIndex:
     def __len__(self) -> int:
         return len(self.passages)
 
-    def search(self, query_vector: np.ndarray, top_k: int) -> list[tuple[Passage, float]]:
-        """Les `top_k` passages les plus proches, du plus au moins similaire."""
-        if not self.passages:
-            return []
+    def similarities(self, query_vector: np.ndarray) -> np.ndarray:
+        """Similarité cosinus de chaque passage avec la question (le classement est fait par le moteur)."""
         # Vecteurs normalisés : le produit scalaire est la similarité cosinus
-        scores = self.vectors @ query_vector
-        best = np.argsort(-scores)[: min(top_k, len(scores))]
-        return [(self.passages[i], float(scores[i])) for i in best]
+        return self.vectors @ query_vector if self.passages else np.zeros(0)
 
     def save(self, directory: Path) -> None:
         directory.mkdir(parents=True, exist_ok=True)
@@ -57,14 +54,15 @@ class VectorIndex:
             if content.get("fingerprint") != fingerprint:
                 return None
             vectors = np.load(directory / _VECTORS_FILE)
-            return cls([Passage(**item) for item in content["passages"]], vectors, fingerprint)
+            passages = [Passage(**{**item, "themes": tuple(item.get("themes", ()))}) for item in content["passages"]]
+            return cls(passages, vectors, fingerprint)
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
 
 def compute_fingerprint(documents: Sequence[Document], embedder_id: str, max_words: int) -> str:
     """Résumé (SHA-256) de tout ce qui détermine le contenu de l'index."""
-    digest = hashlib.sha256(f"{embedder_id}|chunker-{CHUNKER_VERSION}|{max_words}".encode())
+    digest = hashlib.sha256(f"{embedder_id}|chunker-{CHUNKER_VERSION}|themes-{THEMES_VERSION}|{max_words}".encode())
     for document in sorted(documents, key=lambda d: d.id):
         digest.update(json.dumps(asdict(document), ensure_ascii=False, sort_keys=True).encode())
     return digest.hexdigest()
