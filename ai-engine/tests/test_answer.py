@@ -4,7 +4,13 @@ from pathlib import Path
 
 from nlp.chunking import Passage
 from nlp.intent import analyze_question
-from rag.answer import RetrievedPassage, compose_extractive_answer, relevant_lines, select_cited_passages
+from rag.answer import (
+    RetrievedPassage,
+    arabic_summary,
+    compose_extractive_answer,
+    relevant_lines,
+    select_cited_passages,
+)
 from rag.fiches import FicheText, build_fiche_texts, is_official
 from rag.glossary import MAX_TERMS, find_terms, load_glossary
 from rag.knowledge import Document
@@ -26,8 +32,10 @@ def retrieved(
     return RetrievedPassage(passage, score)
 
 
-def fiche(sections: dict[str, str], example: str = "", official=(), other=(), consulted: str = "") -> FicheText:
-    return FicheText(sections, example, tuple(official), tuple(other), consulted)
+def fiche(
+    sections: dict[str, str], example: str = "", official=(), other=(), consulted: str = "", summary_ar: str = ""
+) -> FicheText:
+    return FicheText(sections, example, tuple(official), tuple(other), consulted, summary_ar)
 
 
 # --- Passages cités ---
@@ -139,6 +147,28 @@ def test_summary_first_then_answer_then_example_then_annexes():
 
     order = ["La visite est annuelle.", "**Frais.**", "**Exemple.** Karim paie 200 DH.", "**Textes de référence.**"]
     assert [answer.index(part) for part in order] == sorted(answer.index(part) for part in order)
+
+
+def test_an_arabic_question_starts_with_the_arabic_summary_of_its_subject():
+    passages = [retrieved("A", 2, 0.90, "Ceinture", "Obligatoire à l'avant.")]
+    summary_ar = "حزام السلامة إجباري في المقاعد الأمامية (المادة 7). السرعة القصوى 60 كلم/س."
+    fiches = {"A": fiche({"Ceinture": "Obligatoire à l'avant."}, summary_ar=summary_ar)}
+    intent = analyze_question("هل حزام السلامة إجباري؟")
+
+    answer = compose_extractive_answer(passages, "ar", fiches, intent=intent)
+
+    # La phrase sur la ceinture, avant le texte français ; pas celle sur la vitesse
+    assert answer.index("حزام السلامة إجباري") < answer.index("Obligatoire à l'avant.")
+    assert "السرعة القصوى" not in answer
+    # En français, pas de résumé arabe
+    assert "حزام" not in compose_extractive_answer(passages, "fr", fiches, intent=intent)
+
+
+def test_an_arabic_summary_that_does_not_cite_the_subject_is_not_shown():
+    intent = analyze_question("هل حزام السلامة إجباري؟")
+
+    assert arabic_summary("السرعة القصوى 60 كلم/س.", intent) == ""
+    assert arabic_summary("", intent) == ""
 
 
 def test_only_the_closest_fiche_shows_its_example():

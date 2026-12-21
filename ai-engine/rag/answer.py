@@ -17,7 +17,7 @@ import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 
-from nlp.chunking import Passage
+from nlp.chunking import SUMMARY_SECTION, Passage
 from nlp.intent import SUBJECT_THEMES, QueryIntent, detect_themes, themes_in_order
 from nlp.text import Language, plain_lines, to_plain_text
 from rag.advice import ADVICE_SOURCE
@@ -34,7 +34,6 @@ MAX_PASSAGES_OTHER_DOCUMENTS = 1
 # la plus petite valeur qui ne fait perdre aucune bonne fiche sur le jeu de développement
 # (voir evaluation/README.md). Plus loin, elle relève souvent d'un autre sujet.
 MAX_SCORE_GAP = 0.025
-SUMMARY_SECTION = "Résumé"
 # Sections annexes : affichées après la réponse, et jamais pour une fiche secondaire
 LATE_SECTIONS = ("Textes de référence", "Points incertains", "Consigne")
 MAX_SOURCE_LINKS = 2
@@ -45,9 +44,9 @@ _LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 # Ce qui suit les phrases qu'il appuie : étiquette de preuve « **[Officiel]** », ou parenthèse de
 # liens « ([Loi 52-05](…) ; [maroctl.com](…)) »
 _TAIL = re.compile(r"\s*(?:\*\*\[[^\]]+\]\*\*|\((?:\s*\[[^\]]*\]\([^)\s]*\)\s*;?)+\s*\))")
-# Fin de phrase : un point suivi d'une majuscule (« (art. 7) » ne coupe pas)
+# Fin de phrase : un point suivi d'une majuscule ou d'une lettre arabe (« (art. 7) » ne coupe pas)
 _LEADING_PUNCTUATION = re.compile(r"^[.,;:]+")
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Ý«*])")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Ý«*\u0600-\u06FF])")
 
 _MESSAGES: dict[Language, dict[str, str]] = {
     "fr": {
@@ -85,6 +84,8 @@ _MESSAGES: dict[Language, dict[str, str]] = {
     },
     "ar": {
         "lead": "إليك ما تقوله بطاقات قاعدة معارف NARSA (وهي مكتوبة بالفرنسية):",
+        "summary_ar": "الخلاصة بالعربية (ترجمة غير رسمية للبطاقة)",
+        "details": "التفاصيل كما وردت في البطاقة:",
         "others": "بطاقات أخرى قريبة من سؤالك:",
         "advice": "نصيحة وقائية",
         "sources": "المصادر",
@@ -261,6 +262,10 @@ def compose_extractive_answer(
         by_document.setdefault(item.passage.document_id, []).append(item)
 
     blocks: list[str] = [f"*{messages['lead']}*"] if messages["lead"] else []
+    first = (fiches or {}).get(cited[0].passage.document_id) if cited else None
+    if language == "ar" and first and (summary := arabic_summary(first.summary_ar, intent)):
+        # Question en arabe : la réponse directe en arabe d'abord, puis le texte français de la fiche
+        blocks += [f"**{messages['summary_ar']}{messages['colon']}** {summary}", f"*{messages['details']}*"]
     sources: list[str] = []
     for rank, items in enumerate(by_document.values()):
         fiche = (fiches or {}).get(items[0].passage.document_id)
@@ -283,6 +288,19 @@ def compose_extractive_answer(
         blocks.append(f"**{messages['sources']}**\n\n" + "\n".join(sources))
     body = "\n\n".join(blocks)
     return f"{body}\n\n{_footer(body, language)}"
+
+
+def arabic_summary(summary: str, intent: QueryIntent) -> str:
+    """Le Résumé arabe d'une fiche, sans les phrases d'un autre sujet que celui de la question.
+
+    Vide si la fiche n'en a pas, ou si aucune phrase gardée ne parle du sujet demandé : le Résumé
+    de R2 (vitesse, alcool, ceinture…) ne répond pas à une question sur un sujet qu'il ne cite pas.
+    """
+    if not summary:
+        return ""
+    kept = relevant_lines(summary, intent, summary=True)
+    subjects = intent.specific_themes & SUBJECT_THEMES
+    return kept if kept and (not subjects or _mentions(to_plain_text(kept), subjects)) else ""
 
 
 def _document_parts(

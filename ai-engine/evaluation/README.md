@@ -60,6 +60,45 @@ documentées, puis on regarde ce que devient test2.
 | temps moyen, P95, erreurs | temps de `RagEngine.answer` par question ; 95 % des questions sont traitées en moins de P95 |
 | cache | sans objet : l'AI Engine n'a pas de cache de réponses |
 
+## Version 0.9.0 : fiabilité et arabe (21 décembre 2026)
+
+Deux étapes, mesurées chacune sur les trois jeux :
+
+1. **règles corrigées**, à partir de dev et des limites connues de la version 0.8.0 (pas de
+   test2) : une faute n'est corrigée que vers un mot de même son initial (« brûle » ne devient
+   plus « roule ») ; thème signalisation découpé en feux, stop et lignes continues (une question
+   sur le feu rouge ne commence plus par le panneau STOP) ; « voyager devant » rejoint le thème
+   enfants ; un conseil d'achat sans démarche est écarté ;
+2. **Résumé en arabe** des 54 fiches (`resume_ar`), indexé dans un passage jumeau du Résumé ; un
+   jumeau trouvé est remplacé par la section française qui traite du sujet ; la réponse à une
+   question en arabe commence par ce Résumé, réduit au sujet.
+
+| Mesure | dev 0.8.0 | dev 0.9.0 | test 0.8.0 | test 0.9.0 | test2 0.8.0 | après l'étape 1 | test2 0.9.0 |
+|---|---|---|---|---|---|---|---|
+| hit@1 | 87 % | **89 %** | 77 % | **80 %** | 65 % | 65 % | **76 %** |
+| MRR | 0,92 | **0,93** | 0,85 | **0,87** | 0,75 | 0,75 | **0,82** |
+| réponses correctes | 87/89 | **88/89** | 77/91 | **82/91** | 32/45 | 32/45 | **35/45** |
+| réponses hors sujet | 1/70 | 1/70 | 9/83 | **8/83** | 7/37 | 7/37 | **5/37** |
+| refus corrects | 18/19 | **19/19** | 5/8 | **8/8** | 4/8 | 4/8 | 4/8 |
+| refus à tort | 0/70 | 0/70 | 2/83 | **1/83** | 2/37 | 2/37 | **1/37** |
+| couverture des faits | 96 % | 96 % | 87 % | **93 %** | 100 % | 100 % | 100 % |
+| fidélité | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+
+Lecture honnête :
+
+- **test n'est plus un test neutre** : les règles de l'étape 1 viennent en partie de ses échecs
+  (« Mon fils de 8 ans peut-il voyager devant ? », « meilleur GPS »). Ses progrès sur les refus
+  (5/8 → 8/8) ne prouvent rien ; test2 est la mesure à retenir.
+- **Les règles écrites à la main ne se généralisent pas** : l'étape 1 corrige les cas vus, mais
+  laisse test2 inchangé (32/45). Les pièges de test2 sont formulés autrement (« l'assurance auto
+  la moins chère », « recommande-moi un garage », « salaire d'un moniteur ») et passent encore.
+- **Le Résumé en arabe, lui, se généralise** : il n'a été écrit pour aucune question. Sur test2,
+  les questions en lettres arabes passent de 12/15 à 15/15 ; dev et test progressent aussi, car
+  les passages en français gardent leurs vecteurs.
+- Premier essai écarté : le Résumé arabe ajouté au texte du Résumé français. La recherche en
+  français reculait (« vitesse maximale sur autoroute » citait R11, couverture des faits de 96 %
+  à 89 % sur dev) : d'où le passage jumeau.
+
 ## Jeu test2 : point de départ (version 0.8.0, 21 décembre 2026)
 
 Mesuré avant toute correction de la version suivante :
@@ -387,17 +426,18 @@ jeu dev, les fiches secondaires affichées passent de 33 à 31 (67 pour les 66 d
 
 ## Limites connues
 
-Depuis la version 0.8.0 (voir plus haut pour le détail) :
+Version 0.9.0 (voir plus haut pour le détail) :
 
 - **Darija** : le lexique couvre le vocabulaire des fiches (voiture, amende, ceinture, téléphone,
   feu rouge…), pas toute la darija ; un mot absent du lexique n'est pas traduit.
 - **Fautes de frappe** : seules celles qui restent proches d'un mot de la base sont corrigées.
   « telefone au volan amende » (jeu test) cite R5 et R10 au lieu de R3.
-- **Thèmes manquants** : « Mon fils de 8 ans peut-il voyager devant ? » (jeu test) est refusée :
-  « devant » n'est pas reconnu comme une place dans la voiture.
-- **Produits et achats** : « Quel siège auto choisir pour un bébé ? », « Combien coûte un siège
-  enfant homologué ? », « Quel est le meilleur GPS ? » reçoivent la fiche R2 au lieu de « rien
-  trouvé ».
+- **Produits et achats** : les formulations de dev et test (« Quel siège auto choisir ? »,
+  « meilleur GPS », « voiture avec un budget de 100 000 DH ») sont écartées depuis la version
+  0.9.0, mais d'autres passent (test2 : « l'assurance auto la moins chère », « recommande-moi un
+  garage ») : une règle écrite à la main ne couvre que ce qu'on a prévu.
+- **Hors sujet sans mot d'achat** : « Quel est le salaire d'un moniteur d'auto-école ? »,
+  « Comment devenir policier de la circulation ? » (test2) citent une fiche sans rapport.
 - « Que se passe-t-il si ma voiture échoue au contrôle technique ? » (jeu dev) : la fiche C4
   n'arrive qu'au 10e rang.
 - « Ch7al l'amende dyal la ceinture ? » (jeu dev) cite R3, mais après la présentation générale du
@@ -408,10 +448,12 @@ Depuis la version 0.8.0 (voir plus haut pour le détail) :
   Claude est chargé de les écarter ; ce n'est pas mesuré (il faudrait une clé et des crédits).
 - **Vraie question sans mot du domaine**, rejetée à tort : « Puis-je déposer mon dossier dans une
   agence Barid Al-Maghrib ? » (voir « Vocabulaire du domaine »).
-- **Questions en arabe et en anglais** toujours moins bien classées qu'en français, malgré les
-  titres traduits (MRR test de 0,62 et 0,58, contre 0,86) : par exemple « كيف أتصل بالوكالة
-  الوطنية للسلامة الطرقية؟ » place la fiche N3 (contacts) au 4e rang, et « ما هي وثائق تجديد رخصة
-  السياقة؟ » (pièces pour renouveler le permis) trouve la fiche de la carte grise (I5).
+- **Arabe** : depuis le Résumé en arabe (0.9.0), « كيف أتصل بالوكالة الوطنية للسلامة الطرقية؟ »
+  trouve N3 au 1er rang (4e avant) et les pièces pour renouveler le permis trouvent G1 (I5 avant).
+  Reste « سُرقت رخصة السياقة الخاصة بي » (test), où G3 n'est qu'au 5e rang. Seul le Résumé est
+  traduit : le détail de la réponse reste en français.
+- **Anglais** : pas de résumé traduit ; « I lost my car registration card » (test2) place I4 au
+  4e rang. Avec 3 ou 4 questions anglaises par jeu, les chiffres ne montrent qu'une tendance.
 - **Thèmes reconnus par des règles écrites à la main** : une formulation imprévue (« bigophone »,
   une faute de frappe, un mot arabe absent de la liste) n'a pas de thème. La question est alors
   traitée par la similarité seule, comme avant la version 0.7.0, sans contrôle de pertinence.

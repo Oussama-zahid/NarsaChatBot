@@ -36,6 +36,7 @@ class FicheText:
     official_sources: tuple[Link, ...]
     other_sources: tuple[Link, ...]
     consulted: str  # date de consultation des sources (AAAA-MM-JJ), vide si inconnue
+    summary_ar: str = ""  # Résumé en arabe (en-tête `resume_ar`), vide si la fiche n'en a pas
 
 
 def is_official(url: str) -> bool:
@@ -62,6 +63,7 @@ def _fiche_text(document: Document) -> FicheText:
         official_sources=tuple(link for link in unique if is_official(link[1])),
         other_sources=tuple(link for link in unique if not is_official(link[1])),
         consulted=document.consulte_le,
+        summary_ar=document.resume_ar,
     )
 
 

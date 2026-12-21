@@ -74,6 +74,18 @@ def test_long_sections_are_split_between_sentences():
     assert all(len(p.text.split()) <= 20 for p in passages)
 
 
+def test_the_arabic_summary_is_indexed_in_a_twin_of_the_first_summary_passage():
+    body = "*Résumé.* La visite est annuelle.\n\n**Frais.** 200 DH."
+    passages = chunk_document("T1", "Fiche T1", "Titre", body, default_url=None, translated_summary="الفحص سنوي.")
+
+    twin = passages[-1]
+    assert [p.id for p in passages] == ["T1-1", "T1-2", "T1-ar"]
+    # Même section et même extrait affiché que le Résumé ; seul le texte indexé est en arabe
+    assert (twin.section, twin.text, twin.position) == ("Résumé", "La visite est annuelle.", 1)
+    assert "الفحص سنوي." in twin.embedding_text() and "annuelle" not in twin.embedding_text()
+    assert "الفحص" not in passages[0].embedding_text()
+
+
 def test_embedding_text_has_context_but_no_urls():
     passage = chunk_document("T1", "Fiche T1", "Titre", "**Où.** En ligne (https://e.ma/x) ; ou en agence.", None)[0]
 

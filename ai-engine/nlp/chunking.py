@@ -12,14 +12,16 @@ d'embeddings lit jusqu'à 512 tokens : aucun passage n'est tronqué.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from nlp.intent import detect_themes
 from nlp.text import first_url, to_plain_text
 
 # À incrémenter quand le découpage ou le texte indexé change : l'index sera reconstruit
-CHUNKER_VERSION = 7
+CHUNKER_VERSION = 9
 DEFAULT_MAX_WORDS = 100
+# Section qui résume toute la fiche : la réponse directe, placée avant les détails (rag/answer.py)
+SUMMARY_SECTION = "Résumé"
 # Une dernière fenêtre plus courte (ex. « [Officiel] » seul) est rattachée à la précédente
 _MIN_WORDS = 8
 
@@ -49,6 +51,10 @@ class Passage:
     # Titre traduit (« نظير الرخصة / Duplicate licence ») : rapproche les questions en arabe
     # et en anglais de fiches écrites en français. Indexé, jamais affiché.
     translated_titles: str = ""
+    # Résumé de la fiche en arabe : indexé à la place du texte, dans un passage jumeau du premier
+    # passage du Résumé (même section, même extrait affiché). Une question en arabe trouve ainsi
+    # la réponse directe de la fiche, sans changer le vecteur des passages en français.
+    translated_summary: str = ""
     # Sujets traités par le passage lui-même (section et texte, sans le titre de la fiche) :
     # « téléphone », « sanctions »… Voir nlp/intent.py.
     themes: tuple[str, ...] = ()
@@ -62,7 +68,7 @@ class Passage:
         # Présentations et registre : la section est le titre lui-même, inutile de le répéter
         titre = f"{self.titre} ({self.translated_titles})" if self.translated_titles else self.titre
         context = titre if self.section == self.titre else f"{titre}. {self.section}"
-        return _DOUBLE_SPACES.sub(" ", _URL.sub("", f"{context}. {self.text}"))
+        return _DOUBLE_SPACES.sub(" ", _URL.sub("", f"{context}. {self.translated_summary or self.text}"))
 
 
 def chunk_document(
@@ -74,6 +80,7 @@ def chunk_document(
     max_words: int = DEFAULT_MAX_WORDS,
     *,
     translated_titles: str = "",
+    translated_summary: str = "",
 ) -> list[Passage]:
     passages: list[Passage] = []
     for section, markdown in split_sections(body, default_label=titre):
@@ -96,6 +103,9 @@ def chunk_document(
                     themes=detect_themes(f"{section}. {window}"),
                 )
             )
+    summary = next((passage for passage in passages if passage.section == SUMMARY_SECTION), None)
+    if summary and translated_summary:
+        passages.append(replace(summary, id=f"{document_id}-ar", translated_summary=translated_summary))
     return passages
 
 

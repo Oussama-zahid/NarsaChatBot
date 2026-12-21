@@ -96,6 +96,7 @@ class AnswerChecker:
         for fiche in engine.fiches.values():
             # « **Contestation judiciaire** (art. 230 à 235) : » : intitulé et début de section sur une ligne
             texts += [f"{label}\n{label} {markdown}" for label, markdown in fiche.sections.items()]
+            texts.append(fiche.summary_ar)  # Résumé en arabe, affiché en tête d'une réponse en arabe
         for term in engine.glossary:
             texts += [term.label, *term.definitions.values()]
         for advice in engine.advice:

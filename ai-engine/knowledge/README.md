@@ -34,6 +34,7 @@ id: "P1"                     # identifiant stable, à citer dans les réponses
 titre: "Catégories du permis et âges minimums"
 titre_ar: "أصناف الرخصة والأعمار الدنيا"      # facultatif : titre traduit en arabe
 titre_en: "Licence categories and minimum ages"  # facultatif : titre traduit en anglais
+resume_ar: "تضم رخصة السياقة المغربية 9 أصناف…"  # facultatif : Résumé de la fiche en arabe
 domaine: "permis-obtention"
 type: "fiche"                # fiche | presentation | registre
 consulte_le: "2026-12-17"    # date de consultation des sources
@@ -46,6 +47,13 @@ Les fiches sont rédigées en français. `titre_ar` et `titre_en` sont ajoutés 
 (jamais affichés) pour qu'une question posée en arabe ou en anglais retrouve la bonne fiche :
 sur le jeu de questions de réglage, la bonne fiche arrive en tête pour 3 questions en arabe
 sur 4, contre 1 sans ces titres (voir `evaluation/README.md`).
+
+`resume_ar` (version 0.9.0, les 54 fiches) est le Résumé de la fiche en arabe : traduction non
+officielle, rédigée pour le projet, qui reprend tels quels les chiffres, montants et articles de
+la fiche française, et qui peut citer des règles d'autres sections (R2 : ceinture, enfants,
+casque, téléphone). Il est indexé dans un passage jumeau du Résumé, et affiché en tête d'une
+réponse en arabe, réduit aux phrases qui parlent du sujet de la question, avec la mention
+« ترجمة غير رسمية » (traduction non officielle). Le détail suit en français.
 
 Le corps de chaque fiche suit la même grille : résumé, conditions, pièces à fournir,
 étapes, frais, délais, lieu de la démarche, textes de référence, sources et points
@@ -138,6 +146,7 @@ avec une source vérifiée, et le thème correspondant de `nlp/intent.py`.
 1. Modifier le fichier de la fiche, en gardant la grille et les étiquettes de preuve.
 2. Mettre à jour `consulte_le` et la liste `sources` de l'en-tête. Si le titre change,
    mettre aussi à jour `titre_ar` et `titre_en` (un test vérifie que chaque fiche les a).
+   Si un chiffre, un montant ou un article du Résumé change, corriger aussi `resume_ar`.
 3. Si le changement lève ou crée une divergence, mettre à jour `registre-contradictions.md`.
 4. Reconstruire l'index du moteur RAG : les embeddings sont générés à partir de ce
    dossier et ne sont pas versionnés (voir `docs/PROJECT_ARCHITECTURE.md`).

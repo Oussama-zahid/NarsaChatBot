@@ -19,6 +19,8 @@ def test_real_knowledge_base_loads_with_unique_ids():
     assert all(d.sources and d.consulte_le in ("2026-12-17", "2026-12-20") for d in fiches)
     # Titres traduits (arabe, anglais) présents partout : ils aident la recherche multilingue
     assert all(d.titre_ar and d.titre_en for d in documents)
+    # Résumé en arabe dans chaque fiche : réponse directe à une question en arabe
+    assert all(d.resume_ar for d in fiches)
 
 
 def test_labels_depend_on_document_type():

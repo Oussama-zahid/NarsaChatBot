@@ -25,6 +25,7 @@ Indexation (au démarrage, si une fiche a changé)
   knowledge/*.md → en-tête YAML + texte (rag/knowledge.py)
                → sections de la fiche, puis passages de 100 mots au plus (nlp/chunking.py)
                → texte indexé : titre (+ titres arabe et anglais), section, passage
+               → Résumé en arabe (resume_ar) : un passage jumeau du Résumé, indexé en arabe
                → thèmes du passage, lus dans sa section et son texte (nlp/intent.py)
                → un vecteur de 384 nombres par passage, encodé seul, préfixe « passage: » (rag/embedder.py)
                → embeddings/index.json + vectors.npy (rag/index.py)
@@ -38,15 +39,18 @@ Requête (POST /v1/query, main.py) — chaque étape est mesurée et ajoutée à
      → intention : thèmes de la question (« téléphone » + « sanctions ») (nlp/intent.py)
      → vecteur, préfixe « query: » → similarité cosinus avec chaque passage
      → reclassement : jusqu'à +0,02 pour un passage qui traite du sujet (rag/ranking.py)
-       → 5 passages les plus pertinents
+       → 5 passages les plus pertinents ; un jumeau arabe trouvé est remplacé par la section
+         française de sa fiche qui traite du sujet (« حزام السلامة » → R2, Ceinture)
      → passages sous le score minimal écartés (RAG_MIN_SCORE = 0,80)
      → contrôle de pertinence : passages qui ne traitent pas du sujet de la question écartés
-     → aucun passage retenu, ou ni mot du domaine ni thème routier dans la question (« passeport ») :
+     → aucun passage retenu, ni mot du domaine ni thème routier dans la question (« passeport »),
+       ou conseil d'achat sans démarche (« Quel siège auto choisir ? ») :
        « je n'ai trouvé aucune information fiable », sources vides
      → passages retenus : 3 fiches au plus ; la plus proche par 2 passages (et son Résumé s'il
        traite du sujet), chacune des autres par 1 passage si son score est à 0,025 au plus :
          mode génératif : Claude rédige la réponse à partir de ces seuls passages (rag/generator.py)
          mode extractif, ou si l'appel à Claude échoue : réponse recomposée (rag/answer.py) —
+         question en arabe : Résumé arabe de la fiche, réduit au sujet, puis le texte français ;
          section qui traite du sujet, Résumé, lignes d'un autre sujet retirées, exemple, fiches
          secondaires, conseil de prévention sourcé (rag/advice.py), lexique, sources à la fin
   → réponse + trace (étapes exécutées, durées, passages, X-Request-ID) + une ligne JSON au journal
@@ -99,7 +103,8 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
   questions du jeu test, contre 45 % (détails et pistes écartées : [`evaluation/README.md`](evaluation/README.md)).
 - **onnxruntime + tokenizers, sans PyTorch ni fastembed** : image Docker légère, et fastembed charge
   un module natif (`mmh3`) bloqué par certaines politiques de sécurité Windows.
-- **numpy plutôt qu'une base vectorielle** : 431 passages tiennent en mémoire ; la recherche
+- **numpy plutôt qu'une base vectorielle** : 485 passages (431 en français, plus le jumeau arabe
+  du Résumé de chacune des 54 fiches) tiennent en mémoire ; la recherche
   elle-même prend moins d'une milliseconde.
 - **Chaque passage encodé seul** (`rag/embedder.py`) : le modèle quantifié calcule ses échelles sur
   tout le lot, si bien qu'un passage encodé avec d'autres recevait un vecteur qui dépendait de ses
@@ -133,6 +138,15 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
   ajoutés au texte indexé : une question en arabe retrouve mieux une fiche rédigée en français
   (MRR de 0,49 à 0,62 sur les questions en arabe du jeu test). Traduire 60 titres coûte moins
   que traduire les fiches entières, qu'il faudrait tenir à jour en trois langues.
+- **Résumé en arabe, dans un passage jumeau** (`resume_ar`, `nlp/chunking.py`, `rag/engine.py`) :
+  chaque fiche a son Résumé en arabe (environ 60 mots, chiffres et articles repris de la fiche).
+  L'ajouter au texte du Résumé français éloignait ce passage des questions en français (la
+  question « vitesse maximale sur autoroute » citait alors R11) : il est indexé seul, dans un
+  passage jumeau qui affiche le même extrait. Quand une question en arabe trouve le jumeau, le
+  moteur cite la section française de la fiche qui traite du sujet (« حزام السلامة » → R2,
+  Ceinture), et la réponse commence par le Résumé arabe réduit à ce sujet. Le français garde
+  ses vecteurs : dev et test progressent aussi. Questions en lettres arabes réussies : 15/15
+  sur test2 (12/15 avant), 6/7 sur test.
 - **Détection de la langue sans bibliothèque** (`nlp/text.py`) : l'arabe par son alphabet,
   l'anglais en comptant ses mots grammaticaux (« the », « how », « my »…) face aux mots français.
   Les questions sont courtes, et les bibliothèques de détection sont peu fiables sur quelques mots.
@@ -143,7 +157,11 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
   4 sur 5 sur le jeu test, pour 1 vraie question rejetée sur 66 (`RAG_DOMAIN_FILTER=false` la
   désactive). Les sigles du lexique propres à la route (ATF, PTAC, CNEH, FGAC, W18) en font
   partie : « C'est quoi l'ATF ? » était rejetée. CNIE, PV ou HT n'en font pas partie : ils ne
-  disent pas qu'une question porte sur la route.
+  disent pas qu'une question porte sur la route. Un conseil d'achat (« acheter », « choisir »,
+  « meilleur… », « combien coûte un… ») sans aucun mot de démarche (permis, papiers, visite,
+  occasion…) est aussi écarté : « Quel siège auto choisir ? » a un thème routier, mais les
+  fiches ne donnent ni marques ni prix de produits. Limite mesurée sur test2 : une autre
+  formulation (« l'assurance la moins chère », « recommande-moi un garage ») passe encore.
 - **Claude, en sortie structurée** (`rag/generator.py`, SDK officiel `anthropic`) : Claude renvoie
   la réponse, les fiches utilisées (elles deviennent les sources) et s'il a pu répondre. Il peut
   ainsi écarter une question hors sujet que le seuil et le vocabulaire laissent passer
@@ -164,6 +182,8 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
   « 3la ») ne sont traduits qu'en présence d'un autre mot darija, pour ne pas toucher au français.
   Les fautes sont corrigées vers les mots de la base (`difflib`, ressemblance de 0,8 au moins,
   4 lettres au moins) ; une forme accordée d'un mot connu (« autorisée ») n'est pas une faute.
+  Le mot corrigé doit commencer par le même son (« otoroute » → autoroute, « au » = « o ») :
+  « brûle », absent de la base, devenait « roule », et « brûler un feu rouge » était mal compris.
   Seul le texte cherché change : la langue de la réponse reste celle de la question, et la trace
   montre le texte réellement cherché. Limite : le lexique couvre le vocabulaire des fiches, pas
   toute la darija, et les questions darija du jeu test ont été écrites par le même auteur.
@@ -223,7 +243,7 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
 - **Longueur** : la recomposition par sujet raccourcit la réponse extractive : médiane de 304 à
   267 mots sur dev, de 350 à 282 sur test (sources comprises). La réponse directe reste en tête ;
   la suite (exemple, conseil, lexique, sources) peut être lue ou non.
-- **Latence** : environ 15 ms par question sur le poste de développement, dont 8 ms pour
+- **Latence** : de 6 à 15 ms par question sur le poste de développement selon sa charge, dont 8 ms pour
   l'embedding de la question. La réécriture, la recomposition et le lexique ajoutent environ 6 ms
   (8,5 → 14,5 ms, mesurés l'un après l'autre sur les 89 questions dev). C'est négligeable devant le
   trajet réseau et l'affichage : aucune optimisation n'a été ajoutée.

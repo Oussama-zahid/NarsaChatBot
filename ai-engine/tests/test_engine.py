@@ -191,6 +191,37 @@ def test_purchase_advice_is_off_topic_even_with_a_road_word(engine: RagEngine):
     assert result.trace.outcome == "off_topic"
 
 
+def test_an_arabic_summary_finds_the_fiche_and_cites_its_french_section_on_the_subject(
+    settings: Settings, tmp_path: Path
+):
+    directory = tmp_path / "knowledge-ar" / "code-de-la-route"
+    directory.mkdir(parents=True)
+    (directory / "T3-regles.md").write_text(
+        """---
+id: "T3"
+titre: "Règles de conduite"
+domaine: "code-de-la-route"
+type: "fiche"
+resume_ar: "حزام السلامة إجباري. السرعة محدودة."
+---
+
+*Résumé.* Les vitesses sont limitées.
+
+**Ceinture.** La ceinture est obligatoire à l'avant.
+""",
+        encoding="utf-8",
+    )
+    arabic = create_engine(
+        settings.model_copy(update={"knowledge_dir": directory.parent, "embeddings_dir": tmp_path / "e"}),
+        FakeEmbedder(),
+    )
+
+    results = arabic.retrieve("حزام السلامة إجباري", 3)
+
+    assert results[0].passage.section == "Ceinture"
+    assert not any(item.passage.translated_summary for item in results)
+
+
 def test_engine_uses_the_configured_minimum_score(settings: Settings):
     strict = create_engine(settings.model_copy(update={"rag_min_score": 0.99}), FakeEmbedder())
 

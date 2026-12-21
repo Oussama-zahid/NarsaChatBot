@@ -153,7 +153,12 @@ class RagEngine:
         self.rewriter = QueryRewriter.from_texts(passage.text for passage in index.passages)
         # Rang dans l'index du premier passage du Résumé de chaque fiche
         self._summaries: dict[str, int] = {}
+        # Passages en français de chaque fiche (sans le jumeau arabe du Résumé)
+        self._rows_by_document: dict[str, list[int]] = {}
         for row, passage in enumerate(index.passages):
+            if passage.translated_summary:
+                continue
+            self._rows_by_document.setdefault(passage.document_id, []).append(row)
             if passage.section == SUMMARY_SECTION:
                 self._summaries.setdefault(passage.document_id, row)
 
@@ -170,10 +175,34 @@ class RagEngine:
         """Les `top_k` passages les plus pertinents : similarité, puis sujet de la question."""
         similarities = self.index.similarities(query_vector)
         relevance = relevance_scores(similarities, intent, [passage.themes for passage in self.index.passages])
-        best = np.argsort(-relevance, kind="stable")[:top_k]
-        return [
-            RetrievedPassage(self.index.passages[row], float(similarities[row]), float(relevance[row])) for row in best
-        ]
+        found: dict[int, RetrievedPassage] = {}
+        for row in np.argsort(-relevance, kind="stable")[:top_k]:
+            # Le jumeau arabe du Résumé désigne la fiche ; on cite le passage en français qui répond
+            target = (
+                self._twin_target(int(row), relevance, intent) if self.index.passages[row].translated_summary else row
+            )
+            item = RetrievedPassage(
+                self.index.passages[target],
+                float(max(similarities[row], similarities[target])),
+                float(max(relevance[row], relevance[target])),
+            )
+            if target not in found or item.ranking_score > found[target].ranking_score:
+                found[target] = item
+        return sorted(found.values(), key=lambda item: item.ranking_score, reverse=True)
+
+    def _twin_target(self, row: int, relevance: np.ndarray, intent: QueryIntent) -> int:
+        """Passage en français à citer quand le jumeau arabe d'un Résumé est trouvé.
+
+        La section de la fiche qui traite du sujet de la question (« Ceinture » de R2 pour
+        « حزام السلامة »), la plus pertinente ; sans sujet précis, ou si aucune section n'en
+        traite, le Résumé lui-même. Le passage garde le score du jumeau, qui a trouvé la fiche.
+        """
+        document_id = self.index.passages[row].document_id
+        rows = self._rows_by_document.get(document_id, [])
+        on_subject = [r for r in rows if matches_intent(intent, self.index.passages[r].themes)]
+        if intent.required_themes and on_subject:
+            return max(on_subject, key=lambda r: relevance[r])
+        return self._summaries.get(document_id, row)
 
     def _with_summary(
         self, cited: list[RetrievedPassage], query_vector: np.ndarray, intent: QueryIntent
@@ -325,6 +354,7 @@ def build_passages(documents: Sequence[Document], max_words: int = DEFAULT_MAX_W
                 default_url,
                 max_words,
                 translated_titles=translated,
+                translated_summary=document.resume_ar,
             )
         )
     return passages

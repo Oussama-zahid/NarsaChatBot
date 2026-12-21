@@ -72,6 +72,7 @@ THEMES: dict[str, tuple[str, ...]] = {
     "lignes_continues": (
         r"lignes? (?:continues?|discontinues?)",
         r"solid lines?",
+        "الخط المتصل",
     ),
     "priorite": (
         r"priorites?",
@@ -146,6 +147,8 @@ THEMES: dict[str, tuple[str, ...]] = {
         r"booster seats?",
         "مقعد الطفل",
         "الأطفال",
+        "طفل",
+        "المقعد الأمامي",
     ),
     "assurance": (
         r"assur\w*",
