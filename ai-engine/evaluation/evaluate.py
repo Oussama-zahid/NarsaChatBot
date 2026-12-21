@@ -3,10 +3,13 @@
 Chaque ligne donne la question, la ou les fiches qui contiennent la réponse (`expected` ; liste
 vide : la réponse n'est pas dans la base, le chatbot doit dire qu'il n'a rien trouvé), parfois
 les faits que la réponse doit contenir (`facts` ; « a|b » : l'un ou l'autre) et, pour une
-relance, les questions précédentes (`history`). Deux jeux :
-- dev  (questions.jsonl)      : sert à régler le système (passages, seuil, thèmes…) ;
-- test (questions_test.jsonl) : jamais utilisé pour régler, seulement pour vérifier qu'une
-  amélioration se généralise à des questions que le réglage n'a pas vues.
+relance, les questions précédentes (`history`). Trois jeux :
+- dev   (questions.jsonl)       : sert à régler le système (passages, seuil, thèmes…) ;
+- test  (questions_test.jsonl)  : jamais utilisé pour régler, seulement pour vérifier qu'une
+  amélioration se généralise à des questions que le réglage n'a pas vues ;
+- test2 (questions_test2.jsonl) : écrit le 21 décembre 2026, avant les corrections tirées des
+  échecs du jeu test, et jamais utilisé pour régler : la mesure la plus neutre (arabe, darija,
+  anglais, relances, pièges hors sujet).
 
 Mesures, sur la réponse réellement renvoyée en mode extractif (sans Claude) :
 - recherche (fiches classées par leur meilleur passage) : hit@1, hit@5, P@5, R@5, MRR, NDCG@5 ;
@@ -25,7 +28,7 @@ Mesures, sur la réponse réellement renvoyée en mode extractif (sans Claude) :
   de cache de réponses : le taux de succès du cache est sans objet.
 
 Lancement (depuis ai-engine/), avec le vrai modèle :
-    python -m evaluation.evaluate                       # les deux jeux, résumé
+    python -m evaluation.evaluate                       # les trois jeux, résumé
     python -m evaluation.evaluate test -v               # un jeu, question par question
     python -m evaluation.evaluate --json mesures.json   # mesures enregistrées, pour comparer
 """
@@ -47,7 +50,11 @@ from rag.answer import fixed_texts, source_labels
 from rag.engine import RagEngine, build_search_query, create_engine
 
 EVALUATION_DIR = Path(__file__).parent
-QUESTION_SETS = {"dev": EVALUATION_DIR / "questions.jsonl", "test": EVALUATION_DIR / "questions_test.jsonl"}
+QUESTION_SETS = {
+    "dev": EVALUATION_DIR / "questions.jsonl",
+    "test": EVALUATION_DIR / "questions_test.jsonl",
+    "test2": EVALUATION_DIR / "questions_test2.jsonl",
+}
 # Assez de passages pour classer une vingtaine de documents distincts
 SEARCH_DEPTH = 60
 K = 5
@@ -349,7 +356,7 @@ def evaluate(engine: RagEngine, checker: AnswerChecker, name: str, questions: li
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Évalue l'AI Engine sur les jeux de questions annotées.")
-    parser.add_argument("sets", nargs="*", metavar="jeu", help="dev et/ou test (par défaut : les deux)")
+    parser.add_argument("sets", nargs="*", metavar="jeu", help="dev, test et/ou test2 (par défaut : les trois)")
     parser.add_argument("-v", "--details", action="store_true", help="affiche le résultat de chaque question")
     parser.add_argument("--json", type=Path, metavar="FICHIER", help="enregistre les mesures dans ce fichier")
     args = parser.parse_args()

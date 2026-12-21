@@ -6,14 +6,14 @@ attendus dans la réponse).
 
 ```bash
 # depuis ai-engine/, avec le vrai modèle (téléchargé au premier lancement)
-python -m evaluation.evaluate                     # les deux jeux, résumé
+python -m evaluation.evaluate                     # les trois jeux, résumé
 python -m evaluation.evaluate test -v             # un jeu, question par question, et effet des seuils possibles
 python -m evaluation.evaluate dev --json dev.json # enregistre toutes les mesures, question par question
 ```
 
 L'évaluation n'appelle jamais Claude : elle mesure le mode extractif, celui de la démonstration.
 
-## Deux jeux de questions
+## Trois jeux de questions
 
 Une question par ligne, avec la ou les fiches qui y répondent (`"expected": []` : hors sujet ou
 absente de la base), pour une relance les questions précédentes (`"history"`), et pour certaines
@@ -24,13 +24,19 @@ comparés sans casse ni accents).
 |---|---|---|---|
 | **dev** | [`questions.jsonl`](questions.jsonl) | Régler le système : modèle, taille des passages, titres traduits, seuil, réécriture, recomposition | 89 questions : 70 du domaine (62 en lettres latines, dont 3 en darija et 4 avec des fautes de frappe ; 6 en arabe, dont 2 en darija ; 2 en anglais), 19 hors sujet ou absentes de la base, dont 3 salutations. Faits attendus annotés pour 28 questions, dont les 9 questions de non-régression |
 | **test** | [`questions_test.jsonl`](questions_test.jsonl) | Vérifier qu'un réglage se généralise : **jamais utilisé pour régler** | 91 questions : 83 du domaine (73 en lettres latines, dont 3 en darija et 2 avec des fautes de frappe ; 7 en arabe, dont 1 en darija ; 3 en anglais ; 5 relances), 8 hors sujet ou absentes de la base. Faits attendus annotés pour 15 questions |
+| **test2** | [`questions_test2.jsonl`](questions_test2.jsonl) | Mesure la plus neutre : écrit le 21 décembre 2026, **avant** les corrections tirées des échecs du jeu test (voir plus bas), et **jamais utilisé pour régler** | 45 questions : 37 du domaine (12 en arabe ; 6 en darija, dont 3 en lettres arabes ; 4 en anglais ; 11 en français, dont 3 avec des fautes de frappe ; 4 relances), 8 hors sujet ou absentes de la base, dont 5 pièges qui contiennent un mot du domaine (« assurance auto la moins chère », « moniteur d'auto-école »…). Faits attendus annotés pour 4 questions |
 
-Pourquoi deux jeux : un réglage choisi sur des questions peut « coller » à ces questions sans
+Pourquoi plusieurs jeux : un réglage choisi sur des questions peut « coller » à ces questions sans
 progresser vraiment. Le jeu test, écrit avant toute mesure, avec des formulations plus naturelles,
 l'a montré : l'ancienne version obtenait 73 % de hit@1 sur dev, mais 45 % sur test.
 
 Ajouter une question au jeu dev quand le chatbot se trompe en démonstration. Ne pas modifier le
 jeu test pour qu'il réussisse : il ne serait plus un test.
+
+Le jeu test a fini par servir de guide : les limites connues (plus bas) viennent en partie de ses
+échecs, et les corriger revient à régler sur test. D'où test2, écrit avant ces corrections. Ses
+échecs ne doivent inspirer aucune règle : on corrige à partir de dev et des limites déjà
+documentées, puis on regarde ce que devient test2.
 
 ## Mesures
 
@@ -53,6 +59,25 @@ jeu test pour qu'il réussisse : il ne serait plus un test.
 | longueur | nombre de mots de la réponse, sources comprises, avertissement final exclu |
 | temps moyen, P95, erreurs | temps de `RagEngine.answer` par question ; 95 % des questions sont traitées en moins de P95 |
 | cache | sans objet : l'AI Engine n'a pas de cache de réponses |
+
+## Jeu test2 : point de départ (version 0.8.0, 21 décembre 2026)
+
+Mesuré avant toute correction de la version suivante :
+
+| Mesure | dev | test | test2 |
+|---|---|---|---|
+| hit@1 | 87 % | 77 % | **65 %** |
+| MRR | 0,92 | 0,85 | **0,75** |
+| réponses correctes | 87/89 (98 %) | 77/91 (85 %) | **32/45 (71 %)** |
+| précision du contexte | 79 % | 64 % | 62 % |
+| réponses hors sujet | 1/70 | 9/83 | 7/37 |
+| refus corrects | 18/19 | 5/8 | 4/8 |
+| refus à tort | 0/70 | 2/83 | 2/37 |
+| fidélité | 100 % | 100 % | 100 % |
+
+L'écart entre dev et test2 (22 points de hit@1) mesure ce que les règles écrites à la main
+(thèmes, lexique darija) ne généralisent pas. test2 contient plus d'arabe et de pièges que les
+deux autres jeux : ses chiffres sont les plus proches d'un usage réel, et les moins flatteurs.
 
 ## Version 0.8.0 : audit, réécriture et recomposition (21 décembre 2026)
 
