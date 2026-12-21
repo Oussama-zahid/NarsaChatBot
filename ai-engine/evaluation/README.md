@@ -38,6 +38,23 @@ Le jeu test a fini par servir de guide : les limites connues (plus bas) viennent
 échecs ne doivent inspirer aucune règle : on corrige à partir de dev et des limites déjà
 documentées, puis on regarde ce que devient test2.
 
+## Boucle d'amélioration : les questions à revoir
+
+Le chatbot journalise chaque question (AI Engine) et chaque avis 👍/👎 ou signalement (Backend).
+[`candidates.py`](candidates.py) relit ces journaux et liste les questions à revoir : celles qui
+n'ont rien trouvé, et celles dont la réponse a reçu 👎 ou un signalement (avec le commentaire).
+C'est le travail du « bot trainer » : décider si la question est vraiment hors base, si la base a
+un trou, ou si le chatbot ne l'a pas comprise, puis l'ajouter au jeu dev avec la bonne fiche.
+
+```bash
+docker compose logs --no-log-prefix ai-engine backend > journaux.txt
+python -m evaluation.candidates journaux.txt > a_revoir.jsonl   # "expected": null, à annoter
+```
+
+Chaque ligne produite a le format des jeux (`question`, `expected` à remplir) plus la raison, les
+fiches citées et les commentaires. Les journaux contiennent les questions des utilisateurs : ni
+`journaux.txt` ni `a_revoir.jsonl` ne sont versionnés (`.gitignore`).
+
 ## Mesures
 
 | Mesure | Signification |
