@@ -14,7 +14,9 @@ Deux étapes, sans modèle de langue :
    de la base le plus proche (difflib, similarité d'au moins 0,8), mais seulement si ce mot
    appartient au vocabulaire routier (domaine ou thèmes). Ainsi « amande » devient « amende »,
    alors qu'une question hors sujet n'est pas transformée en question du domaine. Une forme
-   accordée d'un mot de la base (« autorisée » pour « autorise ») n'est pas une faute.
+   accordée d'un mot de la base (« autorisée » pour « autorise ») n'est pas une faute. Le mot
+   corrigé doit commencer par le même son : on se trompe rarement sur le début d'un mot, et
+   « brûle » (absent de la base) devenait « roule » ; « otoroute » devient bien « autoroute ».
 
 La langue de la réponse reste celle de la question d'origine. Le lexique a été établi à partir
 des fiches et du jeu dev (evaluation/README.md).
@@ -219,6 +221,16 @@ MIN_TYPO_LENGTH = 4
 _INFLECTIONS = ("e", "s", "x", "es", "ee", "ees")
 TYPO_CUTOFF = 0.8
 MAX_PHRASE_WORDS = 3
+# Débuts écrits autrement mais prononcés pareil (« otoroute », « kontrole ») : même son initial
+_SAME_SOUND_STARTS = (("au", "o"), ("ph", "f"), ("qu", "k"), ("c", "k"), ("q", "k"))
+
+
+def initial_sound(word: str) -> str:
+    """Son initial d'un mot sans accents : « autoroute » et « otoroute » → « o »."""
+    for start, sound in _SAME_SOUND_STARTS:
+        if word.startswith(start):
+            return sound
+    return word[:1]
 
 
 class QueryRewriter:
@@ -230,12 +242,11 @@ class QueryRewriter:
         for word in vocabulary:
             forms.setdefault(fold(word), Counter())[word.lower()] += 1
         self._known = {folded: counts.most_common(1)[0][0] for folded, counts in forms.items()}
-        # Cibles de la correction : les mots routiers de la base (domaine ou thèmes)
-        self._targets = sorted(
-            folded
-            for folded in self._known
-            if len(folded) >= MIN_TYPO_LENGTH and folded.isalpha() and (is_in_domain(folded) or detect_themes(folded))
-        )
+        # Cibles de la correction : les mots routiers de la base (domaine ou thèmes), par son initial
+        self._targets: dict[str, list[str]] = {}
+        for folded in sorted(self._known):
+            if len(folded) >= MIN_TYPO_LENGTH and folded.isalpha() and (is_in_domain(folded) or detect_themes(folded)):
+                self._targets.setdefault(initial_sound(folded), []).append(folded)
         self._lexicon = {fold(key): value for key, value in (*DARIJA_LATIN.items(), *DARIJA_ARABIC.items())}
 
     @classmethod
@@ -288,5 +299,6 @@ class QueryRewriter:
             return word
         if any(folded.endswith(end) and folded[: -len(end)] in self._known for end in _INFLECTIONS):
             return word  # forme accordée d'un mot de la base (« autorisée » pour « autorise ») : pas une faute
-        match = difflib.get_close_matches(folded, self._targets, n=1, cutoff=TYPO_CUTOFF)
+        candidates = self._targets.get(initial_sound(folded), [])
+        match = difflib.get_close_matches(folded, candidates, n=1, cutoff=TYPO_CUTOFF)
         return self._known[match[0]] if match else word

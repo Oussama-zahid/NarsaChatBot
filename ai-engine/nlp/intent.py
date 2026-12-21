@@ -46,22 +46,32 @@ THEMES: dict[str, tuple[str, ...]] = {
     ),
     # La signalisation routière, pas « l'éclairage et la signalisation » d'un véhicule (visite technique)
     "signalisation": (
-        r"signalisation (?:routiere|locale|lumineuse|verticale|horizontale)",
-        r"signaux (?:routiers|lumineux)",
+        r"signalisation (?:routiere|locale|verticale|horizontale)",
+        r"signaux routiers",
         r"panneaux?",
-        r"feux? (?:rouges?|orange|jaunes?|verts?|tricolores|de signalisation)",
-        r"stop",
-        r"lignes? (?:continues?|discontinues?)",
         r"marquages? (?:au sol|sur (?:la )?chaussee)",
         r"sens interdit",
         r"road signs?",
-        r"traffic (?:lights?|signals?)",
-        r"red lights?",
-        r"solid lines?",
         "إشارة",
         "الإشارات",
+    ),
+    # Feux, stop et lignes continues : trois sujets distincts. Le Résumé de R12 les cite dans un
+    # même paragraphe ; avec un seul thème, une question sur le feu rouge commençait par le STOP.
+    "feux": (
+        r"signalisation lumineuse",
+        r"signaux lumineux",
+        r"feux? (?:rouges?|orange|jaunes?|verts?|tricolores|de signalisation)",
+        r"traffic (?:lights?|signals?)",
+        r"red lights?",
         "الضوء الأحمر",
+    ),
+    "stop": (
+        r"stop",
         "علامة قف",
+    ),
+    "lignes_continues": (
+        r"lignes? (?:continues?|discontinues?)",
+        r"solid lines?",
     ),
     "priorite": (
         r"priorites?",
@@ -127,7 +137,9 @@ THEMES: dict[str, tuple[str, ...]] = {
     "enfants": (
         r"enfants? de moins de \d+ ans",
         r"(?:sieges?|places?) (?:avant|arriere)",
-        r"(?:s'asseoir|assis|monter|voyager|place) (?:a l'|en )?(?:avant|arriere)",
+        r"(?:s'asseoir|assis|monter|voyager|place) (?:a l'|en )?(?:avant|arriere|devant)",
+        r"a cote du conducteur",
+        r"front seats?",
         r"sieges? (?:auto|enfants?|bebes?)",
         r"rehausseurs?",
         r"child (?:seats?|restraints?)",
@@ -226,6 +238,9 @@ ROAD_THEMES = frozenset(
         "distance_freinage",
         "vitesse",
         "signalisation",
+        "feux",
+        "stop",
+        "lignes_continues",
         "priorite",
         "depassement",
         "telephone",

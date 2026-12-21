@@ -90,6 +90,37 @@ _DOMAIN_ARABIC = tuple(
 )
 
 
+# Conseil d'achat : choisir ou comparer un produit (siège auto, GPS, pneus, voiture à acheter)
+# n'est pas une démarche, même avec un mot du domaine : les fiches ne donnent ni marques ni prix
+# de produits. Une question d'achat qui parle aussi d'une démarche (« J'achète une voiture
+# d'occasion, quels papiers ? ») reste dans le domaine. Établi à partir du jeu dev et des
+# limites connues (evaluation/README.md), jamais du jeu test2. En français seulement.
+_PURCHASE = re.compile(
+    r"\b(?:acheter|choisir|budget)\b|\bquelles? marques?\b"
+    r"|\bmeilleure?s? (?!facon|moyen|maniere|solution|moment)\w"
+    r"|\bcombien coute(?:nt)? (?:un|une|des)\b|\bprix d'une?\b"
+)
+_PROCEDURE_PREFIXES = tuple(
+    """
+    permis grise immatricul plaque mutation duplicata visite controle amende contravention
+    infraction sanction point papier document piece dossier demarche procuration timbre examen
+    epreuve formation ecole obligat interdi narsa assur fourriere radar occasion vend import
+    """.split()
+)
+# « acheté », « achat » : un achat fait, donc une démarche (« achat d'une voiture d'occasion ») ;
+# « acheter » seul est une question d'achat
+_PROCEDURE_WORDS = frozenset({"achete", "achetee", "achetes", "achetees", "achat"})
+
+
+def is_purchase_advice(text: str) -> bool:
+    """Vrai si la question demande quel produit acheter ou choisir, sans parler d'une démarche."""
+    plain = fold(text)
+    if not _PURCHASE.search(plain):
+        return False
+    words = _WORDS.findall(plain)
+    return not any(word in _PROCEDURE_WORDS or word.startswith(_PROCEDURE_PREFIXES) for word in words)
+
+
 def is_in_domain(text: str) -> bool:
     """Vrai si le texte contient au moins un mot du vocabulaire des démarches routières."""
     plain = fold(text)

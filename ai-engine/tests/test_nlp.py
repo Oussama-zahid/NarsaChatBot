@@ -2,8 +2,8 @@
 
 from nlp.chunking import DEFAULT_MAX_WORDS, chunk_document
 from nlp.intent import analyze_question, detect_themes, themes_in_order
-from nlp.rewrite import QueryRewriter
-from nlp.text import detect_language, first_url, is_in_domain, is_small_talk, to_plain_text
+from nlp.rewrite import QueryRewriter, initial_sound
+from nlp.text import detect_language, first_url, is_in_domain, is_purchase_advice, is_small_talk, to_plain_text
 from rag.engine import build_passages
 from rag.knowledge import load_documents
 from tests.conftest import REAL_KNOWLEDGE_DIR
@@ -198,14 +198,51 @@ def test_typos_are_corrected_towards_road_words_of_the_base_only():
     assert REWRITER.rewrite("Raconte une blague") == "Raconte une blague"
 
 
+def test_a_typo_is_corrected_only_towards_a_word_with_the_same_initial_sound():
+    rewriter = QueryRewriter.from_texts(["Le véhicule roule sur autoroute ; au feu rouge, il contrôle sa vitesse."])
+
+    # « brûle » est absent de la base mais n'est pas une faute de « roule »
+    assert rewriter.rewrite("brûle un feu rouge") == "brûle un feu rouge"
+    # Même son initial, écrit autrement
+    assert rewriter.rewrite("otoroute") == "autoroute"
+    assert initial_sound("controle") == initial_sound("kontrole") == "k"
+
+
 def test_new_themes_name_seatbelt_helmet_pedestrians_children_and_signs():
     assert set(detect_themes("Est-il obligatoire de porter la ceinture ?")) == {"ceinture"}
     assert set(detect_themes("Le casque est-il obligatoire à moto ?")) == {"casque"}
     assert "pietons" in detect_themes("Un piéton engagé est-il prioritaire ?")
     assert "enfants" in detect_themes("À quel âge s'asseoir à l'avant ?")
-    assert "signalisation" in detect_themes("Que signifie un feu rouge clignotant ?")
+    assert set(detect_themes("Que signifie un feu rouge clignotant ?")) == {"feux"}
+    assert set(detect_themes("Que faire devant un panneau stop ?")) == {"signalisation", "stop"}
+    assert set(detect_themes("Peut-on franchir une ligne continue ?")) == {"lignes_continues"}
     # L'éclairage et la signalisation d'un véhicule (visite technique) ne sont pas des panneaux
     assert "signalisation" not in detect_themes("5. éclairage et signalisation ;")
+
+
+def test_the_front_seat_belongs_to_the_children_theme():
+    assert "enfants" in detect_themes("Mon fils de 8 ans peut-il voyager devant ?")
+    assert "enfants" in detect_themes("Can a child sit in the front seat?")
+    # « devant un panneau » n'est pas une place dans la voiture
+    assert "enfants" not in detect_themes("Que faire devant un panneau stop ?")
+
+
+def test_purchase_advice_is_recognized_only_without_a_procedure():
+    for question in (
+        "Quel siège auto choisir pour un bébé ?",
+        "Quel est le meilleur GPS pour la voiture ?",
+        "Combien coûte un siège enfant homologué ?",
+        "Quelle voiture acheter avec un budget de 100 000 DH ?",
+    ):
+        assert is_purchase_advice(question), question
+    for question in (
+        "Combien coûte la visite technique ?",
+        "Quelle catégorie de permis choisir pour une moto ?",
+        "Je vais acheter une voiture d'occasion, que vérifier ?",
+        "Quelle est la meilleure façon de récupérer des points ?",
+        "Le conducteur marque un temps d'arrêt au stop ?",
+    ):
+        assert not is_purchase_advice(question), question
 
 
 def test_a_road_subject_makes_a_question_in_domain_without_domain_word():

@@ -183,6 +183,14 @@ def test_question_without_domain_vocabulary_is_off_topic(settings: Settings, eng
     assert result.confidence == unfiltered.answer(question).confidence
 
 
+def test_purchase_advice_is_off_topic_even_with_a_road_word(engine: RagEngine):
+    # « siège auto » est un sujet de la route, mais choisir un produit n'est pas une démarche
+    result = engine.answer("Quel siège auto choisir pour un bébé ?")
+
+    assert result.sources == []
+    assert result.trace.outcome == "off_topic"
+
+
 def test_engine_uses_the_configured_minimum_score(settings: Settings):
     strict = create_engine(settings.model_copy(update={"rag_min_score": 0.99}), FakeEmbedder())
 

@@ -34,7 +34,7 @@ from config import Settings, get_settings
 from nlp.chunking import DEFAULT_MAX_WORDS, Passage, chunk_document
 from nlp.intent import QueryIntent, analyze_question
 from nlp.rewrite import QueryRewriter
-from nlp.text import Language, detect_language, is_in_domain, is_small_talk
+from nlp.text import Language, detect_language, is_in_domain, is_purchase_advice, is_small_talk
 from rag.advice import Advice, find_advice, load_advice
 from rag.answer import (
     SUMMARY_SECTION,
@@ -230,7 +230,9 @@ class RagEngine:
         relevant = [item for item in results if item.score >= self.min_score]
         # Une relance (« Et si je l'ai perdu ? ») hérite du vocabulaire de la question précédente ;
         # « Que signifie un feu rouge ? » n'a aucun mot du vocabulaire, mais un sujet propre à la route
-        off_topic = self.domain_filter and not (is_in_domain(query) or intent.is_road_question)
+        # Un conseil d'achat (« Quel siège auto choisir ? ») n'est pas une démarche, même sur la route
+        in_domain = is_in_domain(query) or intent.is_road_question
+        off_topic = self.domain_filter and (not in_domain or is_purchase_advice(query))
         # Contrôle de pertinence : un passage proche du domaine mais qui parle d'autre chose ne
         # répond pas. Si la question a un sujet précis et qu'aucun passage n'en traite, la base
         # ne contient pas la réponse.
