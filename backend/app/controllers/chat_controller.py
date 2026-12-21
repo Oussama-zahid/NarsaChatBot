@@ -24,7 +24,7 @@ class ChatController:
         self._chat = chat_service
         self._store = store
 
-    async def send_message(self, request: ChatMessageRequest) -> ChatMessageResponse:
+    async def send_message(self, request: ChatMessageRequest, *, request_id: str | None = None) -> ChatMessageResponse:
         # 1. Conversation : existante (404 si inconnue) ou nouvelle.
         #    Une nouvelle conversation n'est enregistrée qu'APRÈS une réponse réussie,
         #    pour ne pas laisser de conversation vide si l'AI Engine échoue.
@@ -38,7 +38,7 @@ class ChatController:
         user_message = Message(id=new_id("msg"), role="user", content=request.message, created_at=utc_now())
 
         # 2. Appel de l'AI Engine (lève une AppError en cas de problème)
-        ai_response = await self._chat.ask(request.message, conversation_id, request.history)
+        ai_response = await self._chat.ask(request.message, conversation_id, request.history, request_id=request_id)
 
         # 3. Enregistrement de la question et de la réponse ensemble
         assistant_message = Message(
@@ -47,6 +47,7 @@ class ChatController:
             content=ai_response.answer,
             created_at=utc_now(),
             sources=self._chat.to_sources(ai_response.sources),
+            trace=ai_response.trace,
         )
         if is_new:
             self._store.create(conversation_id=conversation_id)
@@ -61,6 +62,7 @@ class ChatController:
                 language=ai_response.language,
                 confidence=ai_response.confidence,
                 processing_time_ms=ai_response.processing_time_ms,
+                request_id=request_id,
             ),
         )
 

@@ -39,6 +39,18 @@ class ConversationNotFoundError(AppError):
     message = "Conversation introuvable."
 
 
+class MessageNotFoundError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    code = "MESSAGE_NOT_FOUND"
+    message = "Message introuvable."
+
+
+class FeedbackNotAllowedError(AppError):
+    status_code = 422  # constante renommée selon les versions de Starlette : valeur explicite
+    code = "FEEDBACK_NOT_ALLOWED"
+    message = "Seules les réponses de l'assistant peuvent être évaluées."
+
+
 class AIEngineUnavailableError(AppError):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     code = "AI_ENGINE_UNAVAILABLE"

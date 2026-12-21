@@ -14,7 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 APP_NAME = "NARSA Chatbot — Backend"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 
 class Settings(BaseSettings):

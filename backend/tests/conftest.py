@@ -24,6 +24,19 @@ AI_ANSWER = {
 }
 AI_HEALTH = {"status": "ok", "version": "0.1.0", "index_loaded": True}
 
+
+def ai_answer_with_trace(request: httpx.Request) -> httpx.Response:
+    """Réponse avec trace, comme l'AI Engine v1.3 : il reprend l'X-Request-ID reçu."""
+    trace = {
+        "request_id": request.headers.get("X-Request-ID"),
+        "outcome": "answered",
+        "steps": [{"name": "retrieval", "duration_ms": 2.5}],
+        "passages": [{"document": "Fiche P1", "section": "Résumé", "score": 0.91, "cited": True}],
+        "total_ms": 7.1,
+    }
+    return httpx.Response(200, json={**AI_ANSWER, "trace": trace})
+
+
 Handler = Callable[[httpx.Request], httpx.Response]
 
 

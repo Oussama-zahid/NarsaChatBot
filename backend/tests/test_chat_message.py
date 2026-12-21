@@ -1,9 +1,12 @@
 """Tests de POST /api/chat/message : cas normaux, validation, erreurs de l'AI Engine."""
 
 import json
+import logging
 
 import httpx
 import pytest
+
+from tests.conftest import ai_answer_with_trace
 
 URL = "/api/chat/message"
 
@@ -37,7 +40,14 @@ def test_success_without_conversation_creates_one(client, fake_ai):
     assert data["user_message"] == {**data["user_message"], "role": "user", "content": "Comment obtenir le permis ?"}
     assert data["conversation"]["id"] == data["conversation_id"]
     assert data["conversation"]["title"] == "Comment obtenir le permis ?"
-    assert data["metadata"] == {"language": "fr", "confidence": 0.82, "processing_time_ms": 1240}
+    assert data["metadata"] == {
+        "language": "fr",
+        "confidence": 0.82,
+        "processing_time_ms": 1240,
+        "request_id": response.headers["X-Request-ID"],
+    }
+    assert data["message"]["trace"] is None  # l'AI Engine de ce test n'en renvoie pas
+    assert data["message"]["feedback"] is None
 
     # La conversation créée apparaît dans la liste, avec ses deux messages
     assert [c["id"] for c in client.get("/api/conversations").json()["conversations"]] == [data["conversation_id"]]
@@ -58,6 +68,55 @@ def test_request_is_translated_to_ai_contract(client, fake_ai):
         "language": "auto",
         "history": history,
     }
+
+
+def test_request_id_is_forwarded_to_ai_engine_and_returned(client, fake_ai):
+    response = client.post(URL, json={"message": "Q"}, headers={"X-Request-ID": "front-123"})
+
+    assert fake_ai.requests[-1].headers["X-Request-ID"] == "front-123"
+    assert response.headers["X-Request-ID"] == "front-123"
+    assert response.json()["metadata"]["request_id"] == "front-123"
+
+
+@pytest.mark.parametrize("received", [None, "", "pas valide !", "x" * 65])
+def test_request_id_is_created_when_missing_or_invalid(client, fake_ai, received):
+    headers = {"X-Request-ID": received} if received is not None else {}
+
+    response = client.post(URL, json={"message": "Q"}, headers=headers)
+
+    created = response.headers["X-Request-ID"]
+    assert len(created) == 32 and created != received
+    assert fake_ai.requests[-1].headers["X-Request-ID"] == created
+
+
+def test_trace_is_relayed_and_kept_in_history(client, fake_ai):
+    fake_ai.on_query = ai_answer_with_trace
+
+    data = client.post(URL, json={"message": "Q"}, headers={"X-Request-ID": "rid-1"}).json()
+
+    trace = data["message"]["trace"]
+    assert trace["request_id"] == "rid-1"  # même identifiant de bout en bout
+    assert trace["passages"][0] == {"document": "Fiche P1", "section": "Résumé", "score": 0.91, "cited": True}
+    messages = client.get(f"/api/conversations/{data['conversation_id']}/messages").json()["messages"]
+    assert [m["trace"] for m in messages] == [None, trace]
+
+
+def test_each_request_is_logged_as_one_json_line(client, caplog):
+    with caplog.at_level(logging.INFO, logger="app.requests"):
+        client.post(URL, json={"message": "Q"}, headers={"X-Request-ID": "rid-log"})
+
+    lines = [json.loads(r.getMessage()) for r in caplog.records if r.name == "app.requests"]
+    assert len(lines) == 1
+    line = lines[0]
+    assert line | {"duration_ms": 0} == {
+        "event": "http_request",
+        "request_id": "rid-log",
+        "method": "POST",
+        "path": URL,
+        "status": 200,
+        "duration_ms": 0,
+    }
+    assert line["duration_ms"] >= 0
 
 
 def test_history_is_truncated_to_chat_history_max(client, fake_ai):
@@ -249,6 +308,20 @@ def test_cors_preflight_allows_frontend_origin(client):
 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_cors_allows_feedback_and_request_id(client):
+    response = client.options(
+        "/api/conversations/c/messages/m/feedback",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "content-type,x-request-id",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "PUT" in response.headers["access-control-allow-methods"]
 
 
 def test_cors_rejects_unknown_origin(client):

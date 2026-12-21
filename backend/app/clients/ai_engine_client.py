@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 QUERY_PATH = "/v1/query"
 HEALTH_PATH = "/v1/health"
+REQUEST_ID_HEADER = "X-Request-ID"
 
 ResponseModel = TypeVar("ResponseModel", bound=BaseModel)
 
@@ -35,10 +36,15 @@ class AIEngineClient:
         self._timeout = timeout
         self._health_timeout = health_timeout
 
-    async def query(self, payload: AIQueryRequest) -> AIQueryResponse:
-        """POST /v1/query : pose une question et renvoie la réponse validée."""
+    async def query(self, payload: AIQueryRequest, *, request_id: str | None = None) -> AIQueryResponse:
+        """POST /v1/query : pose une question et renvoie la réponse validée.
+
+        request_id est transmis dans l'en-tête X-Request-ID : l'AI Engine le reprend
+        dans son journal et dans la trace, ce qui relie les journaux des deux services.
+        """
+        headers = {REQUEST_ID_HEADER: request_id} if request_id else None
         response = await self._send(
-            "POST", QUERY_PATH, json=payload.model_dump(exclude_none=True), timeout=self._timeout
+            "POST", QUERY_PATH, json=payload.model_dump(exclude_none=True), timeout=self._timeout, headers=headers
         )
         return self._parse(response, AIQueryResponse)
 
@@ -47,9 +53,11 @@ class AIEngineClient:
         response = await self._send("GET", HEALTH_PATH, timeout=self._health_timeout)
         return self._parse(response, AIHealthResponse)
 
-    async def _send(self, method: str, path: str, *, timeout: float, json: dict | None = None) -> httpx.Response:
+    async def _send(
+        self, method: str, path: str, *, timeout: float, json: dict | None = None, headers: dict | None = None
+    ) -> httpx.Response:
         try:
-            response = await self._http.request(method, path, json=json, timeout=timeout)
+            response = await self._http.request(method, path, json=json, timeout=timeout, headers=headers)
         except httpx.TimeoutException as exc:
             # Doit être testé AVANT TransportError, dont il est une sous-classe
             raise AIEngineTimeoutError(detail=f"{method} {path}: délai de {timeout}s dépassé") from exc

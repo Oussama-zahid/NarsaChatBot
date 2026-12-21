@@ -26,6 +26,11 @@ def get_conversation_store(request: Request) -> ConversationStore:
     return request.app.state.conversation_store
 
 
+def get_request_id(request: Request) -> str | None:
+    """Identifiant de la requête en cours, fixé par le middleware de main.py."""
+    return getattr(request.state, "request_id", None)
+
+
 def get_chat_controller(
     settings: Annotated[Settings, Depends(get_settings)],
     ai_client: Annotated[AIEngineClient, Depends(get_ai_engine_client)],

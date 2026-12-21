@@ -2,7 +2,7 @@
 
 Suffisant pour le développement et la démonstration : les données disparaissent au
 redémarrage du serveur. L'interface publique (create, list_all, get, get_messages,
-append_exchange, delete) permettra de le remplacer par une base de données sans
+append_exchange, set_feedback, delete) permettra de le remplacer par une base de données sans
 toucher aux controllers.
 """
 
@@ -10,8 +10,8 @@ import threading
 import uuid
 from datetime import UTC, datetime
 
-from app.core.exceptions import ConversationNotFoundError
-from app.schemas.conversation import Conversation, Message
+from app.core.exceptions import ConversationNotFoundError, FeedbackNotAllowedError, MessageNotFoundError
+from app.schemas.conversation import Conversation, Feedback, Message
 
 TITLE_MAX_LENGTH = 60
 
@@ -77,6 +77,21 @@ class ConversationStore:
             )
             self._conversations[conversation_id] = updated
             return updated
+
+    def set_feedback(self, conversation_id: str, message_id: str, feedback: Feedback) -> Message:
+        """Remplace l'avis porté sur une réponse de l'assistant et renvoie le message à jour."""
+        self.get(conversation_id)  # 404 si inconnue
+        with self._lock:
+            messages = self._messages.get(conversation_id, [])
+            for index, message in enumerate(messages):
+                if message.id != message_id:
+                    continue
+                if message.role != "assistant":
+                    raise FeedbackNotAllowedError(detail=f"message={message_id} role={message.role}")
+                updated = message.model_copy(update={"feedback": feedback})
+                messages[index] = updated
+                return updated
+        raise MessageNotFoundError(detail=f"conversation={conversation_id} message={message_id}")
 
     def delete(self, conversation_id: str) -> None:
         with self._lock:

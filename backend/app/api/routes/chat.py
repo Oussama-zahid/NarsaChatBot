@@ -8,13 +8,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies import get_chat_controller
+from app.api.dependencies import get_chat_controller, get_request_id
 from app.controllers.chat_controller import ChatController
 from app.schemas.chat import ChatMessageRequest, ChatMessageResponse, HealthResponse
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 Controller = Annotated[ChatController, Depends(get_chat_controller)]
+RequestId = Annotated[str | None, Depends(get_request_id)]
 
 ERROR_RESPONSES = {
     404: {"description": "Conversation introuvable"},
@@ -26,9 +27,11 @@ ERROR_RESPONSES = {
 
 
 @router.post("/message", response_model=ChatMessageResponse, responses=ERROR_RESPONSES)
-async def send_message(payload: ChatMessageRequest, controller: Controller) -> ChatMessageResponse:
+async def send_message(
+    payload: ChatMessageRequest, controller: Controller, request_id: RequestId
+) -> ChatMessageResponse:
     """Transmet la question à l'AI Engine et renvoie sa réponse au Frontend."""
-    return await controller.send_message(payload)
+    return await controller.send_message(payload, request_id=request_id)
 
 
 @router.get("/health", response_model=HealthResponse)
