@@ -64,6 +64,8 @@ export function toTrace(raw) {
     themes: Array.isArray(raw.themes) ? raw.themes.map(String) : [],
     outcome: raw.outcome ?? null,
     answerMode: pick(raw, 'answer_mode', 'answerMode') ?? null,
+    // Modèle qui a rédigé la réponse (« qwen3:8b ») ; absent en mode extractif
+    model: typeof raw.model === 'string' && raw.model ? raw.model : null,
     minScore: toNumber(pick(raw, 'min_score', 'minScore')),
     retrieved: toNumber(raw.retrieved),
     aboveThreshold: toNumber(pick(raw, 'above_threshold', 'aboveThreshold')),

@@ -103,7 +103,8 @@ const fr = {
       requestId: 'Identifiant de la requête : {{id}}',
       answerMode: {
         extractive: 'Réponse composée d’extraits des fiches (aucun texte inventé)',
-        generative: 'Réponse rédigée par Claude à partir des fiches',
+        generative: 'Réponse rédigée par un modèle de langage à partir des fiches',
+        generativeModel: 'Réponse rédigée par le modèle {{model}} à partir des fiches',
       },
       outcomes: {
         answered: 'Réponse construite à partir des fiches',

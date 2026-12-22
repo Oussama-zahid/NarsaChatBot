@@ -77,6 +77,15 @@ describe('mappers Backend → interface', () => {
     });
   });
 
+  it('lit le nom du modèle qui a rédigé la réponse, absent en mode extractif', () => {
+    const base = { outcome: 'answered', steps: [{ name: 'generation', duration_ms: 4200 }] };
+    expect(toTrace({ ...base, answer_mode: 'generative', model: 'qwen3:8b' })).toMatchObject({
+      answerMode: 'generative',
+      model: 'qwen3:8b',
+    });
+    expect(toTrace({ ...base, answer_mode: 'extractive' }).model).toBeNull();
+  });
+
   it('n’invente aucune trace quand le serveur n’en renvoie pas', () => {
     expect(toTrace(undefined)).toBeNull();
     expect(toTrace({ outcome: 'answered' })).toBeNull(); // pas d'étapes : rien à afficher

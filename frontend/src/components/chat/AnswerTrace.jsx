@@ -99,7 +99,11 @@ function AnswerTrace({ trace }) {
         )}
 
         {trace.outcome === 'answered' && trace.answerMode && (
-          <p>{label(`chat.trace.answerMode.${trace.answerMode}`, trace.answerMode)}</p>
+          <p>
+            {trace.answerMode === 'generative' && trace.model
+              ? t('chat.trace.answerMode.generativeModel', { model: trace.model })
+              : label(`chat.trace.answerMode.${trace.answerMode}`, trace.answerMode)}
+          </p>
         )}
         {trace.requestId && (
           <p className="font-mono text-[11px] text-slate-400 [overflow-wrap:anywhere]">
