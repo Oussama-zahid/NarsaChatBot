@@ -40,12 +40,17 @@ src/
 │   ├── chat/        ChatWindow, ChatInput, MessageList, MessageBubble, TypingIndicator,
 │   │                SuggestedQuestions, WelcomeScreen, MarkdownContent, SourceList, CopyButton,
 │   │                AnswerTrace (trace réelle de la réponse), FeedbackBar (👍 / 👎, signalement)
+│   ├── auth/        guards (accès aux pages), Field (champ de formulaire)
+│   ├── admin/       AdminLayout, cartes, graphiques et listes de l'administration
 │   └── common/      Button, Loader, ErrorMessage, ConfirmDialog, Brand, ModeBadge
-├── pages/           ChatPage (/ et /c/:conversationId), NotFoundPage (*)
+├── pages/           AuthPage (/connexion, /inscription), ChatPage (/ et /c/:conversationId),
+│                    admin/ (/admin, /admin/questions, /admin/comptes), NotFoundPage (*)
 ├── context/         ChatContext (état global du chat), ToastContext (notifications)
-├── hooks/           useChat, useTranslation, useToast, useMediaQuery, useCopyToClipboard…
+├── hooks/           useSession, useRemoteData, useListFilters, useChat, useTranslation, useToast, useMediaQuery, useCopyToClipboard…
 ├── services/
-│   ├── api.js                 client Axios unique + normalisation des erreurs
+│   ├── api.js                 client Axios unique : jeton joint, erreurs normalisées
+│   ├── session.js             compte connecté et jeton (localStorage)
+│   ├── authService.js, adminService.js  façades : choisissent HTTP ou mock
 │   ├── endpoints.js           tous les chemins d'URL
 │   ├── errors.js              ApiError (codes d'erreur communs)
 │   ├── chatService.js         façade : choisit HTTP ou mock
@@ -74,6 +79,9 @@ Endpoints du Backend FastAPI (voir [backend/README.md](../backend/README.md)) :
 | Messages d'une conversation | GET | `/conversations/:id/messages` |
 | Supprimer une conversation | DELETE | `/conversations/:id` |
 | Avis sur une réponse (👍 / 👎, signalement) | PUT | `/conversations/:id/messages/:messageId/feedback` |
+| Créer un compte, se connecter | POST | `/auth/register`, `/auth/login` |
+| Administration | GET | `/admin/overview`, `/admin/questions`, `/admin/users` |
+| État des services | GET | `/chat/health` |
 
 Si le contrat évolue, seuls deux fichiers devraient changer :
 
@@ -97,6 +105,14 @@ Réponses acceptées, par exemple :
 
 Le Backend doit autoriser l'origine `http://localhost:5173` (CORS).
 
+### Comptes et administration
+
+- Toutes les pages exigent une connexion (`components/auth/guards.jsx`) ; `/admin` exige en plus le
+  rôle administrateur. Ces contrôles guident l'utilisateur : c'est le Backend qui protège les données.
+- Un jeton refusé par le Backend ferme la session et ramène à la page de connexion ; la page demandée
+  est rouverte ensuite. L'état du chat est détruit avec la session.
+- Les filtres de l'administration sont dans l'URL (`/admin/questions?avis=reported`).
+
 ### Trace de la réponse et avis
 
 - Sous chaque réponse, le bloc dépliable « Comment cette réponse a été trouvée »
@@ -113,6 +129,8 @@ Le Backend doit autoriser l'origine `http://localhost:5173` (CORS).
 
 ## Mode démo
 
+- Connexion avec n'importe quels identifiants, rien n'est vérifié. Une adresse qui commence par
+  « admin » ouvre l'administration, dont les chiffres sont comptés sur les conversations de démonstration.
 - Historique de 5 conversations d'exemple, réparties sur plusieurs dates.
 - Réponses simulées selon des mots-clés (permis, carte grise, contrôle technique, véhicule, documents).
 - Délai de génération simulé, annulable avec le bouton « Arrêter ».

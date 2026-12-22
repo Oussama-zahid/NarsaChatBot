@@ -162,3 +162,76 @@ export function unwrapList(data, ...keys) {
   }
   return [];
 }
+
+/* ------------------------------------------------------------------ */
+/* Comptes et administration                                           */
+/* ------------------------------------------------------------------ */
+
+function toUser(raw) {
+  return {
+    id: String(raw.id),
+    fullName: raw.full_name,
+    email: raw.email,
+    role: raw.role === 'admin' ? 'admin' : 'citizen',
+  };
+}
+
+/** Réponse de POST /auth/login et /auth/register. */
+export function toSession(raw) {
+  return { token: raw.access_token, expiresAt: raw.expires_at, user: toUser(raw.user) };
+}
+
+export function toOverview(raw) {
+  return {
+    days: raw.days,
+    totals: raw.totals,
+    questions: raw.questions,
+    activeUsers: raw.active_users,
+    answerRate: raw.answer_rate,
+    averageResponseMs: raw.average_response_ms,
+    satisfaction: raw.satisfaction,
+    perDay: raw.per_day.map((entry) => ({
+      day: entry.day,
+      questions: entry.questions,
+      notFound: entry.not_found,
+    })),
+    outcomes: raw.outcomes,
+    mainSources: raw.main_sources,
+    languages: raw.languages,
+  };
+}
+
+export function toAdminQuestion(raw) {
+  return {
+    id: raw.id,
+    askedAt: toIsoDate(raw.asked_at),
+    question: raw.question,
+    answer: raw.answer,
+    outcome: raw.outcome,
+    language: raw.language,
+    model: raw.model,
+    responseMs: toNumber(raw.response_ms),
+    sources: toSources(raw.sources),
+    feedback: toFeedback(raw.feedback),
+    user: toUser(raw.user),
+  };
+}
+
+export function toAdminUser(raw) {
+  return {
+    ...toUser(raw),
+    createdAt: toIsoDate(raw.created_at),
+    lastLoginAt: raw.last_login_at ? toIsoDate(raw.last_login_at) : null,
+    questions: raw.questions,
+  };
+}
+
+/** Réponse de GET /chat/health : [{ name: 'database', status: 'up', … }]. */
+export function toServices(raw) {
+  return Object.entries(raw.services).map(([name, service]) => ({
+    name,
+    status: service.status,
+    version: service.version,
+    latencyMs: toNumber(service.latency_ms),
+  }));
+}

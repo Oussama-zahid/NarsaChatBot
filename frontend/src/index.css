@@ -20,6 +20,9 @@
   --color-navy-900: #0f2242;
   --color-navy-950: #08162e;
 
+  /* Barres des graphiques : le bleu de la charte, assez vif pour ne pas être lu comme un gris */
+  --color-chart: #2f66b8;
+
   --animate-fade-in: fade-in 0.2s ease-out both;
   --animate-slide-up: slide-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-slide-down: slide-down 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -92,6 +95,11 @@
   }
   button:disabled {
     cursor: not-allowed;
+  }
+
+  /* Edge ajoute son propre œil aux mots de passe : il doublerait celui du formulaire */
+  input::-ms-reveal {
+    display: none;
   }
 
   dialog::backdrop {
