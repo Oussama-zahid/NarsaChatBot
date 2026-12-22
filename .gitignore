@@ -155,3 +155,6 @@ desktop.ini
 # Journaux et questions à revoir (evaluation/candidates.py) : questions des utilisateurs
 journaux*.txt
 a_revoir*.jsonl
+
+# Réponses et mesures des évaluations, régénérables (ai-engine/evaluation/)
+ai-engine/evaluation/results/

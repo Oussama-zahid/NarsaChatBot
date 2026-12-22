@@ -18,10 +18,10 @@ liste produite ne doivent être versionnés.
 """
 
 import argparse
+import fileinput
 import json
 import sys
 from collections.abc import Iterable
-from pathlib import Path
 
 from nlp.text import fold
 
@@ -89,13 +89,13 @@ def find_candidates(events: Iterable[dict]) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Liste les questions à revoir, tirées des journaux JSON.")
-    parser.add_argument("journaux", nargs="*", type=Path, help="fichiers de journaux (par défaut : entrée standard)")
+    parser.add_argument("journaux", nargs="*", help="fichiers de journaux (par défaut : entrée standard)")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    sources = [path.read_bytes() for path in args.journaux] or [sys.stdin.buffer.read()]
-    lines = [decode_line(raw) for content in sources for raw in content.splitlines()]
-    candidates = find_candidates(read_events(lines))
+    # fileinput : les fichiers l'un après l'autre, ou l'entrée standard s'il n'y en a aucun
+    with fileinput.input(files=args.journaux, mode="rb") as lines:
+        candidates = find_candidates(read_events(decode_line(raw) for raw in lines))
     for candidate in candidates:
         print(json.dumps(candidate, ensure_ascii=False))
     print(f"{len(candidates)} question(s) à revoir", file=sys.stderr)

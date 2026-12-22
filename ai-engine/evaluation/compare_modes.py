@@ -5,9 +5,10 @@ que change la réponse rédigée par le modèle local servi par Ollama : fiches 
 attendus, longueur de ce que l'usager lit d'abord, langue de la réponse et temps de réponse.
 
 Lancement (depuis ai-engine/ ; pour `local` : Ollama lancé et `ollama pull qwen3:8b`) :
-    python -m evaluation.compare_modes extractive extractif.json
-    OLLAMA_URL=http://localhost:11434 python -m evaluation.compare_modes local hybride.json [jeu ...]
+    python -m evaluation.compare_modes extractive
+    OLLAMA_URL=http://localhost:11434 python -m evaluation.compare_modes local [jeu ...]
 
+Les réponses, question par question, sont enregistrées dans evaluation/results/ (non versionné).
 Les réponses du modèle peuvent varier légèrement d'une exécution à l'autre (calcul sur GPU),
 malgré une température basse et une graine fixe. Résultats commentés : evaluation/README.md.
 """
@@ -18,11 +19,16 @@ import re
 import statistics
 import sys
 import time
-from pathlib import Path
 
 from config import get_settings
-from evaluation.evaluate import QUESTION_SETS, facts_found, load_questions
+from evaluation.evaluate import EVALUATION_DIR, QUESTION_SETS, facts_found, load_questions
 from rag.engine import RagEngine, create_engine
+
+RESULTS_DIR = EVALUATION_DIR / "results"
+ANSWER_FILES = {
+    "extractive": RESULTS_DIR / "answers-extractive.json",
+    "local": RESULTS_DIR / "answers-local.json",
+}
 
 _ARABIC = re.compile(r"[؀-ۿ]")
 _LATIN = re.compile(r"[A-Za-zÀ-ÿ]")
@@ -119,8 +125,7 @@ def summarize(name: str, rows: list[dict]) -> None:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["extractive", "local"])
-    parser.add_argument("output", type=Path, help="fichier JSON des réponses, question par question")
+    parser.add_argument("mode", choices=list(ANSWER_FILES))
     parser.add_argument("sets", nargs="*", default=list(QUESTION_SETS), help="jeux à mesurer (tous par défaut)")
     args = parser.parse_args()
     if unknown := set(args.sets) - set(QUESTION_SETS):
@@ -128,7 +133,8 @@ def main() -> None:
 
     engine = build_engine(args.mode)
     results = {name: run(engine, name) for name in args.sets}
-    args.output.write_text(
+    RESULTS_DIR.mkdir(exist_ok=True)
+    ANSWER_FILES[args.mode].write_text(
         json.dumps([r for rows in results.values() for r in rows], ensure_ascii=False, indent=1), encoding="utf-8"
     )
     for name, rows in results.items():
