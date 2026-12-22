@@ -220,6 +220,16 @@ def test_a_typo_is_corrected_only_towards_a_word_with_the_same_initial_sound():
     assert initial_sound("controle") == initial_sound("kontrole") == "k"
 
 
+def test_a_typo_is_corrected_towards_the_closest_word_of_the_base_even_outside_the_road_domain():
+    rewriter = QueryRewriter.from_texts(["Pour rouler, il faut renouveler son permis tous les 10 ans."])
+
+    # « rouler » est un mot routier assez proche (0,80), mais « renouveler » l'est bien plus (0,95)
+    assert rewriter.rewrite("comment renouvler mon permis ?") == "comment renouveler mon permis ?"
+    assert rewriter.rewrite("roulr sans permis") == "rouler sans permis"
+    # Aucun mot routier proche : pas de correction, même vers un mot proche de la base
+    assert rewriter.rewrite("renouveller") == "renouveller"
+
+
 def test_new_themes_name_seatbelt_helmet_pedestrians_children_and_signs():
     assert set(detect_themes("Est-il obligatoire de porter la ceinture ?")) == {"ceinture"}
     assert set(detect_themes("Le casque est-il obligatoire à moto ?")) == {"casque"}

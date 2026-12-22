@@ -242,11 +242,15 @@ class QueryRewriter:
         for word in vocabulary:
             forms.setdefault(fold(word), Counter())[word.lower()] += 1
         self._known = {folded: counts.most_common(1)[0][0] for folded, counts in forms.items()}
-        # Cibles de la correction : les mots routiers de la base (domaine ou thèmes), par son initial
+        # Mots de la base qui peuvent remplacer une faute, par son initial ; une faute n'est corrigée
+        # que si un mot routier (domaine ou thèmes) en est proche
+        self._words: dict[str, list[str]] = {}
         self._targets: dict[str, list[str]] = {}
         for folded in sorted(self._known):
-            if len(folded) >= MIN_TYPO_LENGTH and folded.isalpha() and (is_in_domain(folded) or detect_themes(folded)):
-                self._targets.setdefault(initial_sound(folded), []).append(folded)
+            if len(folded) >= MIN_TYPO_LENGTH and folded.isalpha():
+                self._words.setdefault(initial_sound(folded), []).append(folded)
+                if is_in_domain(folded) or detect_themes(folded):
+                    self._targets.setdefault(initial_sound(folded), []).append(folded)
         self._lexicon = {fold(key): value for key, value in (*DARIJA_LATIN.items(), *DARIJA_ARABIC.items())}
 
     @classmethod
@@ -299,6 +303,10 @@ class QueryRewriter:
             return word
         if any(folded.endswith(end) and folded[: -len(end)] in self._known for end in _INFLECTIONS):
             return word  # forme accordée d'un mot de la base (« autorisée » pour « autorise ») : pas une faute
-        candidates = self._targets.get(initial_sound(folded), [])
-        match = difflib.get_close_matches(folded, candidates, n=1, cutoff=TYPO_CUTOFF)
-        return self._known[match[0]] if match else word
+        sound = initial_sound(folded)
+        if not difflib.get_close_matches(folded, self._targets.get(sound, []), n=1, cutoff=TYPO_CUTOFF):
+            return word
+        # Le mot de la base le plus proche, même hors du domaine : « renouvler » → renouveler (0,95),
+        # pas rouler (0,80), qui changerait la question
+        closest = difflib.get_close_matches(folded, self._words[sound], n=1, cutoff=TYPO_CUTOFF)
+        return self._known[closest[0]]
