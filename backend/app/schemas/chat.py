@@ -70,6 +70,7 @@ class ServiceHealth(BaseModel):
 class HealthServices(BaseModel):
     backend: ServiceHealth
     ai_engine: ServiceHealth
+    database: ServiceHealth
 
 
 class HealthResponse(BaseModel):

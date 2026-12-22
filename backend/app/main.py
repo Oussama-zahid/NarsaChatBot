@@ -15,12 +15,17 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import sessionmaker
 
-from app.api.routes import chat, conversations
+from app.api.routes import admin, auth, chat, conversations
 from app.clients.ai_engine_client import REQUEST_ID_HEADER, AIEngineClient
 from app.core.config import APP_NAME, APP_VERSION, Settings, get_settings
 from app.core.exceptions import register_exception_handlers
+from app.db.engine import create_db_engine, create_tables
+from app.services.attempt_limiter import AttemptLimiter
 from app.services.conversation_store import ConversationStore
+from app.services.statistics import StatisticsService
+from app.services.user_store import UserStore
 
 API_PREFIX = "/api"
 # Identifiant accepté tel quel s'il est fourni par l'appelant ; sinon un nouveau est créé
@@ -35,16 +40,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # Démarrage : UN client HTTP partagé (pool de connexions) et UN stockage
+        if "jwt_secret" not in settings.model_fields_set:
+            logger.warning("JWT_SECRET absent : les utilisateurs seront déconnectés à chaque redémarrage")
+        # Démarrage : UN accès à la base et UN client HTTP partagés (pools de connexions).
+        # Sans base de données, le démarrage échoue : rien ne fonctionnerait.
+        engine = create_db_engine(settings)
+        create_tables(engine)
+        sessions = sessionmaker(engine, expire_on_commit=False)
+        app.state.db_engine = engine
+        app.state.user_store = UserStore(sessions)
+        app.state.conversation_store = ConversationStore(sessions)
+        app.state.statistics = StatisticsService(sessions)
+        app.state.attempt_limiter = AttemptLimiter()
         async with httpx.AsyncClient(base_url=settings.ai_engine_url) as http_client:
             app.state.ai_engine_client = AIEngineClient(
                 http_client,
                 timeout=settings.ai_engine_timeout,
                 health_timeout=settings.ai_engine_health_timeout,
             )
-            app.state.conversation_store = ConversationStore()
             yield
-        # Arrêt : la sortie du « async with » ferme proprement les connexions
+        # Arrêt : la sortie du « async with » ferme les connexions HTTP
+        engine.dispose()
 
     app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 
@@ -83,8 +99,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
+    app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(conversations.router, prefix=API_PREFIX)
+    app.include_router(admin.router, prefix=API_PREFIX)
     return app
 
 

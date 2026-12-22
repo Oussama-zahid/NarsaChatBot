@@ -2,6 +2,10 @@
 
 Le faux AI Engine est branché via `httpx.MockTransport` : le vrai AIEngineClient est
 utilisé (donc testé), seule la couche réseau est remplacée. Aucun port n'est ouvert.
+
+La base est un SQLite en mémoire, neuf à chaque test : mêmes tables et mêmes requêtes SQLAlchemy
+que SQL Server, sans serveur à démarrer. SQL Server lui-même est couvert par la CI (job
+« Intégration »), qui lance la pile complète.
 """
 
 from collections.abc import Callable
@@ -12,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from app.api.dependencies import get_ai_engine_client
 from app.clients.ai_engine_client import AIEngineClient
+from app.core import security
 from app.core.config import Settings, get_settings
 from app.main import create_app
 
@@ -37,6 +42,9 @@ def ai_answer_with_trace(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={**AI_ANSWER, "trace": trace})
 
 
+ADMIN_CODE = "code-admin-de-test"
+PASSWORD = "motdepasse-de-test"
+
 Handler = Callable[[httpx.Request], httpx.Response]
 
 
@@ -61,10 +69,23 @@ class FakeAIEngine:
         return sum(1 for r in self.requests if r.url.path == "/v1/query")
 
 
+@pytest.fixture(autouse=True)
+def cheap_password_hash(monkeypatch):
+    """Hachage volontairement lent en service (≈ 0,1 s) : allégé ici, chaque test crée un compte."""
+    monkeypatch.setattr(security, "_SCRYPT_N", 2**4)
+
+
 @pytest.fixture
 def settings() -> Settings:
     # _env_file=None : les tests n'utilisent jamais le backend/.env du développeur
-    return Settings(_env_file=None, cors_origins="http://localhost:5173", chat_history_max=10)
+    return Settings(
+        _env_file=None,
+        cors_origins="http://localhost:5173",
+        chat_history_max=10,
+        database_url="sqlite://",
+        jwt_secret="secret-de-test-assez-long-pour-hs256",
+        admin_signup_code=ADMIN_CODE,
+    )
 
 
 @pytest.fixture
@@ -81,15 +102,37 @@ def _build_client(settings: Settings, fake_ai: FakeAIEngine, **kwargs) -> TestCl
     return TestClient(app, **kwargs)
 
 
+def register(client: TestClient, email: str, **fields) -> dict:
+    """Crée un compte (citoyen sauf indication contraire) et renvoie son en-tête Authorization."""
+    payload = {"full_name": "Sara Alami", "email": email, "password": PASSWORD, **fields}
+    response = client.post("/api/auth/register", json=payload)
+    assert response.status_code == 201, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
 @pytest.fixture
-def client(settings: Settings, fake_ai: FakeAIEngine):
-    # « with » déclenche le lifespan (création du ConversationStore)
+def anonymous(settings: Settings, fake_ai: FakeAIEngine):
+    """Client sans compte."""
+    # « with » déclenche le lifespan (création des tables et des services)
     with _build_client(settings, fake_ai) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def client(anonymous: TestClient) -> TestClient:
+    """Client connecté en tant que citoyen."""
+    anonymous.headers.update(register(anonymous, "sara@example.ma"))
+    return anonymous
+
+
+@pytest.fixture
+def admin_headers(anonymous: TestClient) -> dict:
+    return register(anonymous, "admin@example.ma", full_name="Admin NARSA", role="admin", admin_code=ADMIN_CODE)
 
 
 @pytest.fixture
 def client_no_raise(settings: Settings, fake_ai: FakeAIEngine):
     """Comme `client`, mais renvoie la réponse 500 au lieu de relancer l'exception dans le test."""
     with _build_client(settings, fake_ai, raise_server_exceptions=False) as test_client:
+        test_client.headers.update(register(test_client, "sara@example.ma"))
         yield test_client

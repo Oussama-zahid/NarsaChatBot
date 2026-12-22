@@ -129,6 +129,10 @@ def test_invalid_feedback_returns_422(client, payload):
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
+# Saut de ligne, séparateur de ligne Unicode et début de séquence de contrôle du terminal
+FORGED_COMMENT = 'Hors sujet\n{"event": "feedback"}\u2028\x9b2J'
+
+
 def test_feedback_is_logged_with_the_request_id_of_the_answer(client, fake_ai, caplog):
     fake_ai.on_query = ai_answer_with_trace
     data = client.post("/api/chat/message", json={"message": "Q"}, headers={"X-Request-ID": "rid-question"}).json()
@@ -136,18 +140,19 @@ def test_feedback_is_logged_with_the_request_id_of_the_answer(client, fake_ai, c
     with caplog.at_level(logging.INFO, logger="app.controllers.conversation_controller"):
         client.put(
             feedback_url(data["conversation_id"], data["message"]["id"]),
-            json={"rating": "down", "reported": True, "comment": "Hors sujet"},
+            json={"rating": "down", "reported": True, "comment": FORGED_COMMENT},
             headers={"X-Request-ID": "rid-avis"},
         )
 
     (record,) = [r for r in caplog.records if r.name == "app.controllers.conversation_controller"]
+    # Une seule ligne, sans caractère de contrôle, quel que soit le commentaire
+    assert record.getMessage().isascii() and record.getMessage().isprintable()
     assert json.loads(record.getMessage()) == {
         "event": "feedback",
         "request_id": "rid-avis",
-        "conversation_id": data["conversation_id"],
         "message_id": data["message"]["id"],
         "answer_request_id": "rid-question",
         "rating": "down",
         "reported": True,
-        "comment": "Hors sujet",
+        "comment": FORGED_COMMENT,
     }
