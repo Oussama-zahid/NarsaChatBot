@@ -1,5 +1,6 @@
 """Choix des passages cités et mise en forme de la réponse extractive."""
 
+import time
 from pathlib import Path
 
 from nlp.chunking import Passage
@@ -230,6 +231,15 @@ def test_table_rows_about_another_subject_are_removed_when_none_is_about_the_sub
 
     # Les lignes parlent de sanctions, mais de vitesse : en-tête et lignes disparaissent
     assert kept == "Texte."
+
+
+def test_an_unusual_line_is_filtered_in_linear_time():
+    # Un lien suivi de milliers d'espaces : l'ancienne expression des étiquettes et des liens
+    # revenait en arrière en cascade (2 s pour cette ligne), la nouvelle la lit en quelques ms
+    line = "La vitesse est limitée sur autoroute. ([Loi 52-05](https://a.ma/x)" + " " * 20_000 + "x"
+    started = time.perf_counter()
+    relevant_lines(line, analyze_question("Quelle vitesse sur autoroute ?"), summary=True)
+    assert time.perf_counter() - started < 0.5
 
 
 def test_summary_sentences_about_another_subject_are_removed_with_their_evidence_tag():

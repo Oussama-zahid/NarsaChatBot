@@ -42,8 +42,10 @@ _LIST_ITEM = re.compile(r"(- |\d+\. )")
 _LIST_OR_TABLE = re.compile(r"(- |\d+\. |\|)")
 _LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 # Ce qui suit les phrases qu'il appuie : étiquette de preuve « **[Officiel]** », ou parenthèse de
-# liens « ([Loi 52-05](…) ; [maroctl.com](…)) »
-_TAIL = re.compile(r"\s*(?:\*\*\[[^\]]+\]\*\*|\((?:\s*\[[^\]]*\]\([^)\s]*\)\s*;?)+\s*\))")
+# liens « ([Loi 52-05](…) ; [maroctl.com](…)) ». Entre deux liens, les espaces et le « ; » ne se
+# lisent que d'une façon, et la recherche ne part que du début des espaces : temps linéaire
+_TAIL_LINK = r"\[[^\]]*\]\([^)\s]*\)"
+_TAIL = re.compile(rf"(?<!\s)\s*(?:\*\*\[[^\]]+\]\*\*|\(\s*{_TAIL_LINK}(?:\s*(?:;\s*)?{_TAIL_LINK})*\s*(?:;\s*)?\))")
 # Fin de phrase : un point suivi d'une majuscule ou d'une lettre arabe (« (art. 7) » ne coupe pas)
 _LEADING_PUNCTUATION = re.compile(r"^[.,;:]+")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Ý«*\u0600-\u06FF])")

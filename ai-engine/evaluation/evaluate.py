@@ -61,7 +61,8 @@ K = 5
 # Un fragment plus court (« Vitesse. ») ne prouve rien : il n'est pas vérifié
 MIN_FRAGMENT_WORDS = 3
 
-_FRAGMENT_END = re.compile(r"(?<=[.;:!?])\s+|\s+—\s+")
+# Un tiret entouré d'espaces, cherché seulement au début des espaces : temps linéaire
+_FRAGMENT_END = re.compile(r"(?<=[.;:!?])\s+|(?<!\s)\s+—\s+")
 _LEGAL_REFERENCE = re.compile(r"\b(?:art\.|article)\s*(\d+)", re.IGNORECASE)
 _SPACES = re.compile(r"[ \t  ]+")
 
