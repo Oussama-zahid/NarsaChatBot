@@ -179,11 +179,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Tirer au hasard les secrets de cette exécution (voir .env.example)
+        run: |
+          {
+            echo "MSSQL_SA_PASSWORD=Ci-$(openssl rand -hex 12)-A1"
+            echo "DB_PASSWORD=Ci-$(openssl rand -hex 12)-A1"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "ADMIN_SIGNUP_CODE=$(openssl rand -hex 8)"
+          } > .env
+
       - name: Construire et démarrer la pile (attend l'état « healthy »)
         # Pas d'Ollama sur le runner : réponses extractives, déterministes
         env:
           OLLAMA_URL: ""
-        run: docker compose up --build --detach --wait --wait-timeout 180
+        run: docker compose up --build --detach --wait --wait-timeout 240
 
       - name: Tests de fumée à travers Nginx
         run: |
@@ -195,20 +204,34 @@ jobs:
 
           health=$(curl -fsS "$base/api/chat/health")
           echo "health : $health"
-          echo "$health" | grep -q '"status":"ok"'
 
-          reply=$(curl -fsS -X POST "$base/api/chat/message" \
-            -H 'Content-Type: application/json' -d '{"message":"Question de test CI"}')
-          echo "$reply" | grep -q '"role":"assistant"'
+          contains() { grep -qF -- "$2" <<<"$1" || { echo "« $2 » absent de : $1" >&2; return 1; }; }
+          post() { curl -sS -X POST "$base/api$1" -H 'Content-Type: application/json' "${@:3}" -d "$2"; }
+          status() { post "$@" -o /dev/null -w '%{http_code}'; }
+          register() { # nom d'utilisateur, champs supplémentaires → en-tête Authorization
+            post /auth/register "{\"full_name\":\"Test CI\",\"email\":\"$1@example.ma\",\"password\":\"$(openssl rand -hex 8)\"$2}" \
+              | sed -E 's/.*"access_token":"([^"]+)".*/Authorization: Bearer \1/'
+          }
+
+          # « ok » : l'AI Engine ET SQL Server répondent
+          contains "$health" '"status":"ok"'
+
+          # Le chat exige un compte ; un faux code ne crée pas d'administrateur
+          test "$(status /chat/message '{"message":"Question"}')" = "401"
+          test "$(status /auth/register '{"full_name":"Test CI","email":"faux@example.ma","password":"motdepasse","role":"admin","admin_code":"faux"}')" = "403"
+
+          citizen=$(register citoyen "")
+          contains "$(post /chat/message '{"message":"Question de test CI"}' -H "$citizen")" '"role":"assistant"'
+          test "$(status /chat/message '{"message":"   "}' -H "$citizen")" = "422"
 
           # Vrai AI Engine : une question du domaine doit citer la bonne fiche
-          reply=$(curl -fsS -X POST "$base/api/chat/message" \
-            -H 'Content-Type: application/json' -d '{"message":"Combien coûte la visite technique ?"}')
-          echo "$reply" | grep -q 'Fiche C5'
+          contains "$(post /chat/message '{"message":"Combien coûte la visite technique ?"}' -H "$citizen")" 'Fiche C5'
 
-          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/chat/message" \
-            -H 'Content-Type: application/json' -d '{"message":"   "}')
-          test "$code" = "422"
+          # Vrai SQL Server : l'administrateur retrouve les deux questions, le citoyen est refusé
+          code=$(sed -n 's/^ADMIN_SIGNUP_CODE=//p' .env)
+          admin=$(register admin ",\"role\":\"admin\",\"admin_code\":\"$code\"")
+          contains "$(curl -fsS "$base/api/admin/overview" -H "$admin")" '"conversations":2,"questions":2'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/admin/overview" -H "$citizen")" = "403"
 
           echo "Tests de fumée réussis"
 
@@ -218,4 +241,4 @@ jobs:
 
       - name: Arrêter la pile
         if: always()
-        run: docker compose down
+        run: docker compose down --volumes

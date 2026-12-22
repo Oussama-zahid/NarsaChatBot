@@ -9,8 +9,12 @@ Le projet se compose de trois modules indépendants qui communiquent par HTTP :
 │   Frontend   │ ───────────► │   Backend    │ ───────────► │       AI Engine        │
 │   (React)    │ ◄─────────── │  (FastAPI)   │ ◄─────────── │ NLP → Recherche → (LLM)│
 │   :5173      │              │   :8000      │              │        :8001           │
-└──────────────┘              └──────────────┘              └───────────┬────────────┘
-                                                                        │
+└──────────────┘              └──────┬───────┘              └───────────┬────────────┘
+                                     │ SQL                              │
+                              ┌──────┴───────┐                          │
+                              │  SQL Server  │                          │
+                              │    :14333    │                          │
+                              └──────────────┘                          │
                                                          ┌──────────────┴──────────────┐
                                                          │  knowledge/   (dans Git)    │
                                                          │  data/  embeddings/ models/ │
@@ -41,7 +45,8 @@ Principes :
 
 Responsabilités : interface de conversation, affichage des réponses et des sources,
 gestion des états (chargement, erreur), trace réelle de chaque réponse (étapes exécutées,
-durées mesurées, passages trouvés), avis 👍 / 👎 et signalement d'une réponse incorrecte.
+durées mesurées, passages trouvés), avis 👍 / 👎 et signalement d'une réponse incorrecte,
+connexion et inscription, page d'administration.
 
 ### 2.2 Backend — `backend/` (Membre 1)
 
@@ -54,18 +59,25 @@ durées mesurées, passages trouvés), avis 👍 / 👎 et signalement d'une ré
 Responsabilités : exposer l'API publique, valider les entrées, gérer CORS et erreurs,
 relayer les questions vers l'AI Engine, mettre en forme les réponses, relayer la trace de
 l'AI Engine, enregistrer les avis, attribuer à chaque requête un identifiant `X-Request-ID`
-transmis à l'AI Engine et écrit dans les journaux.
+transmis à l'AI Engine et écrit dans les journaux, gérer les comptes et leurs rôles, enregistrer les
+conversations dans SQL Server et calculer les statistiques d'administration.
 
-Organisation suggérée de `app/` (à créer lors du développement) :
+Organisation de `app/` (détails : [backend/README.md](../backend/README.md#architecture)) :
 
 ```text
 app/
 ├── main.py        # création de l'application FastAPI
-├── api/           # routes
+├── api/           # routes et contrôle des accès
+├── controllers/   # cas d'usage
+├── services/      # chat, stockage, statistiques
+├── clients/       # client HTTP vers l'AI Engine
+├── db/            # tables et connexion à SQL Server
 ├── schemas/       # modèles Pydantic (requêtes / réponses)
-├── services/      # client HTTP vers l'AI Engine
-└── core/          # configuration, constantes
+└── core/          # configuration, erreurs, mots de passe et jetons
 ```
+
+Base de données : SQL Server 2022, dans un conteneur Docker dont la création est décrite dans
+`database/`. Schéma : [backend/README.md](../backend/README.md#base-de-données).
 
 ### 2.3 AI Engine — `ai-engine/` (Membre 2)
 
@@ -143,7 +155,8 @@ Bonnes pratiques :
 
 ## 5. Configuration et secrets
 
-- Chaque module lit sa configuration depuis son propre fichier `.env`.
+- Chaque module lit sa configuration depuis son propre fichier `.env`. Celui de la racine contient les
+  secrets de Docker Compose : mots de passe de SQL Server, clé des connexions, code administrateur.
 - Les `.env` sont ignorés par Git ; les `.env.example` documentent les variables attendues,
   sans valeur sensible.
 - Toute nouvelle variable doit être ajoutée au `.env.example` correspondant, dans le même commit.

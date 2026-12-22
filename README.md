@@ -5,8 +5,8 @@ Le chatbot répond aux questions des utilisateurs en s'appuyant sur une architec
 **RAG (Retrieval-Augmented Generation)** : les réponses sont générées à partir d'une base
 documentaire de référence plutôt qu'à partir des seules connaissances d'un modèle de langage.
 
-> **Statut :** initialisation du projet. La structure, la configuration et la documentation
-> sont en place ; les fonctionnalités restent à développer.
+> **Statut :** fonctionnel de bout en bout. Comptes citoyen et administrateur, chat en français, en
+> arabe et en darija avec sources citées, avis sur les réponses, page d'administration, base SQL Server.
 
 ---
 
@@ -51,10 +51,13 @@ narsa-chatbot/
 │   ├── requirements.txt
 │   └── main.py
 │
+├── database/                 # Création de la base SQL Server (conteneur Docker)
 ├── docs/                     # Documentation du projet
 ├── .github/                  # Modèle de Pull Request
 ├── .gitignore
 ├── .gitattributes
+├── .env.example              # Secrets et réglages de Docker Compose
+├── docker-compose.yml        # Lance les 4 services
 ├── README.md
 └── requirements.txt          # Agrège les dépendances Python
 ```
@@ -65,6 +68,8 @@ Flux d'une question :
 Utilisateur ──► Frontend ──HTTP──► Backend ──HTTP──► AI Engine
                 (React)            (FastAPI)          (RAG : recherche + LLM)
                    ◄──────────────────◄──────────────────┘
+                                       │
+                                       └──► SQL Server : comptes, conversations, avis
 ```
 
 Le Frontend ne communique **jamais** directement avec l'AI Engine : le Backend est
@@ -77,7 +82,8 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 | Module    | Technologies |
 |-----------|----------------------|
 | Frontend  | React 19, Vite, Tailwind CSS, React Router, Axios |
-| Backend   | Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX |
+| Backend   | Python 3.11+, FastAPI, Uvicorn, Pydantic, HTTPX, SQLAlchemy, PyJWT |
+| Base de données | SQL Server 2022 (Docker), consultable avec SQL Server Management Studio |
 | AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; rédaction des réponses facultative : modèle local `qwen3:8b` servi par Ollama (gratuit, sur la machine) ou Claude (SDK `anthropic`, payant) ; sans modèle, passages cités |
 | Outils    | Git, GitHub Actions, Docker Compose, pytest, ruff, ESLint, Vitest, SonarCloud |
 
@@ -97,7 +103,7 @@ Répartition détaillée : [docs/TASK_DISTRIBUTION.md](docs/TASK_DISTRIBUTION.md
 ## Prérequis
 
 - [Git](https://git-scm.com/) 2.30+
-- [Python](https://www.python.org/) 3.10+
+- [Python](https://www.python.org/) 3.11+
 - [Node.js](https://nodejs.org/) 18+ (LTS recommandée) et npm
 
 ---
@@ -174,11 +180,18 @@ dans `ai-engine/embeddings/` (voir [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_A
 
 Prérequis : [Docker Desktop](https://www.docker.com/products/docker-desktop/) démarré.
 
+La première fois, créer le fichier `.env` à la racine et y remplacer les valeurs `à-changer`
+(mots de passe de SQL Server, clé des connexions, code administrateur) :
+
 ```bash
-docker compose up --build -d     # construit et lance les 3 services
-docker compose ps                # état : les 3 doivent être « healthy »
+cp .env.example .env             # PowerShell : Copy-Item .env.example .env
+```
+
+```bash
+docker compose up --build -d     # construit et lance les 4 services
+docker compose ps                # état : les 4 doivent être « healthy »
 docker compose logs -f backend   # journaux d'un service
-docker compose down              # arrêt
+docker compose down              # arrêt ; les données de SQL Server sont conservées
 ```
 
 | Service   | URL | Remarque |
@@ -186,13 +199,36 @@ docker compose down              # arrêt
 | Application | http://localhost:8080 | Nginx sert l'interface et relaie `/api` vers le Backend |
 | Backend (Swagger) | http://localhost:8000/docs | accessible depuis cette machine uniquement |
 | AI Engine | — | interne au réseau Docker |
+| SQL Server | `localhost,14333` | accessible depuis cette machine uniquement (voir ci-dessous) |
 
 La première construction télécharge le modèle d'embeddings (135 Mo) dans l'image de l'AI Engine ;
 les suivantes le reprennent du cache Docker. Si [Ollama](https://ollama.com) tourne sur la machine
 avec `qwen3:8b` (`ollama pull qwen3:8b`), l'AI Engine l'utilise pour rédiger les réponses ;
 sinon il cite les passages trouvés. Détails : [ai-engine/README.md](ai-engine/README.md#modes-de-réponse).
 
+### Comptes
+
+L'application s'ouvre sur la page de connexion. « Créer un compte » propose deux types :
+
+- **Citoyen** : pose des questions et ne voit que ses propres conversations.
+- **Administrateur** : exige le code `ADMIN_SIGNUP_CODE` du fichier `.env`. Il ouvre en plus la page
+  `/admin` : questions posées et réponses données, statistiques, satisfaction, comptes, état des services.
+
+### Consulter la base avec SQL Server Management Studio
+
+1. Nom du serveur : `localhost,14333` (avec une **virgule**).
+2. Authentification : **SQL Server**, identifiant `sa`, mot de passe `MSSQL_SA_PASSWORD` du fichier `.env`.
+3. Cocher **Certificat de serveur de confiance**, puis se connecter.
+4. Ouvrir *Bases de données › NarsaChatbot › Tables* : `users`, `conversations`, `exchanges`
+   (une question et sa réponse par ligne) et `feedbacks`.
+
+Ce serveur est indépendant des SQL Server déjà installés sur la machine. Pour effacer toutes ses
+données : `docker compose down --volumes`.
+
 ## Lancement en développement (sans Docker)
+
+SQL Server reste dans Docker (`docker compose up -d sqlserver`) ; `backend/.env` doit reprendre
+`DB_PASSWORD` du fichier `.env` de la racine.
 
 | Service   | Commande | URL |
 |-----------|----------|-----|
@@ -241,7 +277,7 @@ Chaque push et chaque Pull Request vers `develop` ou `main` lance
 | Backend | `ruff check`, `ruff format --check`, pytest avec couverture minimale de 90 % |
 | Frontend | eslint, vitest, build de production |
 | SonarCloud | analyse de qualité et Quality Gate ([sonar-project.properties](sonar-project.properties)), sur les Pull Requests et sur `develop` uniquement (limite du plan gratuit) |
-| Intégration | construction des images, `docker compose up`, tests de fumée à travers Nginx |
+| Intégration | construction des images, `docker compose up` avec un vrai SQL Server, tests de fumée à travers Nginx |
 
 **Une Pull Request n'est fusionnée que si tous les jobs sont verts.**
 
@@ -251,6 +287,9 @@ Chaque push et chaque Pull Request vers `develop` ou `main` lance
 
 - Les fichiers `.env` ne sont **jamais** versionnés ; seuls les `.env.example` le sont.
 - Aucun mot de passe, token ou clé API ne doit apparaître dans le code ou dans un commit.
+- Les mots de passe des comptes ne sont jamais enregistrés : seule leur empreinte (scrypt, salée) l'est.
+- Le Backend contrôle le compte et le rôle à chaque requête ; il se connecte à SQL Server avec un
+  compte limité à sa base, jamais avec `sa`.
 - Les environnements virtuels, `node_modules/`, caches et fichiers temporaires sont ignorés.
 - Les datasets, embeddings et modèles lourds restent hors de GitHub.
 
