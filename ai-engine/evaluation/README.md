@@ -11,7 +11,9 @@ python -m evaluation.evaluate test -v             # un jeu, question par questio
 python -m evaluation.evaluate dev --json dev.json # enregistre toutes les mesures, question par question
 ```
 
-L'évaluation n'appelle jamais Claude : elle mesure le mode extractif, celui de la démonstration.
+L'évaluation n'appelle aucun modèle de langage (ni Claude, ni le modèle local) : elle mesure le
+mode extractif, déterministe. La réponse hybride du modèle local se mesure à part, avec
+[`compare_modes.py`](compare_modes.py) (voir « Modèle local et réponse hybride »).
 
 ## Trois jeux de questions
 
@@ -64,7 +66,7 @@ fiches citées et les commentaires. Les journaux contiennent les questions des u
 | P@5, R@5 | part des 5 premiers documents qui sont de bonnes fiches ; part des bonnes fiches trouvées parmi les 5 premiers (une question a souvent une seule bonne fiche : P@5 ne peut guère dépasser 0,2) |
 | MRR | moyenne de 1/rang de la bonne fiche (1 = toujours première) |
 | NDCG@5 | qualité du classement des 5 premiers documents, de 0 à 1 (1 = bonnes fiches en tête) |
-| réponses correctes | la réponse réellement renvoyée cite la bonne fiche, ou répond « rien trouvé » à une question hors sujet : ce que voit l'utilisateur |
+| réponses correctes | la réponse réellement renvoyée cite la bonne fiche, ou répond « rien trouvé » à une question hors sujet : ce que voit l'utilisateur. Depuis le 22 décembre, aussi au sens **strict** : la **première** fiche citée est une bonne fiche (une réponse qui commence par une autre fiche induit en erreur, même si la bonne est citée plus bas) |
 | précision du contexte | part des passages cités qui viennent d'une bonne fiche |
 | rappel du contexte | part des faits attendus présents dans les passages cités |
 | couverture des faits | part des faits attendus présents dans la réponse affichée (pertinence de la réponse) |
@@ -76,6 +78,108 @@ fiches citées et les commentaires. Les journaux contiennent les questions des u
 | longueur | nombre de mots de la réponse, sources comprises, avertissement final exclu |
 | temps moyen, P95, erreurs | temps de `RagEngine.answer` par question ; 95 % des questions sont traitées en moins de P95 |
 | cache | sans objet : l'AI Engine n'a pas de cache de réponses |
+
+## Modèle local et réponse hybride (version 0.10.0, 22 décembre 2026)
+
+**Pourquoi.** Même quand la bonne fiche est trouvée, la réponse extractive est longue (médiane de
+316 à 402 mots selon le jeu), ne répond pas « oui » ou « non » à une question fermée, et une
+question en arabe reçoit surtout du français (aucune des 27 réponses en arabe n'est
+majoritairement en arabe). Rédiger la réponse demande un modèle de langage, et Claude demande des
+crédits payants. D'où un modèle local, gratuit, qui tourne sur la machine : `qwen3:8b`
+(8,2 milliards de paramètres, quantifié Q4_K_M, 5,2 Go), servi par Ollama 0.40.25, entièrement sur
+le GPU de la machine de développement (NVIDIA RTX A2000, 8 Go) : environ 27 tokens par seconde.
+
+**Critère strict.** « Réponses correctes » comptait une réponse juste dès qu'une bonne fiche était
+citée, même en 3e position. `evaluate.py` affiche désormais aussi les réponses dont la première
+fiche citée est une bonne fiche : 81/89 sur dev (88/89 au sens large).
+
+**Consignes comparées** (jeu test2, modèle local seul, sans extraits) :
+
+| Variante | Résultat | Décision |
+|---|---|---|
+| Consignes écrites pour Claude | 514 tokens par réponse en moyenne, environ 18 s : trop près du délai de 20 s | écartée |
+| Consignes très courtes | réponses réduites à « Non », un fait faux | écartée |
+| Consignes intermédiaires : 40 à 150 mots, réponse directe d'abord, aucun nombre inventé | médiane 52 mots, 4 à 8 s | **retenue** |
+| Mode « réflexion » de qwen3 | 14 à 31 s, des erreurs quand même, JSON parfois tronqué | écartée |
+| Retenue, plus « une question fermée a une réponse dès qu'un passage traite du cas » (sur les 18 questions refusées) | 3 refus à tort corrigés, mais 4 réponses fausses là où la recherche avait trouvé une mauvaise fiche, dont « le Code de la route ne prévoit pas de sanction pour excès de vitesse » | écartée |
+
+**Relecture du modèle seul.** Les 29 réponses rédigées de test2, lues une à une : 21 justes ; 4
+fausses parce que la recherche avait trouvé une mauvaise fiche ; 4 erreurs du modèle, dont 2
+graves (« 100 km/h sur autoroute » en arabe, pour 120 ; une règle de priorité inventée, « celui
+qui arrive en premier ») et 2 moyennes (« annulé » pour « suspendu » ; la visite technique « dans
+une agence NARSA »). Environ une erreur sur sept : trop pour remplacer le texte des fiches.
+
+**D'où la réponse hybride** (`rag/answer.py`, `compose_hybrid_answer`) : la réponse rédigée d'abord
+(une cinquantaine de mots, dans la langue de la question), puis la mention « Réponse rédigée
+automatiquement par un modèle de langage local… En cas de différence, ce sont les extraits qui font
+foi », un trait, et les **extraits exacts** des fiches que le modèle a citées (la réponse extractive
+limitée à ces fiches, sans conseil ni lexique). L'usager lit une réponse directe, et la preuve est
+juste en dessous. Avant d'être montrée, la réponse rédigée passe des contrôles (`rag/generator.py`) :
+
+- chaque nombre (montant, délai, points, vitesse, numéro de téléphone) doit figurer dans les passages
+  envoyés ou dans la question, sinon la réponse rédigée est écartée et la réponse extractive est
+  renvoyée ;
+- une question en arabe doit recevoir une réponse qui contient de l'arabe ;
+- une réponse tronquée ou un JSON invalide est écarté ; un renvoi à une fiche non envoyée est retiré.
+
+Sur les 225 questions (première passe), le contrôle des nombres a écarté 7 réponses rédigées. 5 contenaient un nombre
+inventé : amende du téléphone à « 1 000 DH » et à « 2 000 DH », renouvellement du permis à
+« 1 200 DH », stage de récupération de points à « 0 MAD », et le numéro de téléphone de la NARSA
+changé de +212 en **+213**. Une 6e mélangeait arabe, cyrillique et français : écartée pour un numéro
+de liste mal reconnu, mais elle devait l'être. La 7e était un faux positif, « 3,500 kg » écrit à
+l'anglaise : la virgule des milliers est reconnue depuis (6 réponses écartées à la seconde passe,
+celle du tableau ci-dessous).
+
+**Résultats** (`python -m evaluation.compare_modes`, mode extractif contre mode hybride) :
+
+| Mesure | dev extractif | dev hybride | test extractif | test hybride | test2 extractif | test2 hybride |
+|---|---|---|---|---|---|---|
+| 1re fiche citée attendue | 62/70 | 65/70 | 66/83 | 65/83 | 28/37 | 28/37 |
+| seulement des fiches attendues | 39/70 | **57/70** | 33/83 | **56/83** | 15/37 | **23/37** |
+| refus corrects | 19/19 | 19/19 | 8/8 | 8/8 | 4/8 | **8/8** |
+| refus à tort | 0/70 | 2/70 | 1/83 | 8/83 | 1/37 | 4/37 |
+| faits attendus dans la réponse | 34/35 | 34/35 | 14/15 | 12/15 | 4/4 | 4/4 |
+| réponses rédigées par le modèle | — | 66/68 | — | 74/75 | — | 30/33 |
+| mots lus d'abord (médiane) | 316 | **52** | 315 | **49** | 402 | **50** |
+| mots en tout, extraits compris (médiane) | 316 | 323 | 315 | 299 | 402 | 324 |
+| question en arabe, lue d'abord en arabe | 0/6 | **5/6** | 0/7 | **5/6** | 0/14 | **12/14** |
+| temps : médiane / P95 / max | < 0,1 s | 4,4 / 9,1 / 17,8 s | < 0,1 s | 4,7 / 7,3 / 10,2 s | < 0,1 s | 5,0 / 6,7 / 8,6 s |
+
+Lecture honnête :
+
+- **Ce que l'on gagne** : une réponse directe de 50 mots au lieu de 300 à 400, dans la langue de
+  la question (22 réponses sur 26 lues d'abord en arabe, contre 0) ; des fiches sans rapport en
+  moins (le modèle ne cite que celles qui répondent) ; les 4 pièges de test2 qui passaient la
+  recherche (« l'assurance auto la moins chère », « le salaire d'un moniteur », « devenir policier
+  de la circulation », « recommande-moi un garage ») sont refusés.
+- **Ce que l'on perd** : 14 refus à tort au lieu de 2. Dans 8 cas, la recherche avait trouvé une
+  mauvaise fiche, et le refus vaut mieux qu'une réponse fausse. Dans 6 cas, la bonne fiche avait été
+  envoyée et le modèle a refusé quand même, surtout sur des questions fermées (« Puis-je faire la
+  démarche avec une procuration ? », « Les motos doivent-elles passer le contrôle technique ? ») :
+  la variante de consignes qui les corrige crée des réponses fausses (tableau plus haut). Et 4 à 5 s
+  d'attente par réponse. Le maximum, 17,8 s, est le pire cas : une longue liste rédigée (récupérer
+  des points) puis écartée par le contrôle des nombres, et remplacée par la réponse extractive. Au-delà
+  de 20 s, l'appel serait abandonné et la réponse extractive renvoyée.
+- **Erreurs qui restent dans la partie rédigée** : le contrôle ne voit pas un nombre vrai mis au
+  mauvais endroit (« 100 km/h sur autoroute » en arabe : 100 est la limite des camions de 3,5 à
+  12 t, dans le même tableau), ni une phrase sans nombre inventée (la priorité « à celui qui arrive
+  en premier », après une mauvaise fiche). C'est la raison des extraits : la fiche exacte est juste
+  en dessous, et la mention dit qu'elle fait foi. Piste écartée : rejeter les réponses qui ne
+  finissent pas par une référence à une fiche ; 12 sur 169, dont seulement 1 ou 2 erreurs.
+- **Reproductibilité** : température 0,2 et graine fixe, mais le calcul sur GPU peut faire varier
+  légèrement une réponse d'une exécution à l'autre (« 100 km/h » avait été écarté lors d'un essai
+  précédent, avec une formulation qui contenait un autre nombre).
+- La fidélité mot pour mot de `evaluate.py` ne s'applique pas à la partie rédigée, qui reformule
+  par construction ; c'est le contrôle des nombres et les extraits qui en tiennent lieu.
+
+**Faute corrigée vers le mauvais mot** (vue en démonstration le 22 décembre) : « comment je peux
+renouvler mon permis ? » devenait « comment je peux rouler mon permis ? ». Seuls les mots routiers
+servaient de cibles à la correction, et « rouler » atteignait juste le seuil (0,80) ; les passages
+trouvés parlaient de conduite, et le modèle local a répondu « rien trouvé ». Une faute n'est
+toujours corrigée que si un mot routier en est proche, mais elle l'est désormais vers le mot de la
+base le plus proche, même hors du domaine : « renouveler » (0,95), et la réponse est celle de la
+question bien écrite (G1). Aucune des 225 questions des jeux n'est réécrite autrement, les mesures
+de `evaluate.py` sont inchangées ; test : `tests/test_nlp.py`.
 
 ## Version 0.9.0 : fiabilité et arabe (21 décembre 2026)
 
@@ -461,8 +565,9 @@ Version 0.9.0 (voir plus haut pour le détail) :
   code de la route, et le montant attendu n'apparaît pas dans la réponse.
 
 - **Hors sujet qui contient un mot du domaine** : « Quelle voiture acheter avec un budget de
-  100 000 DH ? » passe la règle du vocabulaire et cite une fiche sans rapport. En mode génératif,
-  Claude est chargé de les écarter ; ce n'est pas mesuré (il faudrait une clé et des crédits).
+  100 000 DH ? » passe la règle du vocabulaire et cite une fiche sans rapport. En mode hybride, le
+  modèle local écarte les 4 pièges de test2 de ce genre (voir « Modèle local et réponse hybride ») ;
+  avec Claude, ce n'est pas mesuré (il faudrait une clé et des crédits).
 - **Vraie question sans mot du domaine**, rejetée à tort : « Puis-je déposer mon dossier dans une
   agence Barid Al-Maghrib ? » (voir « Vocabulaire du domaine »).
 - **Arabe** : depuis le Résumé en arabe (0.9.0), « كيف أتصل بالوكالة الوطنية للسلامة الطرقية؟ »

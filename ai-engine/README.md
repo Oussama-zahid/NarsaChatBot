@@ -48,24 +48,45 @@ Requête (POST /v1/query, main.py) — chaque étape est mesurée et ajoutée à
        « je n'ai trouvé aucune information fiable », sources vides
      → passages retenus : 3 fiches au plus ; la plus proche par 2 passages (et son Résumé s'il
        traite du sujet), chacune des autres par 1 passage si son score est à 0,025 au plus :
-         mode génératif : Claude rédige la réponse à partir de ces seuls passages (rag/generator.py)
-         mode extractif, ou si l'appel à Claude échoue : réponse recomposée (rag/answer.py) —
+         mode génératif : Claude, ou le modèle local servi par Ollama, rédige la réponse à partir
+         de ces seuls passages (rag/generator.py) ; la réponse du modèle local est contrôlée
+         (nombres, langue) puis suivie des extraits exacts des fiches qu'il cite
+         mode extractif, ou si le modèle échoue ou que sa réponse est écartée : réponse recomposée (rag/answer.py) —
          question en arabe : Résumé arabe de la fiche, réduit au sujet, puis le texte français ;
          section qui traite du sujet, Résumé, lignes d'un autre sujet retirées, exemple, fiches
          secondaires, conseil de prévention sourcé (rag/advice.py), lexique, sources à la fin
   → réponse + trace (étapes exécutées, durées, passages, X-Request-ID) + une ligne JSON au journal
 ```
 
-## Deux modes de réponse
+## Modes de réponse
 
 | Mode | Quand | Réponse |
 |---|---|---|
 | **Extractif** (par défaut) | `LLM_API_KEY` vide | La réponse directe d'abord, sans titre : la section de la fiche la plus proche qui traite du sujet de la question (« 2e classe : téléphone tenu en main » pour la sanction du téléphone), puis le Résumé. Les lignes sont recopiées telles qu'elles sont écrites (listes, tableaux, étiquettes de preuve [Officiel], [Secondaire]… dont le sens est rappelé sous la réponse), mais les lignes de liste ou de tableau et les phrases du Résumé qui portent sur un autre sujet sont retirées : la question sur le téléphone n'affiche plus le tableau des vitesses. Puis un exemple concret s'il traite du sujet, les fiches secondaires, un conseil de prévention sourcé (OMS), un lexique de 3 termes et la liste des sources (2 liens par fiche, officiels d'abord). Rien ne peut être inventé, mais la réponse n'est pas rédigée : elle ne s'adapte pas au niveau de l'utilisateur. |
-| **Génératif** | `LLM_API_KEY` renseignée dans `ai-engine/.env` | Claude (`claude-opus-5-5`) rédige une réponse courte dans la langue de la question : réponse directe d'abord, langage simple, sigles expliqués, exemple tiré des passages, références et liens des sources officielles à la fin, fiches citées ([C5]). Il ne s'appuie que sur les passages transmis et répond « rien trouvé » s'ils ne répondent pas à la question. |
+| **Génératif, modèle local** (hybride) | `OLLAMA_URL` renseignée et Ollama lancé avec `qwen3:8b` : réglage par défaut de Docker Compose | Le modèle local rédige une réponse courte (40 à 150 mots, médiane 50) dans la langue de la question, réponse directe d'abord, fiches citées ([C5]). Suivent la mention « Réponse rédigée automatiquement par un modèle de langage local… En cas de différence, ce sont les extraits qui font foi », un trait, puis les **extraits exacts** des fiches qu'il a citées (la réponse extractive limitée à ces fiches, sans conseil ni lexique). Avant d'être montrée, la réponse rédigée est contrôlée : un nombre (montant, délai, points, vitesse) absent des passages et de la question, une question en arabe sans réponse en arabe ou une réponse tronquée la font écarter, et la réponse extractive est renvoyée. Gratuit, la question ne quitte pas la machine ; environ 5 s par réponse sur un GPU de 8 Go. |
+| **Génératif, Claude** | `LLM_API_KEY` renseignée dans `ai-engine/.env` (prioritaire sur le modèle local) | Claude (`claude-opus-5-5`) rédige une réponse courte dans la langue de la question : réponse directe d'abord, langage simple, sigles expliqués, exemple tiré des passages, références et liens des sources officielles à la fin, fiches citées ([C5]). Il ne s'appuie que sur les passages transmis et répond « rien trouvé » s'ils ne répondent pas à la question. |
 
 `GET /v1/health` indique le mode actif (`answer_mode`). En mode génératif, si l'appel échoue
-(réseau, crédit épuisé, délai de 20 s dépassé, refus du modèle), l'AI Engine renvoie la réponse
-extractive : l'utilisateur reçoit toujours une réponse, et l'avertissement est écrit dans les journaux.
+(réseau, crédit épuisé, délai de 20 s dépassé, refus du modèle) ou si la réponse du modèle local
+est écartée par les contrôles, l'AI Engine renvoie la réponse extractive : l'utilisateur reçoit
+toujours une réponse, l'avertissement est écrit dans les journaux, et la trace de la réponse le
+dit (`answer_mode` : `extractive`, `model` absent). Le Frontend affiche le modèle qui a rédigé la
+réponse dans le détail « Comment cette réponse a été trouvée ».
+
+**Activer le modèle local.** Installer [Ollama](https://ollama.com) (licence MIT), puis
+télécharger le modèle (5,2 Go) :
+
+```bash
+ollama pull qwen3:8b
+docker compose up --build -d   # Docker Compose pointe déjà vers http://host.docker.internal:11434
+```
+
+Sans Docker, renseigner `OLLAMA_URL=http://localhost:11434` dans `ai-engine/.env`. Au démarrage,
+l'AI Engine charge le modèle en mémoire en arrière-plan (environ 1 min 40 s la première fois,
+une vingtaine de secondes ensuite) et l'y garde 2 h : les questions posées pendant ce chargement
+reçoivent la réponse extractive. Pour s'en passer avec Docker : `OLLAMA_URL= docker compose up -d`
+(Git Bash), ou laisser Ollama arrêté. Comparaison avec le mode extractif et choix du réglage :
+[`evaluation/README.md`](evaluation/README.md#modèle-local-et-réponse-hybride-version-0100-22-décembre-2026).
 
 **Activer Claude.** Créer une clé sur [platform.claude.com](https://platform.claude.com) (compte
 Claude Console, distinct d'un abonnement claude.ai, avec des crédits), puis :
@@ -90,7 +111,7 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
 | `main.py`, `schemas.py` | Endpoints du contrat, validation, format d'erreur `{"error": {"code", "message"}}` |
 | `config.py` | Configuration (variables d'environnement ou `.env`, voir `.env.example`) |
 | `nlp/` | Nettoyage du Markdown, détection de la langue, découpage en passages, thèmes de la question et des passages (`intent.py`), réécriture de la question : darija et fautes de frappe (`rewrite.py`) |
-| `rag/` | Chargement des fiches, embeddings, index, reclassement par thème (`ranking.py`), moteur et trace (`engine.py`), réponse extractive recomposée (`answer.py`) ou rédigée par Claude (`generator.py`), sources des fiches (`fiches.py`), lexique (`glossary.py`), conseils de prévention (`advice.py`, `knowledge/conseils.yml`) |
+| `rag/` | Chargement des fiches, embeddings, index, reclassement par thème (`ranking.py`), moteur et trace (`engine.py`), réponse extractive recomposée (`answer.py`) ou rédigée par Claude ou par le modèle local, avec ses contrôles (`generator.py`), sources des fiches (`fiches.py`), lexique (`glossary.py`), conseils de prévention (`advice.py`, `knowledge/conseils.yml`) |
 | `evaluation/` | Jeux de questions annotées (dev 89, test 91) et mesure de la recherche, des réponses, de la fiabilité et de la latence |
 | `tests/` | Tests automatiques (faux modèle d'embeddings : rapides et sans téléchargement) |
 

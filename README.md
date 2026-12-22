@@ -78,7 +78,7 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 |-----------|----------------------|
 | Frontend  | React 19, Vite, Tailwind CSS, React Router, Axios |
 | Backend   | Python 3.10+, FastAPI, Uvicorn, Pydantic, HTTPX |
-| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; rédaction des réponses par Claude (SDK `anthropic`), facultative : sans clé, passages cités |
+| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; rédaction des réponses facultative : modèle local `qwen3:8b` servi par Ollama (gratuit, sur la machine) ou Claude (SDK `anthropic`, payant) ; sans modèle, passages cités |
 | Outils    | Git, GitHub Actions, Docker Compose, pytest, ruff, ESLint, Vitest, SonarCloud |
 
 ---
@@ -156,9 +156,10 @@ Copy-Item backend\.env.example   backend\.env
 Copy-Item ai-engine\.env.example ai-engine\.env
 ```
 
-Dans `ai-engine/.env`, seule `LLM_API_KEY` est à renseigner, et seulement pour que Claude
-rédige les réponses : sans elle, l'AI Engine cite les passages trouvés (voir
-[ai-engine/README.md](ai-engine/README.md#deux-modes-de-réponse)). Docker Compose lit aussi ce fichier.
+Dans `ai-engine/.env`, rien n'est obligatoire. Pour qu'un modèle de langage rédige les réponses,
+renseigner `OLLAMA_URL` (modèle local servi par Ollama, gratuit) ou `LLM_API_KEY` (Claude,
+payant) : sans l'un ni l'autre, l'AI Engine cite les passages trouvés (voir
+[ai-engine/README.md](ai-engine/README.md#modes-de-réponse)). Docker Compose lit aussi ce fichier.
 
 ### 5. Données et modèles
 
@@ -187,7 +188,9 @@ docker compose down              # arrêt
 | AI Engine | — | interne au réseau Docker |
 
 La première construction télécharge le modèle d'embeddings (135 Mo) dans l'image de l'AI Engine ;
-les suivantes le reprennent du cache Docker. Détails : [ai-engine/README.md](ai-engine/README.md).
+les suivantes le reprennent du cache Docker. Si [Ollama](https://ollama.com) tourne sur la machine
+avec `qwen3:8b` (`ollama pull qwen3:8b`), l'AI Engine l'utilise pour rédiger les réponses ;
+sinon il cite les passages trouvés. Détails : [ai-engine/README.md](ai-engine/README.md#modes-de-réponse).
 
 ## Lancement en développement (sans Docker)
 

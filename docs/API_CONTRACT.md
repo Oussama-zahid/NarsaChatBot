@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.3 — stable (21 décembre 2026) |
+| **Version** | 1.4 — stable (22 décembre 2026) |
 | **Fournisseur** | AI Engine (Membre 2) — `ai-engine/main.py`, `ai-engine/schemas.py` |
 | **Consommateur** | Backend (Membre 1) — `backend/app/clients/ai_engine_client.py`, `backend/app/schemas/ai_engine.py` |
 | **Transport** | HTTP, JSON, UTF-8 |
@@ -50,7 +50,7 @@ Permet au Backend de vérifier que l'AI Engine est disponible et prêt.
 ```json
 {
   "status": "ok",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "index_loaded": true,
   "answer_mode": "extractive"
 }
@@ -61,7 +61,7 @@ Permet au Backend de vérifier que l'AI Engine est disponible et prêt.
 | `status` | `"ok"` \| `"degraded"` | `degraded` : l'index n'a pas pu être chargé au démarrage ; `/v1/query` répond alors `503` |
 | `version` | string | Version de l'AI Engine |
 | `index_loaded` | boolean | L'index de recherche est chargé et utilisable |
-| `answer_mode` | `"extractive"` \| `"generative"` | Manière de rédiger les réponses (voir 2.3) ; `extractive` quand le service est `degraded` |
+| `answer_mode` | `"extractive"` \| `"generative"` | Manière de rédiger les réponses (voir 2.3) : `generative` dès qu'un modèle de langage est configuré (Claude ou modèle local) ; `extractive` quand le service est `degraded` |
 
 L'endpoint répond `200 OK` dans les deux états : c'est `status` qui indique si le service est
 utilisable. Le contrôle de santé Docker de l'AI Engine ne le déclare sain que si `index_loaded`
@@ -180,7 +180,8 @@ s'arrête à `validation`. Rien n'est estimé ni simulé.
 | `rewritten` | boolean | `search_query` diffère de la question reçue |
 | `themes` | string[] | Sujets reconnus dans la question (`telephone`, `vitesse`, `ceinture`…) |
 | `outcome` | `"answered"` \| `"not_found"` \| `"off_topic"` \| `"small_talk"` | Issue : réponse, rien de fiable trouvé, hors du domaine, salutation |
-| `answer_mode` | `"extractive"` \| `"generative"` | Mode de rédaction utilisé (voir 2.3) |
+| `answer_mode` | `"extractive"` \| `"generative"` | Mode de rédaction **réellement utilisé** pour cette réponse (voir 2.3) : `extractive` si le modèle de langage a échoué ou si sa réponse a été écartée |
+| `model` | string \| null | Modèle qui a rédigé la réponse (`"qwen3:8b"`, `"claude-opus-5-5"`) ; absent ou `null` en mode extractif |
 | `min_score` | number | Seuil `RAG_MIN_SCORE` appliqué |
 | `retrieved` / `above_threshold` / `on_topic` | integer | Passages trouvés, au-dessus du seuil, traitant du sujet de la question |
 | `passages[]` | array | Passages trouvés : `document`, `section`, `score` (similarité, 0–1), `cited` (a servi à la réponse) |
@@ -214,10 +215,13 @@ Frontend ne l'affiche pas.
 | `answer_mode` | Quand | Contenu de `answer` |
 |---|---|---|
 | `extractive` | Aucune clé d'API de modèle de langage configurée (cas par défaut) | **Réponse directe d'abord**, sans titre : la section de la fiche la plus proche qui traite du sujet de la question, puis son Résumé (sans étiquette). Les lignes sont recopiées telles qu'elles sont écrites dans la fiche (étiquettes de preuve [Officiel]… comprises), mais les lignes de liste, de tableau ou les phrases du Résumé qui portent sur **un autre sujet** que celui de la question sont retirées. Puis un exemple concret s'il traite du sujet, les fiches secondaires (titre « Fiche R3 — … »), un **conseil de prévention** sourcé (OMS) quand la question porte sur un comportement à risque (téléphone, ceinture, casque, enfants, piétons, vitesse, alcool), un lexique de 3 termes au plus, et enfin la liste **Sources** : 2 liens au plus par fiche, les sites officiels d'abord, marqués « (officielle) », avec la date de consultation. Le rappel de vérifier sur khadamatnarsa.ma et le sens des étiquettes présentes terminent la réponse |
-| `generative` | Clé d'API Claude configurée dans `ai-engine/.env` | Réponse rédigée par Claude **à partir des seuls passages trouvés**, dans la langue de la question |
+| `generative` | Clé d'API Claude dans `ai-engine/.env` (prioritaire), ou `OLLAMA_URL` vers un serveur Ollama (modèle local, `qwen3:8b` par défaut ; c'est le réglage de Docker Compose) | **Claude** : réponse rédigée **à partir des seuls passages trouvés**, dans la langue de la question. **Modèle local** : réponse courte rédigée de la même façon, puis la mention « Réponse rédigée automatiquement par un modèle de langage local… En cas de différence, ce sont les extraits qui font foi », un trait (`---`) et les **extraits exacts** des fiches qu'il a citées (la réponse extractive limitée à ces fiches, sans conseil ni lexique) |
 
-En mode `generative`, si l'appel à Claude échoue (réseau, quota, délai dépassé, refus du modèle),
-l'AI Engine renvoie la réponse extractive : la requête aboutit quand même en `200 OK`.
+En mode `generative`, si l'appel au modèle échoue (réseau, quota, délai dépassé, refus du modèle)
+ou si la réponse du modèle local est écartée par les contrôles de l'AI Engine (nombre absent des
+passages et de la question, question en arabe sans réponse en arabe, réponse tronquée), l'AI Engine
+renvoie la réponse extractive : la requête aboutit quand même en `200 OK`, et `trace.answer_mode`
+vaut `extractive`.
 
 | Cas | `answer` | `sources` | `confidence` |
 |---|---|---|---|
@@ -225,7 +229,7 @@ l'AI Engine renvoie la réponse extractive : la requête aboutit quand même en 
 | Aucun passage au-dessus de `RAG_MIN_SCORE` | Message explicite (« Je n'ai trouvé aucune information fiable… ») renvoyant vers khadamatnarsa.ma | `[]` | Score du meilleur passage (sous le seuil) |
 | Question sans aucun mot du domaine (« Comment obtenir un passeport ? »), règle désactivable par `RAG_DOMAIN_FILTER` | Même message explicite | `[]` | Score du meilleur passage |
 | La question a un sujet précis (« téléphone au volant ») et aucun passage retenu n'en traite : des passages proches du domaine ne suffisent pas | Même message explicite | `[]` | Score du meilleur passage |
-| Mode `generative` : Claude juge que les passages ne répondent pas à la question | Même message explicite | `[]` | Score du meilleur passage |
+| Mode `generative` : le modèle juge que les passages ne répondent pas à la question | Même message explicite | `[]` | Score du meilleur passage |
 | Message fait uniquement de salutations ou de remerciements (« Bonjour », « Merci », « مرحبا ») | Présentation de l'assistant | `[]` | `null` |
 
 Dans tous ces cas, l'AI Engine n'invente pas de réponse : sans passage pertinent, il le dit.
@@ -283,3 +287,4 @@ exposer le détail technique.
 | 1.1 | 2026-12-20 | Évolution compatible, aucun champ modifié : Résumé de la fiche la plus proche toujours cité ; autres fiches citées par 1 passage (au lieu de 2), seulement si leur score est proche de la première ; réponse extractive mise en forme comme les fiches, avec exemple, sources officielles et lexique |
 | 1.2 | 2026-12-20 | Évolution compatible, aucun champ modifié : passages classés par similarité et par sujet de la question (`score` reste la similarité) ; contrôle de pertinence : seuls les passages qui traitent du sujet sont cités, « rien trouvé » si aucun n'en traite ; Résumé et exemple affichés seulement s'ils traitent du sujet ; `top_k` compte les passages après ce classement |
 | 1.3 | 2026-12-21 | Évolution compatible : champ facultatif `trace` dans la réponse, en-tête `X-Request-ID` ; darija traduite et fautes corrigées pour la recherche ; réponse extractive recomposée (réponse directe d'abord, lignes d'un autre sujet retirées, conseil de prévention sourcé, sources en fin de réponse) |
+| 1.4 | 2026-12-22 | Évolution compatible : champ facultatif `trace.model` ; `trace.answer_mode` donne le mode réellement utilisé (`extractive` après un repli) ; mode `generative` avec un modèle local (Ollama) : réponse rédigée suivie des extraits exacts des fiches citées |

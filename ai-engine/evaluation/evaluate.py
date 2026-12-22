@@ -11,7 +11,7 @@ relance, les questions précédentes (`history`). Trois jeux :
   échecs du jeu test, et jamais utilisé pour régler : la mesure la plus neutre (arabe, darija,
   anglais, relances, pièges hors sujet).
 
-Mesures, sur la réponse réellement renvoyée en mode extractif (sans Claude) :
+Mesures, sur la réponse réellement renvoyée en mode extractif (sans modèle de langage) :
 - recherche (fiches classées par leur meilleur passage) : hit@1, hit@5, P@5, R@5, MRR, NDCG@5 ;
 - réponse :
   - précision du contexte : part des passages cités qui viennent d'une fiche attendue ;
@@ -174,6 +174,17 @@ class QuestionResult:
         """La réponse cite une fiche attendue, ou dit « rien trouvé » si la réponse n'est pas dans la base."""
         return bool(set(self.cited_documents) & set(self.expected)) if self.expected else self.refused
 
+    @property
+    def correct_strict(self) -> bool:
+        """Plus exigeant : la réponse s'appuie d'abord sur une fiche attendue (la première citée).
+
+        `correct` accepte une réponse qui cite la bonne fiche n'importe où, même après une fiche
+        voisine qui ne répond pas ; c'est pourtant la première fiche qui donne le début de la réponse.
+        """
+        if not self.expected:
+            return self.refused
+        return bool(self.cited_documents) and self.cited_documents[0] in self.expected
+
 
 def ndcg_at_k(ranking: list[str], expected: list[str], k: int = K) -> float:
     gains = sum(1 / math.log2(position + 1) for position, doc in enumerate(ranking[:k], 1) if doc in expected)
@@ -255,6 +266,7 @@ def summarize(results: list[QuestionResult], min_score: float) -> dict:
         "mrr": sum(1 / r.rank for r in domain if r.rank) / total,
         "ndcg_at_5": _mean([r.ndcg for r in domain]),
         "correct": sum(r.correct for r in results),
+        "correct_strict": sum(r.correct_strict for r in results),
         "context_precision": _mean([r.context_precision for r in answered if r.context_precision is not None]),
         "context_recall": _mean([r.facts_in_context / r.facts for r in with_facts]),
         "fact_coverage": _mean([r.facts_in_answer / r.facts for r in with_facts]),
@@ -292,7 +304,8 @@ def print_summary(name: str, m: dict) -> None:
         f"R@5 {m['recall_at_5']:.2f}   MRR {m['mrr']:.2f}   NDCG@5 {m['ndcg_at_5']:.2f}"
     )
     print(
-        f"  Réponse      correctes {m['correct']}/{m['questions']} ({m['correct'] / m['questions']:.0%})   "
+        f"  Réponse      correctes {m['correct']}/{m['questions']} ({m['correct'] / m['questions']:.0%}), "
+        f"dont la première fiche citée est attendue {m['correct_strict']}/{m['questions']}   "
         f"précision du contexte {_pct(m['context_precision'])}   rappel du contexte {_pct(m['context_recall'])}   "
         f"couverture des faits {_pct(m['fact_coverage'])} ({m['questions_with_facts']} questions annotées)"
     )
@@ -364,9 +377,10 @@ def main() -> None:
     if unknown := set(args.sets) - set(QUESTION_SETS):
         parser.error(f"jeu inconnu : {', '.join(sorted(unknown))} (choix : {', '.join(QUESTION_SETS)})")
 
-    # Sans Claude, même si une clé est configurée : on mesure la réponse extractive, et des appels
-    # payants donneraient en plus des résultats qui varient d'une exécution à l'autre
-    engine = create_engine(get_settings().model_copy(update={"llm_api_key": None}))
+    # Sans modèle de langage, même si Claude ou Ollama est configuré : on mesure la réponse
+    # extractive ; un modèle donnerait des résultats qui varient d'une exécution à l'autre, et des
+    # appels payants avec Claude
+    engine = create_engine(get_settings().model_copy(update={"llm_api_key": None, "ollama_url": None}))
     checker = AnswerChecker(engine)
     print(f"Index : {len(engine.index)} passages")
     engine.answer("Quel est l'âge minimum pour le permis ?")  # premier appel (mise en route) hors mesure

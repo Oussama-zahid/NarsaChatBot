@@ -259,6 +259,18 @@ def test_generated_answer_cites_only_the_fiches_claude_used(engine: RagEngine):
     assert engine.answer_mode == "extractive"
 
 
+def test_trace_gives_the_mode_really_used(engine: RagEngine):
+    generative, _ = with_generator(
+        engine, GeneratedAnswer(answered=True, answer="La visite coûte 300 DH [T1].", used_documents=["T1"])
+    )
+    failing, _ = with_generator(engine, None)
+
+    assert generative.answer(BOTH_FICHES).trace.answer_mode == "generative"
+    # Génération impossible : la réponse extractive est donnée, et la trace le dit
+    assert failing.answer_mode == "generative"
+    assert failing.answer(BOTH_FICHES).trace.answer_mode == "extractive"
+
+
 def test_unknown_fiche_ids_keep_every_passage_sent(engine: RagEngine):
     generative, generator = with_generator(
         engine, GeneratedAnswer(answered=True, answer="Réponse [Z9].", used_documents=["Z9"])
@@ -447,3 +459,39 @@ def test_advice_file_is_read_and_matched_to_the_subject(tmp_path: Path):
     assert find_advice(frozenset({"alcool"}), advice).text("ar") == "Ne buvez pas."  # le français à défaut
     assert find_advice(frozenset({"permis"}), advice) is None
     assert load_advice(tmp_path / "absent.yml") == []
+
+
+class LocalGenerator(FakeGenerator):
+    """Modèle local simulé : sa réponse doit être suivie des extraits des fiches."""
+
+    model = "qwen3:8b"
+    cites_extracts = True
+
+
+def test_local_model_answer_is_followed_by_the_extracts_of_the_fiches_it_used(engine: RagEngine):
+    generator = LocalGenerator(
+        GeneratedAnswer(answered=True, answer="La visite coûte 300 DH [T1].", used_documents=["T1"])
+    )
+    local = RagEngine(
+        engine.index, engine.embedder, engine.min_score, generator, fiches=engine.fiches, glossary=engine.glossary
+    )
+
+    result = local.answer(BOTH_FICHES)
+
+    drafted, extracts = result.answer.split("\n\n---\n\n")
+    assert drafted.startswith("La visite coûte 300 DH [T1].")
+    # Les extraits : ceux des seules fiches que le modèle dit avoir utilisées
+    assert {item.passage.document_id for item in result.sources} == {"T1"}
+    assert "Sources" in extracts
+    assert (result.trace.answer_mode, result.trace.model) == ("generative", "qwen3:8b")
+
+
+def test_claude_answer_is_given_alone(engine: RagEngine):
+    generative, _ = with_generator(
+        engine, GeneratedAnswer(answered=True, answer="La visite coûte 300 DH [T1].", used_documents=["T1"])
+    )
+
+    result = generative.answer(BOTH_FICHES)
+
+    assert result.answer == "La visite coûte 300 DH [T1]."
+    assert result.trace.model is None  # le faux générateur n'a pas de nom de modèle

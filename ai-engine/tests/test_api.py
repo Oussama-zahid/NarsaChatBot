@@ -1,12 +1,14 @@
 """Endpoints du contrat (docs/API_CONTRACT.md) : formats de réponse et codes d'erreur."""
 
 import json
+import threading
 
 from fastapi.testclient import TestClient
 
 from config import APP_VERSION
 from main import create_app
 from rag.engine import RagEngine
+from rag.generator import GeneratedAnswer
 from tests.conftest import FakeGenerator
 
 
@@ -27,6 +29,39 @@ def test_health_reports_the_generative_mode(engine: RagEngine):
 
     with TestClient(create_app(lambda: generative)) as client:
         assert client.get("/v1/health").json()["answer_mode"] == "generative"
+
+
+class WarmingGenerator(FakeGenerator):
+    """Modèle local simulé : enregistre son chargement au démarrage du service."""
+
+    def __init__(self) -> None:
+        super().__init__(None)
+        self.loaded = threading.Event()
+
+    def warm_up(self) -> None:
+        self.loaded.set()
+
+
+def test_local_model_is_loaded_at_startup(engine: RagEngine):
+    generator = WarmingGenerator()
+    generative = RagEngine(engine.index, engine.embedder, engine.min_score, generator)
+
+    with TestClient(create_app(lambda: generative)):
+        assert generator.loaded.wait(timeout=5)
+
+
+class NamedGenerator(FakeGenerator):
+    model = "qwen3:8b"
+
+
+def test_trace_names_the_model_that_wrote_the_answer(engine: RagEngine):
+    generator = NamedGenerator(GeneratedAnswer(answered=True, answer="La visite coûte 300 DH.", used_documents=[]))
+    generative = RagEngine(engine.index, engine.embedder, engine.min_score, generator)
+
+    with TestClient(create_app(lambda: generative)) as client:
+        trace = client.post("/v1/query", json={"question": "Combien coûte la visite technique ?"}).json()["trace"]
+
+    assert (trace["answer_mode"], trace["model"]) == ("generative", "qwen3:8b")
 
 
 def test_query_returns_the_contract_format(client: TestClient):

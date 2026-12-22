@@ -8,6 +8,7 @@ from rag.answer import (
     RetrievedPassage,
     arabic_summary,
     compose_extractive_answer,
+    compose_hybrid_answer,
     relevant_lines,
     select_cited_passages,
 )
@@ -372,3 +373,30 @@ def test_glossary_shows_a_limited_number_of_terms(tmp_path: Path):
     assert f"**T{MAX_TERMS - 1}X** : définition {MAX_TERMS - 1}" in answer
     assert f"**T{MAX_TERMS}X**" not in answer
     assert answer.index("**Lexique**") < answer.index("> Ces extraits")
+
+
+# --- Réponse hybride (modèle local) ---
+
+
+def test_hybrid_answer_gives_the_drafted_answer_then_the_exact_extracts():
+    passage = retrieved("C5", 1, 0.9, text="La visite coûte **200 DH HT**.")
+
+    answer = compose_hybrid_answer(" La visite coûte 200 DH [C5]. ", [passage], "fr")
+
+    assert answer.startswith("La visite coûte 200 DH [C5].\n\n*Réponse rédigée automatiquement")
+    drafted, extracts = answer.split("\n\n---\n\n")
+    assert "ce sont les extraits qui font foi" in drafted
+    assert extracts.startswith("**Ce que disent les fiches (extraits exacts) :**")
+    assert "La visite coûte **200 DH HT**." in extracts
+    # Sans lexique ni conseil : l'avertissement final suit directement les extraits
+    assert "Lexique" not in answer and "Conseil" not in answer
+
+
+def test_hybrid_answer_in_arabic_keeps_the_announcement_of_the_extracts():
+    passage = retrieved("C5", 1, 0.9, text="La visite coûte **200 DH HT**.")
+
+    answer = compose_hybrid_answer("تكلف الزيارة 200 درهم [C5].", [passage], "ar")
+
+    drafted, extracts = answer.split("\n\n---\n\n")
+    assert "نموذج لغوي محلي" in drafted
+    assert extracts.startswith("*إليك ما تقوله بطاقات قاعدة معارف NARSA")

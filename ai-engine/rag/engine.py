@@ -40,6 +40,7 @@ from rag.answer import (
     SUMMARY_SECTION,
     RetrievedPassage,
     compose_extractive_answer,
+    compose_hybrid_answer,
     not_found_message,
     select_cited_passages,
     small_talk_message,
@@ -88,6 +89,7 @@ class AnswerTrace:
     themes: tuple[str, ...] = ()
     outcome: Outcome = "answered"
     answer_mode: Literal["extractive", "generative"] = "extractive"
+    model: str | None = None  # modèle qui a rédigé la réponse (mode génératif)
     steps: list[TraceStep] = field(default_factory=list)
     retrieved: int = 0  # passages retrouvés (top_k)
     above_threshold: int = 0  # dont score ≥ RAG_MIN_SCORE
@@ -237,7 +239,8 @@ class RagEngine:
         language: Language | None = None,
         top_k: int = 5,
     ) -> EngineAnswer:
-        trace = AnswerTrace(answer_mode=self.answer_mode)
+        # Mode réellement employé : « generative » seulement si une réponse rédigée est donnée
+        trace = AnswerTrace(answer_mode="extractive")
         timer = _Timer(trace)
         language = language or detect_language(question)
         if is_small_talk(question):
@@ -276,21 +279,38 @@ class RagEngine:
             return EngineAnswer(not_found_message(language), [], language, confidence, trace)
         cited = self._with_summary(select_cited_passages(on_topic, self.overviews), query_vector, intent)
         timer.step("selection")
-        answer = None
-        if self.generator is not None:
-            generated = self.generator.generate(question, cited, language, previous)
-            if generated is not None:
-                answer = answer_from_generation(generated, cited, language, confidence)
-        if answer is None:
-            tip = find_advice(intent.specific_themes, self.advice)
-            text = compose_extractive_answer(
-                cited, language, self.fiches, self.glossary, intent, tip.text(language) if tip else None
-            )
-            answer = EngineAnswer(text, cited, language, confidence)
+        answer = self._compose(question, previous, cited, intent, language, confidence, trace)
         timer.step("generation")
         trace.outcome = "answered" if answer.sources else "not_found"
         trace.passages = _traced(results, answer.sources)
         return EngineAnswer(answer.answer, answer.sources, language, confidence, trace)
+
+    def _compose(
+        self,
+        question: str,
+        previous: str | None,
+        cited: list[RetrievedPassage],
+        intent: QueryIntent,
+        language: Language,
+        confidence: float,
+        trace: AnswerTrace,
+    ) -> EngineAnswer:
+        """Réponse rédigée par le modèle si elle est obtenue, sinon passages cités (mode extractif)."""
+        if self.generator is not None:
+            generated = self.generator.generate(question, cited, language, previous)
+            if generated is not None:
+                trace.answer_mode, trace.model = "generative", getattr(self.generator, "model", None)
+                answer = answer_from_generation(generated, cited, language, confidence)
+                if answer.sources and getattr(self.generator, "cites_extracts", False):
+                    # Modèle local : sa réponse, puis les extraits exacts des fiches qu'il a utilisées
+                    text = compose_hybrid_answer(answer.answer, answer.sources, language, self.fiches, intent)
+                    answer = EngineAnswer(text, answer.sources, language, confidence)
+                return answer
+        tip = find_advice(intent.specific_themes, self.advice)
+        text = compose_extractive_answer(
+            cited, language, self.fiches, self.glossary, intent, tip.text(language) if tip else None
+        )
+        return EngineAnswer(text, cited, language, confidence)
 
 
 def _traced(results: Sequence[RetrievedPassage], sources: Sequence[RetrievedPassage]) -> list[TracedPassage]:

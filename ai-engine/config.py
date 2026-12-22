@@ -15,7 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent
 
 APP_NAME = "NARSA Chatbot — AI Engine"
-APP_VERSION = "0.9.0"
+APP_VERSION = "0.10.0"
 
 
 class Settings(BaseSettings):
@@ -65,11 +65,26 @@ class Settings(BaseSettings):
     # Doit rester sous AI_ENGINE_TIMEOUT du Backend (25 s).
     llm_timeout: float = Field(default=20.0, gt=0, le=60)
 
-    @field_validator("llm_api_key", mode="before")
+    # Rédaction par un modèle local servi par Ollama, facultative : gratuite, et la question ne
+    # quitte pas la machine. Adresse du serveur : http://localhost:11434 en local,
+    # http://host.docker.internal:11434 depuis Docker. Vide : pas de modèle local.
+    # Si une clé Claude est aussi configurée, c'est Claude qui rédige. Délai : LLM_TIMEOUT.
+    ollama_url: str | None = None
+    ollama_model: str = "qwen3:8b"
+
+    @field_validator("llm_api_key", "ollama_url", mode="before")
     @classmethod
-    def empty_key_means_no_key(cls, value: object) -> object:
+    def empty_means_none(cls, value: object) -> object:
         """`LLM_API_KEY=` (ligne vide de .env.example) : pas de clé, plutôt qu'une clé vide."""
         return value or None
+
+    @field_validator("ollama_url")
+    @classmethod
+    def http_url(cls, value: str | None) -> str | None:
+        """Une adresse HTTP, pas un chemin de fichier : erreur claire dès le démarrage."""
+        if value is not None and not value.startswith(("http://", "https://")):
+            raise ValueError("OLLAMA_URL doit commencer par http:// ou https://")
+        return value
 
     @field_validator("knowledge_dir", "embeddings_dir", "models_dir")
     @classmethod

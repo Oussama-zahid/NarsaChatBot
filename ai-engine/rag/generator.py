@@ -1,16 +1,21 @@
-"""Rédaction de la réponse par Claude, à partir des seuls passages retrouvés.
+"""Rédaction de la réponse par un modèle de langage, à partir des seuls passages retrouvés.
 
-Facultative : sans clé d'API (`LLM_API_KEY` vide), l'AI Engine reste en mode extractif et cite
-les passages tels quels. Si un appel échoue (réseau, quota, délai, refus du modèle), le moteur
-revient aussi à la réponse extractive : une question reçoit toujours une réponse.
+Deux modèles possibles, tous deux facultatifs : Claude (clé `LLM_API_KEY`) ou un modèle local
+servi par Ollama (`OLLAMA_URL`), gratuit, où la question ne quitte pas la machine. Sans l'un ni
+l'autre, l'AI Engine reste en mode extractif et cite les passages tels quels. Si un appel échoue
+(réseau, quota, délai, refus du modèle, réponse écartée), le moteur revient aussi à la réponse
+extractive : une question reçoit toujours une réponse.
 
-Claude renvoie une sortie structurée (`GeneratedAnswer`, validée par le SDK) : la réponse, les
-fiches qu'il a utilisées (elles deviennent les sources), et s'il a pu répondre. Il peut ainsi
-écarter une question hors sujet que ni le seuil ni le vocabulaire du domaine n'ont rejetée
+Le modèle renvoie une sortie structurée (`GeneratedAnswer`) : la réponse, les fiches qu'il a
+utilisées (elles deviennent les sources), et s'il a pu répondre. Il peut ainsi écarter une
+question hors sujet que ni le seuil ni le vocabulaire du domaine n'ont rejetée
 (« Quelle voiture acheter avec 100 000 DH ? », voir evaluation/README.md).
 """
 
+import json
 import logging
+import re
+import urllib.request
 from collections.abc import Sequence
 from typing import Protocol
 
@@ -161,14 +166,208 @@ class ClaudeGenerator:
         return response.parsed_output
 
 
-def create_generator(settings: Settings) -> ClaudeGenerator | None:
-    """Générateur Claude si une clé est configurée ; sinon None (mode extractif).
+# Consignes du modèle local : celles de Claude, resserrées. Un modèle de 8 milliards de paramètres
+# les suivait mal (réponses deux fois trop longues, donc au-delà du délai) ; trop brèves, il ne
+# répondait plus que « Non ». Pas de ligne « Sources » : l'interface affiche déjà les sources, et
+# leurs adresses coûtent des secondes. Variantes comparées : evaluation/README.md.
+LOCAL_SYSTEM_PROMPT = """\
+Tu es l'assistant de la NARSA, l'Agence nationale de la sécurité routière du Maroc. Tu aides les \
+usagers dans leurs démarches : permis de conduire, carte grise, visite technique, Code de la \
+route.
+
+Tu reçois des passages tirés des fiches de la base de connaissances NARSA, puis la question de \
+l'usager. Une erreur peut lui faire perdre du temps ou de l'argent : réponds uniquement à partir \
+de ces passages, sans jamais les compléter par tes propres connaissances.
+
+- Si les passages ne contiennent pas la réponse à la question posée, mets `answered` à false et \
+laisse `answer` vide. S'ils n'y répondent qu'en partie, réponds à cette partie et dis ce que la \
+base ne précise pas.
+- Un passage proche du sujet n'est pas forcément pertinent : une autre règle, une autre démarche \
+ou la sanction d'une autre infraction ne répond pas à la question. Ignore ces passages.
+- Lis attentivement les passages avant de répondre : la réponse doit dire exactement ce qu'ils \
+disent, y compris les conditions (en agglomération ou non, selon l'âge, selon le véhicule).
+- Commence par une phrase complète qui répond directement à la question, puis donne les détails \
+utiles : une liste numérotée pour les étapes, une liste à puces pour les pièces à fournir, les \
+montants et les délais en gras.
+- Entre 40 et 150 mots, sans titre. Pas de liens ni de ligne « Sources » : l'application affiche \
+les sources à part.
+- Phrases courtes, mots simples ; explique en quelques mots un sigle ou un terme juridique.
+- Recopie les montants, délais et articles exactement comme dans les passages. N'invente aucun \
+chiffre, ne déduis jamais un montant d'un autre.
+- Respecte le niveau de preuve des passages : [Annoncé] n'est jamais une règle en vigueur ; un \
+montant [Texte reproduit] ou [Secondaire] est « à vérifier sur khadamatnarsa.ma ».
+- Après chaque information, indique entre crochets la fiche qui l'appuie (attribut `fiche`), par \
+exemple [C5], et mets ces fiches dans `used_documents`.
+- Rédige dans la langue demandée (arabe : arabe standard), même si les passages sont en français.
+"""
+
+# Réponse de 120 mots au plus : 1 024 tokens suffisent, et une boucle de répétition s'arrête vite.
+# Le contexte par défaut d'Ollama tronquerait les consignes et les passages : 8 192 tokens.
+# Température basse et graine fixe : réponse proche des passages, mesures reproductibles.
+OLLAMA_OPTIONS = {"num_ctx": 8192, "num_predict": 1024, "temperature": 0.2, "seed": 42}
+# Le modèle reste en mémoire entre deux questions : le charger prend plusieurs secondes
+OLLAMA_KEEP_ALIVE = "2h"
+# Premier chargement du modèle depuis le disque, au démarrage du service (1 min 40 mesurée)
+OLLAMA_WARM_UP_TIMEOUT = 300.0
+
+
+class OllamaGenerator:
+    """Modèle local servi par Ollama (API /api/chat), avec les consignes et le format de Claude.
+
+    Un petit modèle se trompe plus souvent que Claude : sa réponse est écartée, et la réponse
+    extractive donnée à la place, si elle contient un nombre absent des passages et de la
+    question, ou si une question en arabe reçoit une réponse sans un mot d'arabe.
+    """
+
+    # Sa réponse est suivie des extraits exacts des fiches utilisées : il lit parfois mal un passage
+    cites_extracts = True
+
+    def __init__(self, base_url: str, model: str, timeout: float):
+        self.url = base_url.rstrip("/") + "/api/chat"
+        self.model = model
+        self.timeout = timeout
+
+    def generate(
+        self,
+        question: str,
+        passages: Sequence[RetrievedPassage],
+        language: Language,
+        previous_question: str | None = None,
+    ) -> GeneratedAnswer | None:
+        payload = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": LOCAL_SYSTEM_PROMPT},
+                {"role": "user", "content": build_user_message(question, passages, language, previous_question)},
+            ],
+            # Sortie structurée : Ollama contraint le texte produit à ce schéma JSON
+            "format": GeneratedAnswer.model_json_schema(),
+            "stream": False,
+            # Pas de raisonnement préalable (modèles « thinking ») : la réponse tient dans le délai
+            "think": False,
+            "keep_alive": OLLAMA_KEEP_ALIVE,
+            "options": OLLAMA_OPTIONS,
+        }
+        try:
+            body = self._post(payload, self.timeout)
+            if body.get("done_reason", "stop") != "stop":
+                # « length » : réponse coupée, donc JSON incomplet
+                raise ValueError(f"réponse interrompue ({body.get('done_reason')})")
+            generated = GeneratedAnswer.model_validate_json(body["message"]["content"])
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            # OSError : serveur absent ou délai dépassé ; ValueError : JSON ou format invalide
+            logger.warning("Génération par le modèle local impossible, réponse extractive : %s", error)
+            return None
+        problem = check_generated(generated, question, passages, language, previous_question)
+        if problem:
+            logger.warning("Réponse du modèle local écartée (%s), réponse extractive", problem)
+            return None
+        return without_unknown_references(generated, passages)
+
+    def warm_up(self) -> None:
+        """Charge le modèle en mémoire dès le démarrage : la première question n'attend pas.
+
+        Avec les options des questions : une autre taille de contexte forcerait Ollama à le recharger.
+        """
+        payload = {"model": self.model, "messages": [], "keep_alive": OLLAMA_KEEP_ALIVE, "options": OLLAMA_OPTIONS}
+        try:
+            self._post(payload, OLLAMA_WARM_UP_TIMEOUT)
+        except (OSError, ValueError) as error:
+            logger.warning("Modèle local %s non chargé au démarrage : %s", self.model, error)
+            return
+        logger.info("Modèle local %s chargé", self.model)
+
+    def _post(self, payload: dict, timeout: float) -> dict:
+        request = urllib.request.Request(
+            self.url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.load(response)
+
+
+_ARABIC_LETTER = re.compile(r"[؀-ۿ]")
+# Chiffres qui ne sont pas des données : liens, renvois aux fiches ([C5], G10), numéros de liste
+_NOT_DATA = re.compile(
+    r"\]\([^)]*\)|https?://\S+|\b[A-Z]{1,2}\d{1,2}\b|^\s*\d+[.)]\s|(?<!\S)\d{1,2}[.)]\s+(?=[A-ZÀ-Ý\u0600-\u06FF])",
+    re.MULTILINE,
+)
+# Nombre, avec ses espaces de milliers (« 1 400 ») et sa partie décimale (« 0,20 »)
+_NUMBER = re.compile(r"\d+(?:[   ]\d{3})*(?:,\d{3}(?!\d))*(?:[.,]\d+)?")
+# « 3,500 kg » dans une réponse en anglais : virgule des milliers (les fiches écrivent « 3 500 »,
+# et n'ont aucun nombre décimal à trois chiffres après la virgule) ; « 0,500 » reste un décimal
+_THOUSANDS_COMMA = re.compile(r"[1-9]\d{0,2}(?:,\d{3})+")
+# Chiffres arabes orientaux (٢٠٠) : comparés aux chiffres des fiches (200)
+_EASTERN_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+# « trois mois » dans une fiche autorise « 3 mois » dans la réponse (« neuf » : surtout un adjectif)
+_NUMBER_WORDS = {
+    "deux": "2",
+    "trois": "3",
+    "quatre": "4",
+    "cinq": "5",
+    "six": "6",
+    "sept": "7",
+    "huit": "8",
+    "dix": "10",
+}
+
+
+def numbers_in(text: str) -> set[str]:
+    """Les nombres d'un texte, sous une forme comparable : « 1 400 » → 1400, « 0,20 » → 0.2."""
+    text = _NOT_DATA.sub(" ", text.translate(_EASTERN_DIGITS))
+    numbers = set()
+    for raw in _NUMBER.findall(text):
+        number = re.sub(r"[   ]", "", raw)
+        number = number.replace(",", "") if _THOUSANDS_COMMA.fullmatch(number) else number.replace(",", ".")
+        numbers.add(number.rstrip("0").rstrip(".") if "." in number else number)
+    words = set(re.findall(r"[a-zé]+", text.lower()))
+    return numbers | {digit for word, digit in _NUMBER_WORDS.items() if word in words}
+
+
+def check_generated(
+    generated: GeneratedAnswer,
+    question: str,
+    passages: Sequence[RetrievedPassage],
+    language: Language,
+    previous_question: str | None = None,
+) -> str | None:
+    """Raison d'écarter une réponse rédigée, ou None si elle peut être donnée.
+
+    Un montant, un délai ou un article qui n'apparaît ni dans les passages ni dans la question
+    a été inventé : c'est l'erreur la plus grave pour un usager qui prépare sa démarche.
+    """
+    if not generated.answered:
+        return None
+    if language == "ar" and not _ARABIC_LETTER.search(generated.answer):
+        return "question en arabe, réponse sans arabe"
+    known = numbers_in(" ".join([question, previous_question or ""]))
+    for item in passages:
+        known |= numbers_in(f"{item.passage.document_label} {item.passage.section} {item.passage.text}")
+    invented = sorted(numbers_in(generated.answer) - known)
+    return f"nombres absents des passages : {', '.join(invented)}" if invented else None
+
+
+_REFERENCE = re.compile(r" ?\[([A-Z]{1,2}\d{1,2})\]")
+
+
+def without_unknown_references(generated: GeneratedAnswer, passages: Sequence[RetrievedPassage]) -> GeneratedAnswer:
+    """Retire les renvois à des fiches qui n'ont pas été transmises ([C3] écrit au lieu de [R2])."""
+    known = {item.passage.document_id for item in passages}
+    answer = _REFERENCE.sub(lambda match: match.group(0) if match.group(1) in known else "", generated.answer)
+    used = [document for document in generated.used_documents if document in known]
+    return generated.model_copy(update={"answer": answer, "used_documents": used})
+
+
+def create_generator(settings: Settings) -> AnswerGenerator | None:
+    """Générateur Claude si une clé est configurée, sinon modèle local si OLLAMA_URL l'est, sinon None.
 
     La clé est passée explicitement : le service n'utilise jamais une clé ou une connexion
     trouvée ailleurs sur la machine (variable ANTHROPIC_API_KEY, profil `ant auth login`).
     """
     if settings.llm_api_key is None:
-        logger.info("Aucune clé LLM_API_KEY : réponses en mode extractif (passages cités)")
+        if settings.ollama_url:
+            logger.info("Réponses rédigées par le modèle local %s (Ollama)", settings.ollama_model)
+            return OllamaGenerator(settings.ollama_url, settings.ollama_model, settings.llm_timeout)
+        logger.info("Ni LLM_API_KEY ni OLLAMA_URL : réponses en mode extractif (passages cités)")
         return None
     client = anthropic.Anthropic(
         api_key=settings.llm_api_key.get_secret_value(),

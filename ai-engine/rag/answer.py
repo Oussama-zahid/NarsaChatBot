@@ -59,6 +59,11 @@ _MESSAGES: dict[Language, dict[str, str]] = {
         "consulted": "consultées le",
         "colon": " :",
         "glossary": "Lexique",
+        "drafted": (
+            "Réponse rédigée automatiquement par un modèle de langage local, à partir des fiches citées "
+            "ci-dessous. En cas de différence, ce sont les extraits qui font foi."
+        ),
+        "extracts": "Ce que disent les fiches (extraits exacts) :",
         "footer": (
             "Ces extraits sont cités tels quels. Les montants et les délais peuvent changer : "
             "vérifiez-les sur [khadamatnarsa.ma](https://khadamatnarsa.ma) avant toute démarche."
@@ -93,6 +98,11 @@ _MESSAGES: dict[Language, dict[str, str]] = {
         "consulted": "اطُّلع عليها في",
         "colon": ":",
         "glossary": "مصطلحات",
+        "drafted": (
+            "صاغ هذا الجواب تلقائيا نموذج لغوي محلي انطلاقا من البطاقات المذكورة أسفله. "
+            "في حالة الاختلاف، يُعتمد على المقتطفات."
+        ),
+        "extracts": "",
         "footer": (
             "هذه المقاطع منقولة كما هي. قد تتغير المبالغ والآجال، لذا تحقق منها على "
             "[khadamatnarsa.ma](https://khadamatnarsa.ma) قبل أي إجراء."
@@ -123,6 +133,11 @@ _MESSAGES: dict[Language, dict[str, str]] = {
         "consulted": "consulted on",
         "colon": ":",
         "glossary": "Glossary",
+        "drafted": (
+            "This answer was written automatically by a local language model from the entries quoted "
+            "below. If they differ, the excerpts prevail."
+        ),
+        "extracts": "",
         "footer": (
             "These excerpts are quoted as they are. Fees and deadlines may change: "
             "check them on [khadamatnarsa.ma](https://khadamatnarsa.ma) before any procedure."
@@ -288,6 +303,25 @@ def compose_extractive_answer(
         blocks.append(f"**{messages['sources']}**\n\n" + "\n".join(sources))
     body = "\n\n".join(blocks)
     return f"{body}\n\n{_footer(body, language)}"
+
+
+def compose_hybrid_answer(
+    drafted: str,
+    cited: Sequence[RetrievedPassage],
+    language: Language,
+    fiches: Mapping[str, FicheText] | None = None,
+    intent: QueryIntent | None = None,
+) -> str:
+    """Réponse rédigée par le modèle local, puis les extraits exacts des fiches qu'il dit avoir utilisées.
+
+    Un petit modèle lit parfois mal un passage (une limite de vitesse, un barème) : les extraits,
+    recopiés tels quels, permettent de vérifier. Ni lexique ni conseil, pour rester court ; en
+    arabe et en anglais, l'annonce des extraits est celle de la réponse extractive.
+    """
+    messages = _MESSAGES[language]
+    extracts = compose_extractive_answer(cited, language, fiches, (), intent, None)
+    heading = f"**{messages['extracts']}**\n\n" if messages["extracts"] else ""
+    return f"{drafted.strip()}\n\n*{messages['drafted']}*\n\n---\n\n{heading}{extracts}"
 
 
 def arabic_summary(summary: str, intent: QueryIntent) -> str:

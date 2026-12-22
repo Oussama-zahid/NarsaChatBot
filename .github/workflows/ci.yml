@@ -180,6 +180,9 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Construire et démarrer la pile (attend l'état « healthy »)
+        # Pas d'Ollama sur le runner : réponses extractives, déterministes
+        env:
+          OLLAMA_URL: ""
         run: docker compose up --build --detach --wait --wait-timeout 180
 
       - name: Tests de fumée à travers Nginx

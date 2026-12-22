@@ -61,6 +61,8 @@ class QueryTrace(BaseModel):
     themes: list[str]
     outcome: Literal["small_talk", "answered", "not_found", "off_topic"]
     answer_mode: Literal["extractive", "generative"]
+    # Modèle qui a rédigé la réponse (« qwen3:8b ») ; absent en mode extractif
+    model: str | None = None
     min_score: float
     retrieved: int
     above_threshold: int

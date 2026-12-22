@@ -95,7 +95,9 @@ Requête (en ligne) — chaque étape est mesurée et ajoutée à la trace
            → seuil de score + vocabulaire du domaine + contrôle de pertinence → sinon « rien trouvé »
            → réponse extractive recomposée : réponse directe, lignes du sujet seulement, exemple,
              conseil de prévention sourcé, sources (mode par défaut)
-             ou réponse rédigée par Claude à partir de ces passages (si LLM_API_KEY est configurée)
+             ou réponse rédigée à partir de ces passages : modèle local qwen3:8b servi par Ollama
+             (si OLLAMA_URL est configurée, réglage de Docker Compose), suivie des extraits exacts
+             des fiches citées ; ou Claude (si LLM_API_KEY est configurée)
            → réponse + sources + trace (X-Request-ID, étapes, durées, passages)
 ```
 

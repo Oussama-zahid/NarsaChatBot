@@ -54,6 +54,13 @@ services:
         required: false
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Modèle local servi par Ollama sur la machine hôte (ollama pull qwen3:8b) : réponse rédigée,
+      # suivie des extraits des fiches. Ollama absent : réponses extractives, comme avant.
+      # Pour s'en passer : OLLAMA_URL= docker compose up --build -d
+      OLLAMA_URL: ${OLLAMA_URL-http://host.docker.internal:11434}
+    # Docker Desktop connaît déjà host.docker.internal ; Docker sous Linux a besoin de cette ligne
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     expose:
       - "8001"
     restart: unless-stopped

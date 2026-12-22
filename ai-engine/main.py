@@ -12,6 +12,7 @@ construit dans embeddings/ ; les démarrages suivants les réutilisent.
 import json
 import logging
 import re
+import threading
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -104,6 +105,7 @@ def to_trace(trace: AnswerTrace, request_id: str, min_score: float) -> QueryTrac
         themes=list(trace.themes),
         outcome=trace.outcome,
         answer_mode=trace.answer_mode,
+        model=trace.model,
         min_score=min_score,
         retrieved=trace.retrieved,
         above_threshold=trace.above_threshold,
@@ -134,6 +136,7 @@ def log_query(question: str, language: str, trace: QueryTrace, processing_time_m
         "themes": trace.themes,
         "outcome": trace.outcome,
         "answer_mode": trace.answer_mode,
+        "model": trace.model,
         "retrieved": trace.retrieved,
         "above_threshold": trace.above_threshold,
         "on_topic": trace.on_topic,
@@ -159,6 +162,10 @@ def create_app(engine_factory: Callable[[], RagEngine] = create_engine) -> FastA
         except Exception:
             # Le service reste joignable : /v1/health répond « degraded » et /v1/query 503
             logger.exception("Index non chargé : l'AI Engine démarre en mode dégradé")
+        # Modèle local : chargé en mémoire en arrière-plan, sans retarder le démarrage
+        warm_up = getattr(getattr(app.state.engine, "generator", None), "warm_up", None)
+        if warm_up is not None:
+            threading.Thread(target=warm_up, name="llm-warm-up", daemon=True).start()
         yield
 
     app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
