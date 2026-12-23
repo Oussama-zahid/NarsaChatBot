@@ -18,23 +18,28 @@ export default function DayChart({ days }) {
   const long = new Intl.DateTimeFormat(dateLocale, { weekday: 'long', day: 'numeric', month: 'long' });
   const total = days.reduce((sum, d) => sum + d.questions, 0);
 
-  const onKeyDown = (event) => {
-    const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!move) return;
-    event.preventDefault();
-    setActive((index) => Math.min(days.length - 1, Math.max(0, (index ?? days.length - 1) + (index === null ? 0 : move))));
-  };
+  const last = days.length - 1;
+  const selected = days[active ?? last];
 
   return (
-    <>
-      <div
-        role="img"
-        tabIndex={0}
+    <div className="relative">
+      {/* Curseur natif, invisible : il apporte le clavier (flèches) et la lecture d'écran au graphique */}
+      <input
+        type="range"
+        min={0}
+        max={last}
+        value={active ?? last}
         aria-label={t('admin.overview.perDayLabel', { total, days: days.length })}
-        onKeyDown={onKeyDown}
+        aria-valuetext={`${long.format(parseDay(selected.day))} : ${selected.questions} ${t('admin.overview.questionsUnit')}, ${selected.notFound} ${t('admin.overview.notFoundUnit')}`}
+        onChange={(event) => setActive(Number(event.target.value))}
+        onFocus={() => setActive(last)}
         onBlur={() => setActive(null)}
+        className="peer sr-only"
+      />
+      <div
+        aria-hidden="true"
         onPointerLeave={() => setActive(null)}
-        className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-navy-500"
+        className="rounded-lg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-navy-500"
       >
         <div className="flex gap-2">
           <div className="relative h-48 w-7 shrink-0 text-end text-[11px] text-slate-500 tabular-nums">
@@ -69,7 +74,7 @@ export default function DayChart({ days }) {
             </div>
           </div>
         </div>
-        <div className="mt-1.5 flex ps-9 text-[11px] text-slate-500" aria-hidden="true">
+        <div className="mt-1.5 flex ps-9 text-[11px] text-slate-500">
           {days.map((entry, index) => (
             <span key={entry.day} className="relative h-4 min-w-0 flex-1">
               {labels.has(index) && (
@@ -112,7 +117,7 @@ export default function DayChart({ days }) {
           </table>
         </div>
       </details>
-    </>
+    </div>
   );
 }
 
