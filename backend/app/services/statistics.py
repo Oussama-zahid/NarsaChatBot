@@ -26,6 +26,8 @@ from app.services.conversation_store import to_feedback, utc_now
 from app.services.user_store import to_user
 
 TIMEZONE = ZoneInfo("Africa/Casablanca")
+# Période la plus longue d'une vue d'ensemble : un an
+MAX_DAYS = 365
 
 
 def _ratio(part: int, whole: int) -> float | None:
@@ -79,7 +81,7 @@ class StatisticsService:
                 reported=sum(bool(row.reported) for row in rows),
                 rate=_ratio(ratings["up"], ratings["up"] + ratings["down"]),
             ),
-            per_day=self._per_day(rows, first_day, days),
+            per_day=self._per_day(rows, first_day, today),
             outcomes=_named_counts(outcomes),
             main_sources=_named_counts(Counter(row.main_source for row in rows if row.main_source)),
             languages=_named_counts(Counter(row.language for row in rows if row.language)),
@@ -157,7 +159,7 @@ class StatisticsService:
         )
 
     @staticmethod
-    def _per_day(rows, first_day: date, days: int) -> list[DayCount]:
+    def _per_day(rows, first_day: date, last_day: date) -> list[DayCount]:
         """Un élément par jour, y compris les jours sans question."""
         questions: Counter[date] = Counter()
         not_found: Counter[date] = Counter()
@@ -165,8 +167,11 @@ class StatisticsService:
             day = row.asked_at.astimezone(TIMEZONE).date()
             questions[day] += 1
             not_found[day] += row.outcome == "not_found"
-        calendar = (first_day + timedelta(days=offset) for offset in range(days))
-        return [DayCount(day=day, questions=questions[day], not_found=not_found[day]) for day in calendar]
+        # Boucle bornée par une constante, jamais par la valeur reçue dans l'URL
+        calendar = (first_day + timedelta(days=offset) for offset in range(MAX_DAYS))
+        return [
+            DayCount(day=day, questions=questions[day], not_found=not_found[day]) for day in calendar if day <= last_day
+        ]
 
 
 def _start_of(day: date) -> datetime:

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import get_statistics, require_admin
 from app.schemas.admin import Overview, QuestionPage, UserPage
-from app.services.statistics import StatisticsService
+from app.services.statistics import MAX_DAYS, StatisticsService
 
 router = APIRouter(
     prefix="/admin",
@@ -26,7 +26,7 @@ Search = Annotated[str | None, Query(max_length=200)]
 
 
 @router.get("/overview", response_model=Overview)
-def overview(statistics: Statistics, days: Annotated[int, Query(ge=1, le=365)] = 30) -> Overview:
+def overview(statistics: Statistics, days: Annotated[int, Query(ge=1, le=MAX_DAYS)] = 30) -> Overview:
     """Statistiques des `days` derniers jours, aujourd'hui compris."""
     return statistics.overview(days)
 

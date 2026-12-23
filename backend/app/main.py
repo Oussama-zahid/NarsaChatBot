@@ -45,22 +45,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Démarrage : UN accès à la base et UN client HTTP partagés (pools de connexions).
         # Sans base de données, le démarrage échoue : rien ne fonctionnerait.
         engine = create_db_engine(settings)
-        create_tables(engine)
-        sessions = sessionmaker(engine, expire_on_commit=False)
-        app.state.db_engine = engine
-        app.state.user_store = UserStore(sessions)
-        app.state.conversation_store = ConversationStore(sessions)
-        app.state.statistics = StatisticsService(sessions)
-        app.state.attempt_limiter = AttemptLimiter()
-        async with httpx.AsyncClient(base_url=settings.ai_engine_url) as http_client:
-            app.state.ai_engine_client = AIEngineClient(
-                http_client,
-                timeout=settings.ai_engine_timeout,
-                health_timeout=settings.ai_engine_health_timeout,
-            )
-            yield
-        # Arrêt : la sortie du « async with » ferme les connexions HTTP
-        engine.dispose()
+        try:
+            create_tables(engine)
+            sessions = sessionmaker(engine, expire_on_commit=False)
+            app.state.db_engine = engine
+            app.state.user_store = UserStore(sessions)
+            app.state.conversation_store = ConversationStore(sessions)
+            app.state.statistics = StatisticsService(sessions)
+            app.state.attempt_limiter = AttemptLimiter()
+            async with httpx.AsyncClient(base_url=settings.ai_engine_url) as http_client:
+                app.state.ai_engine_client = AIEngineClient(
+                    http_client,
+                    timeout=settings.ai_engine_timeout,
+                    health_timeout=settings.ai_engine_health_timeout,
+                )
+                yield
+        finally:
+            # Arrêt, même sur une erreur : la sortie du « async with » a fermé les connexions HTTP
+            engine.dispose()
 
     app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
 

@@ -82,6 +82,13 @@ def test_overview_without_any_activity(anonymous, admin_headers):
     assert [day["questions"] for day in data["per_day"]] == [0] * 7
 
 
+def test_overview_covers_a_full_year(anonymous, admin_headers):
+    data = anonymous.get(OVERVIEW, headers=admin_headers, params={"days": 365}).json()
+    days = [date.fromisoformat(entry["day"]) for entry in data["per_day"]]
+    assert len(days) == 365
+    assert (days[-1] - days[0]).days == 364
+
+
 def test_days_are_moroccan_days(anonymous, activity):
     """À 23 h 30 UTC, le Maroc est déjà au lendemain (UTC+1), sauf pendant le ramadan (UTC+0)."""
     state = anonymous.app.state
