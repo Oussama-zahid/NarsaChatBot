@@ -225,7 +225,7 @@ class RagEngine:
         # (le barème des sanctions de la fiche R3 pour une question sur le téléphone)
         if not matches_intent(intent, passage.themes, aspect_suffices=True):
             return cited
-        similarity = float(self.index.vectors[row] @ query_vector)
+        similarity = float(self.index.similarities(query_vector)[row])
         summary = RetrievedPassage(
             passage, similarity, float(relevance_scores(np.array([similarity]), intent, [passage.themes])[0])
         )

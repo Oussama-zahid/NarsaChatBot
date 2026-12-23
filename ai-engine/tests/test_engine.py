@@ -167,6 +167,26 @@ def test_corrupted_or_missing_index_is_ignored(tmp_path: Path):
     assert VectorIndex.load(tmp_path, "empreinte") is None
 
 
+def test_damaged_vector_file_means_a_rebuilt_index(settings: Settings):
+    embedder = FakeEmbedder()
+    load_or_build_index(settings, embedder)
+    vectors = settings.embeddings_dir / "index.faiss"
+    vectors.write_bytes(vectors.read_bytes()[:20])
+
+    index = load_or_build_index(settings, embedder)
+
+    assert embedder.calls == 2  # fichier coupé : l'index est reconstruit au lieu d'arrêter le service
+    assert len(index) > 0
+
+
+def test_faiss_similarities_are_the_exact_cosines_in_passage_order(settings: Settings):
+    embedder = FakeEmbedder()
+    index = load_or_build_index(settings, embedder)
+    query = embedder.embed_query("Combien coûte la visite technique ?")
+
+    np.testing.assert_allclose(index.similarities(query), index.vectors @ query, atol=1e-6)
+
+
 def test_similarities_of_an_empty_index_are_empty():
     assert len(VectorIndex([], np.zeros((0, 4), dtype=np.float32), "vide").similarities(np.ones(4))) == 0
 

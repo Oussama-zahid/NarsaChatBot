@@ -50,7 +50,7 @@ Permet au Backend de vérifier que l'AI Engine est disponible et prêt.
 ```json
 {
   "status": "ok",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "index_loaded": true,
   "answer_mode": "extractive"
 }
