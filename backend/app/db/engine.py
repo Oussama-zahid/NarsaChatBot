@@ -13,6 +13,12 @@ from app.schemas.chat import ServiceHealth
 
 LOGIN_TIMEOUT_S = 3
 QUERY_TIMEOUT_S = 15
+# Connexions gardées ouvertes, et connexions en plus pendant une pointe : 40 en tout, autant que de
+# requêtes traitées en même temps (threads de FastAPI), donc aucune n'attend. Avec les 5 gardées par
+# défaut, une minute de test de charge en ouvrait 708, contre 81 ; et c'est l'ouverture qui échoue
+# en premier quand la machine manque de mémoire.
+POOL_SIZE = 20
+POOL_OVERFLOW = 20
 
 
 def database_url(settings: Settings) -> URL:
@@ -33,7 +39,11 @@ def create_db_engine(settings: Settings) -> Engine:
     url = database_url(settings)
     options: dict = {}
     if url.get_backend_name() == "mssql":
-        options["connect_args"] = {"login_timeout": LOGIN_TIMEOUT_S, "timeout": QUERY_TIMEOUT_S}
+        options.update(
+            connect_args={"login_timeout": LOGIN_TIMEOUT_S, "timeout": QUERY_TIMEOUT_S},
+            pool_size=POOL_SIZE,
+            max_overflow=POOL_OVERFLOW,
+        )
     elif url.database in (None, "", ":memory:"):
         # SQLite en mémoire (tests) : une seule connexion, sinon chacune aurait sa propre base
         options.update(poolclass=StaticPool, connect_args={"check_same_thread": False})
