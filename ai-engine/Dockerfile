@@ -49,8 +49,9 @@ RUN python -m rag.engine
 # Docker ne construit cette étape que si on la demande : l'image du service n'en contient rien.
 # Le dossier evaluation/ est monté à l'exécution (voir docker-compose.yml).
 FROM base AS evaluation
-COPY requirements-eval.txt .
-RUN pip install --only-binary :all: -r requirements-eval.txt
+# Mêmes garanties que le service : versions et empreintes fixées (voir requirements.lock plus haut)
+COPY requirements-eval.lock .
+RUN pip install --require-hashes --only-binary :all: -r requirements-eval.lock
 # Données du serveur MLflow : le volume Docker reprend le propriétaire de ce dossier
 RUN install -d -o appuser /mlflow
 USER appuser

@@ -300,6 +300,10 @@ docker run --rm -v "$PWD:/src" -w /src python:3.11-slim sh -c \
   "pip install pip-tools && pip-compile --generate-hashes --strip-extras --no-emit-index-url --output-file=requirements.lock requirements.txt"
 ```
 
+- `requirements-eval.txt` et `requirements-eval.lock` : les mêmes, pour l'image d'évaluation (RAGAS et
+  MLflow). La commande est identique, avec à la fin
+  `--output-file=requirements-eval.lock requirements.txt requirements-eval.txt`.
+
 ## Tester
 
 ```bash
