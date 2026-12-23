@@ -17,7 +17,7 @@ documentaire de référence plutôt qu'à partir des seules connaissances d'un m
 - [Équipe et responsabilités](#équipe-et-responsabilités)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
-- [Lancement en développement](#lancement-en-développement)
+- [Lancement en développement](#lancement-en-développement-sans-docker)
 - [Workflow Git](#workflow-git)
 - [Sécurité](#sécurité)
 - [Documentation](#documentation)
@@ -52,6 +52,7 @@ narsa-chatbot/
 │   └── main.py
 │
 ├── database/                 # Création de la base SQL Server (conteneur Docker)
+├── load-tests/               # Test de charge k6
 ├── docs/                     # Documentation du projet
 ├── .github/                  # Modèle de Pull Request
 ├── .gitignore
@@ -84,8 +85,9 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 | Frontend  | React 19, Vite, Tailwind CSS, React Router, Axios |
 | Backend   | Python 3.11+, FastAPI, Uvicorn, Pydantic, HTTPX, SQLAlchemy, PyJWT |
 | Base de données | SQL Server 2022 (Docker), consultable avec SQL Server Management Studio |
-| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), NumPy ; rédaction des réponses facultative : modèle local `qwen3:8b` servi par Ollama (gratuit, sur la machine) ou Claude (SDK `anthropic`, payant) ; sans modèle, passages cités |
-| Outils    | Git, GitHub Actions, Docker Compose, pytest, ruff, ESLint, Vitest, SonarCloud |
+| AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), FAISS ; rédaction des réponses facultative : modèle local `qwen3:8b` servi par Ollama (gratuit, sur la machine) ou Claude (SDK `anthropic`, payant) ; sans modèle, passages cités |
+| Qualité et évaluation | pytest, Vitest, ruff, ESLint, SonarCloud, RAGAS, MLflow, k6 |
+| Livraison | Git, GitHub Actions, Docker Compose |
 
 ---
 
@@ -172,7 +174,7 @@ payant) : sans l'un ni l'autre, l'AI Engine cite les passages trouvés (voir
 La base de connaissances (fiches des démarches) est versionnée dans `ai-engine/knowledge/`.
 Le modèle d'embeddings n'est **pas** stocké sur GitHub : l'AI Engine le télécharge lui-même,
 à une version figée, dans `ai-engine/models/` au premier démarrage, puis construit l'index
-dans `ai-engine/embeddings/` (voir [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md#gestion-des-données-et-des-modèles)).
+dans `ai-engine/embeddings/` (voir [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md#4-gestion-des-données-et-des-modèles)).
 
 ---
 
@@ -205,6 +207,16 @@ La première construction télécharge le modèle d'embeddings (135 Mo) dans l'i
 les suivantes le reprennent du cache Docker. Si [Ollama](https://ollama.com) tourne sur la machine
 avec `qwen3:8b` (`ollama pull qwen3:8b`), l'AI Engine l'utilise pour rédiger les réponses ;
 sinon il cite les passages trouvés. Détails : [ai-engine/README.md](ai-engine/README.md#modes-de-réponse).
+
+### Évaluation et test de charge
+
+Ces outils ne démarrent pas avec `docker compose up` ; ils ont leurs propres commandes :
+
+| Outil | Commande | Résultats |
+|---|---|---|
+| RAGAS | `docker compose --profile evaluation run --rm evaluation python -m evaluation.ragas_eval` | [ai-engine/evaluation/README.md](ai-engine/evaluation/README.md#métriques-ragas) |
+| MLflow | `docker compose --profile evaluation run --rm evaluation python -m evaluation.track reference`, puis http://localhost:5000 | [ai-engine/evaluation/README.md](ai-engine/evaluation/README.md#suivi-des-expériences-avec-mlflow) |
+| k6 | `docker compose --profile load run --rm k6` | [load-tests/README.md](load-tests/README.md) |
 
 ### Comptes
 
@@ -277,7 +289,7 @@ Chaque push et chaque Pull Request vers `develop` ou `main` lance
 | Backend | `ruff check`, `ruff format --check`, pytest avec couverture minimale de 90 % |
 | Frontend | eslint, vitest, build de production |
 | SonarCloud | analyse de qualité et Quality Gate ([sonar-project.properties](sonar-project.properties)), sur les Pull Requests et sur `develop` uniquement (limite du plan gratuit) |
-| Intégration | construction des images, `docker compose up` avec un vrai SQL Server, tests de fumée à travers Nginx |
+| Intégration | construction des images, `docker compose up` avec un vrai SQL Server, tests de fumée à travers Nginx, test de charge k6 d'une minute |
 
 **Une Pull Request n'est fusionnée que si tous les jobs sont verts.**
 

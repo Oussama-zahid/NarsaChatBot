@@ -28,7 +28,7 @@ Indexation (au démarrage, si une fiche a changé)
                → Résumé en arabe (resume_ar) : un passage jumeau du Résumé, indexé en arabe
                → thèmes du passage, lus dans sa section et son texte (nlp/intent.py)
                → un vecteur de 384 nombres par passage, encodé seul, préfixe « passage: » (rag/embedder.py)
-               → embeddings/index.json + vectors.npy (rag/index.py)
+               → index FAISS : embeddings/index.faiss + index.json (rag/index.py)
 
 Requête (POST /v1/query, main.py) — chaque étape est mesurée et ajoutée à la trace
   langue de la réponse : celle demandée, ou détectée (arabe, anglais, sinon français)
@@ -37,7 +37,7 @@ Requête (POST /v1/query, main.py) — chaque étape est mesurée et ajoutée à
      → réécriture pour la recherche : darija traduite (« tomobil » → voiture, « الطوموبيل »),
        fautes de frappe corrigées sur les mots de la base (« otoroute » → autoroute) (nlp/rewrite.py)
      → intention : thèmes de la question (« téléphone » + « sanctions ») (nlp/intent.py)
-     → vecteur, préfixe « query: » → similarité cosinus avec chaque passage
+     → vecteur, préfixe « query: » → similarité cosinus avec chaque passage (FAISS)
      → reclassement : jusqu'à +0,02 pour un passage qui traite du sujet (rag/ranking.py)
        → 5 passages les plus pertinents ; un jumeau arabe trouvé est remplacé par la section
          française de sa fiche qui traite du sujet (« حزام السلامة » → R2, Ceinture)
@@ -88,6 +88,18 @@ reçoivent la réponse extractive. Pour s'en passer avec Docker : `OLLAMA_URL= d
 (Git Bash), ou laisser Ollama arrêté. Comparaison avec le mode extractif et choix du réglage :
 [`evaluation/README.md`](evaluation/README.md#modèle-local-et-réponse-hybride-version-0100-22-décembre-2026).
 
+#### Mémoire utilisée par Ollama
+
+Ollama garde en mémoire vive un cache des questions déjà lues, 8 Go au plus par défaut : 13,5 Go
+mesurés pour son processus après une centaine d'appels. Sur une machine de 16 Go, tout ralentit. Ce
+cache ne sert presque pas ici. Pour le désactiver (Windows, PowerShell), puis quitter et relancer Ollama :
+
+```powershell
+[Environment]::SetEnvironmentVariable('LLAMA_ARG_CACHE_RAM', '0', 'User')
+```
+
+Le processus reste alors à 7 Go (vérifié sur 11 questions différentes, Ollama 0.40.25).
+
 **Activer Claude.** Créer une clé sur [platform.claude.com](https://platform.claude.com) (compte
 Claude Console, distinct d'un abonnement claude.ai, avec des crédits), puis :
 
@@ -112,7 +124,7 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
 | `config.py` | Configuration (variables d'environnement ou `.env`, voir `.env.example`) |
 | `nlp/` | Nettoyage du Markdown, détection de la langue, découpage en passages, thèmes de la question et des passages (`intent.py`), réécriture de la question : darija et fautes de frappe (`rewrite.py`) |
 | `rag/` | Chargement des fiches, embeddings, index, reclassement par thème (`ranking.py`), moteur et trace (`engine.py`), réponse extractive recomposée (`answer.py`) ou rédigée par Claude ou par le modèle local, avec ses contrôles (`generator.py`), sources des fiches (`fiches.py`), lexique (`glossary.py`), conseils de prévention (`advice.py`, `knowledge/conseils.yml`) |
-| `evaluation/` | Jeux de questions annotées (dev 89, test 91) et mesure de la recherche, des réponses, de la fiabilité et de la latence |
+| `evaluation/` | Jeux de questions annotées (dev 89, test 91, test2 45), mesure de la recherche, des réponses, de la fiabilité et de la latence, métriques RAGAS et suivi MLflow |
 | `tests/` | Tests automatiques (faux modèle d'embeddings : rapides et sans téléchargement) |
 
 ## Choix techniques
@@ -124,9 +136,15 @@ pertinent ne déclenchent aucun appel. L'évaluation (`evaluation/`) n'appelle j
   questions du jeu test, contre 45 % (détails et pistes écartées : [`evaluation/README.md`](evaluation/README.md)).
 - **onnxruntime + tokenizers, sans PyTorch ni fastembed** : image Docker légère, et fastembed charge
   un module natif (`mmh3`) bloqué par certaines politiques de sécurité Windows.
-- **numpy plutôt qu'une base vectorielle** : 485 passages (431 en français, plus le jumeau arabe
-  du Résumé de chacune des 54 fiches) tiennent en mémoire ; la recherche
-  elle-même prend moins d'une milliseconde.
+- **FAISS, avec un index exact** (`IndexFlatIP`, `rag/index.py`) : 485 passages (431 en français,
+  plus le jumeau arabe du Résumé de chacune des 54 fiches) tiennent en mémoire, et les comparer tous
+  à la question prend moins d'une milliseconde. Les index approchés de FAISS (IVF, HNSW) vont plus
+  vite sur des dizaines de milliers de passages, mais peuvent en manquer un bon. Pas de serveur de
+  base vectorielle à installer : l'index est un fichier de l'image Docker. Il remplace un calcul numpy
+  équivalent (version 0.11.0) : mêmes réponses aux 225 questions d'évaluation.
+- **Pas de LangChain** : chaque étape (réécriture, thèmes, seuil, contrôle de pertinence, contrôle des
+  nombres) est propre au projet, testée et chronométrée dans la trace. Un cadre générique
+  n'en remplacerait aucune, et ajouterait des dizaines de dépendances au service.
 - **Chaque passage encodé seul** (`rag/embedder.py`) : le modèle quantifié calcule ses échelles sur
   tout le lot, si bien qu'un passage encodé avec d'autres recevait un vecteur qui dépendait de ses
   voisins (jusqu'à 0,006 de score). Ajouter une fiche déplaçait les autres et brouillait les mesures
@@ -289,5 +307,8 @@ cd ai-engine
 pytest --cov=.                  # tests (faux Claude, aucun appel réseau ; tests du vrai modèle, dont la non-régression
                                 #  des 8 questions et 2 questions hors base de tests/test_regression.py, ignorés s'il est absent)
 ruff check . && ruff format --check .
-python -m evaluation.evaluate   # qualité de la recherche avec le vrai modèle (jeux dev et test)
+python -m evaluation.evaluate   # qualité de la recherche avec le vrai modèle (trois jeux)
 ```
+
+RAGAS et MLflow ont leur propre image Docker (`requirements-eval.txt`, étape `evaluation` du
+Dockerfile) : voir [`evaluation/README.md`](evaluation/README.md#métriques-ragas).

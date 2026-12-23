@@ -85,11 +85,11 @@ Base de données : SQL Server 2022, dans un conteneur Docker dont la création e
 |---------|------|
 | `knowledge/` | Base de connaissances : fiches Markdown des démarches routières, avec sources et niveaux de preuve — **versionnée** ([README](../ai-engine/knowledge/README.md)) |
 | `data/` | Documents sources bruts et traités — **non versionné** |
-| `embeddings/` | Génération des vecteurs et index — **artefacts non versionnés** |
+| `embeddings/` | Index vectoriel FAISS et passages — **artefacts non versionnés** |
 | `rag/` | Pipeline : recherche des passages pertinents + génération de la réponse |
 | `nlp/` | Prétraitement : nettoyage, normalisation, détection de langue, découpage |
 | `models/` | Poids des modèles — **non versionné** |
-| `evaluation/` | Jeux de questions de test, métriques de qualité |
+| `evaluation/` | Jeux de questions de test, métriques de qualité, RAGAS, suivi des expériences avec MLflow |
 | `main.py` | Point d'entrée du service |
 
 Pipeline RAG implémenté (détails et choix : [ai-engine/README.md](../ai-engine/README.md)) :
@@ -97,13 +97,13 @@ Pipeline RAG implémenté (détails et choix : [ai-engine/README.md](../ai-engin
 ```text
 Indexation (au démarrage si une fiche a changé ; dans l'image Docker, à sa construction)
   fiches (knowledge/) → nettoyage du Markdown, passages de 100 mots au plus (nlp/)
-           → embeddings multilingual-e5-small, en local (rag/embedder.py) → index (embeddings/)
+           → embeddings multilingual-e5-small, en local (rag/embedder.py) → index FAISS (embeddings/)
 
 Requête (en ligne) — chaque étape est mesurée et ajoutée à la trace
   question → langue (fr/ar/en), salutation ? (nlp/)
            → réécriture pour la recherche : darija traduite, fautes corrigées (nlp/rewrite.py)
            → sujets de la question (téléphone, ceinture, sanctions…) (nlp/intent.py)
-           → embedding → 5 passages les plus proches, reclassés selon le sujet
+           → embedding → 5 passages les plus proches (FAISS), reclassés selon le sujet
            → seuil de score + vocabulaire du domaine + contrôle de pertinence → sinon « rien trouvé »
            → réponse extractive recomposée : réponse directe, lignes du sujet seulement, exemple,
              conseil de prévention sourcé, sources (mode par défaut)
@@ -113,7 +113,7 @@ Requête (en ligne) — chaque étape est mesurée et ajoutée à la trace
            → réponse + sources + trace (X-Request-ID, étapes, durées, passages)
 ```
 
-La qualité de la recherche est mesurée sur deux jeux de questions annotées
+La qualité est mesurée sur trois jeux de questions annotées, avec des métriques maison et RAGAS
 ([ai-engine/evaluation/README.md](../ai-engine/evaluation/README.md)).
 
 ## 3. Indépendance des modules
