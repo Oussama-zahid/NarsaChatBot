@@ -3,6 +3,7 @@ id: "I1"
 titre: "Première immatriculation d'un véhicule neuf acheté au Maroc"
 titre_ar: "التسجيل الأول لمركبة جديدة مشتراة في المغرب"
 titre_en: "First registration of a new vehicle bought in Morocco"
+resume_ar: "الوكيل (عند الشراء نقدا) أو مؤسسة التمويل (عند الشراء بالقرض) هو من يودع ملف ترقيم المركبة الجديدة على المنصة المعلوماتية للوكالة. تسير المركبة أولا بتصريح مؤقت WW صالح 30 يوما غير قابل للتمديد. تتوقف الرسوم على القوة الجبائية."
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -66,6 +67,8 @@ sources:
 - La WW permet de circuler 30 jours sans prorogation. Le contrôle technique ne s'applique pas sous WW (arrêté 2711-10, art. 38). **[Texte reproduit]**
 
 **Où.** Service provincial ou préfectoral de la NARSA dont relève l'acheteur, via la plateforme des concessionnaires.
+
+**Exemple.** Sara achète à crédit une voiture neuve de 6 CV. Le concessionnaire lui remet une déclaration WW pour circuler 30 jours, et la banque dépose le dossier sur la plateforme de la NARSA. D'après le barème, les droits d'immatriculation s'élèvent à 4 305 DH.
 
 **Textes de référence.** Arrêté 2711-10, art. 2, 4 et 38 ; loi 52-05, art. 59 et 60.
 

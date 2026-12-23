@@ -5,7 +5,7 @@ Index de recherche généré à partir des fiches de `knowledge/` (voir `rag/ind
 | Fichier | Contenu |
 |---|---|
 | `index.json` | les passages (texte, fiche, section, lien) et l'empreinte des données utilisées |
-| `vectors.npy` | un vecteur de 384 nombres par passage |
+| `index.faiss` | l'index FAISS : un vecteur de 384 nombres par passage |
 
 **Le contenu de ce dossier n'est pas versionné** : ce sont des artefacts
 **régénérables**. On versionne le code qui les produit, pas le résultat.

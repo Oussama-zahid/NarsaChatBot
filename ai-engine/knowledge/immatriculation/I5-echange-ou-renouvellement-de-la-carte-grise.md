@@ -3,6 +3,7 @@ id: "I5"
 titre: "Échange ou renouvellement de la carte grise"
 titre_ar: "تبديل أو تجديد البطاقة الرمادية"
 titre_en: "Exchange or renewal of the registration certificate"
+resume_ar: "يشمل تبديل البطاقة الرمادية خمس حالات: انتهاء صلاحية الحامل (10 سنوات)، أو تلف البطاقة، أو تغيير الهوية، أو تعديل تقني للمركبة مع محضر مصادقة فردية، أو رفع اليد بعد سداد القرض. يكلف رسما ثابتا قدره 305 أو 405 دراهم. يجب التصريح بتغيير العنوان أو الهوية داخل شهر."
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -41,6 +42,8 @@ Il coûte un droit fixe de **305 ou 405 DH**. Un changement d'adresse ou d'ident
 - En cas de transformation, homologation à titre isolé : **1 200, 2 700 ou 1 020 DH**.
 
 **Délais.** Changement d'adresse ou d'identité à déclarer **dans le mois** (loi 52-05, art. 58 ; arrêté 2711-10, art. 18). **[Texte reproduit]**
+
+**Exemple.** Khadija a fini de rembourser le crédit de sa voiture. Elle dépose en agence Barid la formule, l'original de la carte grise et la mainlevée, puis paie le droit fixe (305 ou 405 DH selon le cas). Elle reçoit un récépissé de 60 jours. Si elle déménage, elle doit aussi déclarer sa nouvelle adresse dans le mois.
 
 **Textes de référence.** Loi 52-05, art. 58 et 118 ; arrêté 2711-10, art. 18.
 

@@ -3,6 +3,7 @@ id: "G5"
 titre: "Échange d'un permis étranger (MRE et étrangers résidents)"
 titre_ar: "تبديل رخصة أجنبية (مغاربة العالم والأجانب المقيمون)"
 titre_en: "Exchanging a foreign licence (Moroccans abroad and foreign residents)"
+resume_ar: "تسمح رخصة السياقة الأجنبية الصالحة بالسياقة في المغرب لمدة سنة كحد أقصى ابتداء من الاستقرار. بعد ذلك يجب اجتياز الرخصة المغربية أو تبديل الرخصة الأجنبية. يكلف التبديل 700 درهم، ويُودع الطلب لدى المصلحة الإقليمية أو العمالية للوكالة، التي تسلم رخصة مؤقتة صالحة 60 يوما خلال التحقق من صحة الرخصة."
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -62,6 +63,8 @@ Les diplomates et consuls accrédités relèvent de règles particulières (déc
 - Délai total de traitement : non trouvé.
 
 **Où.** Service provincial ou préfectoral de la NARSA. L'échange ne figure **pas** parmi les services d'E-ROKHSATI.
+
+**Exemple.** Leïla, Marocaine résidant en France, revient s'installer définitivement au Maroc avec son permis français. Elle peut conduire avec pendant 1 an au plus. Pour l'échanger, elle paie 700 DH à une perception de la TGR, puis dépose son dossier au service de la NARSA de sa province, avec l'original du permis. Elle reçoit un permis provisoire de 60 jours pendant la vérification.
 
 **Textes de référence.**
 - Loi 52-05, art. 1 à 3 ; décret 2-10-311, art. 9 à 11.

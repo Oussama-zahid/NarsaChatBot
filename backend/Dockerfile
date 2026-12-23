@@ -1,7 +1,7 @@
 # Image du Backend FastAPI — NARSA Chatbot
 #
 # Construction :  docker build -t narsa-backend ./backend
-# Lancement    :  docker run -p 8000:8000 -e AI_ENGINE_URL=http://hote:8001 narsa-backend
+# Lancement    :  docker compose up (à la racine) : le Backend a besoin de SQL Server
 
 FROM python:3.11-slim
 
@@ -27,9 +27,9 @@ EXPOSE 8000
 
 # Sain si le Backend répond (200 même quand l'AI Engine est indisponible).
 # --timeout > AI_ENGINE_HEALTH_TIMEOUT (3 s), car /health interroge l'AI Engine.
-HEALTHCHECK --interval=30s --timeout=6s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=6s --start-period=20s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/chat/health', timeout=5)"
 
-# Un seul processus : le stockage des conversations est en mémoire,
-# plusieurs workers auraient chacun leur propre copie.
+# Un seul processus : le compteur d'essais de connexion est en mémoire
+# (app/services/attempt_limiter.py), plusieurs workers auraient chacun le leur.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

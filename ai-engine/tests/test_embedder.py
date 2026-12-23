@@ -49,3 +49,17 @@ def test_question_is_closer_to_the_passage_that_answers_it_in_any_language(embed
 def test_long_texts_are_truncated_instead_of_failing(embedder):
     assert embedder.embed_passages(["mot " * (settings.embedding_max_tokens * 3)]).shape == (1, 384)
     assert embedder.embed_passages([]).shape[0] == 0
+
+
+def test_a_passage_gets_the_same_vector_alone_or_with_others(embedder):
+    texts = [
+        "Visite technique annuelle des voitures de plus de cinq ans.",
+        "Le permis de conduire est valable 10 ans ; son renouvellement se demande en ligne sur E-ROKHSATI.",
+        "Amende de 2e classe.",
+    ]
+
+    together = embedder.embed_passages(texts)
+    alone = np.vstack([embedder.embed_passages([text]) for text in texts])
+
+    # Ajouter une fiche à la base ne doit pas changer les vecteurs des autres
+    np.testing.assert_allclose(together, alone, atol=1e-6)

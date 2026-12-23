@@ -37,12 +37,48 @@ class Source(BaseModel):
     url: str | None = None
 
 
+class TraceStep(BaseModel):
+    # analysis : langue, relance, réécriture, sujets ; embedding : vecteur de la question ;
+    # retrieval : similarité et reclassement ; validation : seuil, domaine, pertinence ;
+    # selection : passages cités ; generation : réponse extractive ou rédigée par Claude
+    name: Literal["analysis", "embedding", "retrieval", "validation", "selection", "generation"]
+    duration_ms: float = Field(ge=0)
+
+
+class TracePassage(BaseModel):
+    document: str
+    section: str
+    score: float = Field(ge=0, le=1)
+    cited: bool  # a servi à construire la réponse
+
+
+class QueryTrace(BaseModel):
+    """Ce que l'AI Engine a réellement fait : seules les étapes exécutées sont listées, avec leur durée mesurée."""
+
+    request_id: str
+    search_query: str  # texte réellement cherché : relance complétée, darija traduite, fautes corrigées
+    rewritten: bool
+    themes: list[str]
+    outcome: Literal["small_talk", "answered", "not_found", "off_topic"]
+    answer_mode: Literal["extractive", "generative"]
+    # Modèle qui a rédigé la réponse (« qwen3:8b ») ; absent en mode extractif
+    model: str | None = None
+    min_score: float
+    retrieved: int
+    above_threshold: int
+    on_topic: int
+    passages: list[TracePassage]
+    steps: list[TraceStep]
+    total_ms: float
+
+
 class QueryResponse(BaseModel):
     answer: str
     sources: list[Source]
     language: str
     confidence: float | None = Field(ge=0, le=1)
     processing_time_ms: int
+    trace: QueryTrace | None = None
 
 
 class HealthResponse(BaseModel):

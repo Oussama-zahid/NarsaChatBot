@@ -39,6 +39,35 @@
 {"question": "ما هو السن الأدنى للحصول على رخصة السياقة؟", "expected": ["P1"]}
 {"question": "How can I exchange my foreign driving licence in Morocco?", "expected": ["G5"]}
 {"question": "How do I pay a speed camera fine?", "expected": ["R5"]}
+{"question": "Quelle est la distance de sécurité sur autoroute ?", "expected": ["R11", "R2"], "facts": ["distance de securite suffisante"]}
+{"question": "Quelle est la vitesse maximale sur autoroute ?", "expected": ["R2"], "facts": ["120 km/h"]}
+{"question": "Quelle est la sanction pour utilisation du téléphone au volant ?", "expected": ["R3", "R4", "G7"], "facts": ["telephone tenu en main", "500 a 1 000 dh"]}
+{"question": "Que faire en cas d'accident avec blessés ?", "expected": ["R10"], "facts": ["alerter les secours|appeler les secours", "deplacer"]}
+{"question": "Quelle est la distance de sécurité à respecter entre deux véhicules sur autoroute ?", "expected": ["R11", "R2"], "facts": ["distance de securite suffisante"]}
+{"question": "Quelles sont les sanctions en cas d'utilisation du téléphone portable au volant ?", "expected": ["R3", "R4", "G7"], "facts": ["telephone tenu en main", "500 a 1 000 dh"]}
+{"question": "Quelle est la vitesse maximale autorisée sur autoroute au Maroc ?", "expected": ["R2"], "facts": ["120 km/h"]}
+{"question": "Que faire en cas d'accident avec des blessés ?", "expected": ["R10"], "facts": ["alerter les secours|appeler les secours", "deplacer"]}
+{"question": "Quelle est la différence entre une contravention et un délit ?", "expected": ["R3"], "facts": ["tribunal", "trois classes"]}
+{"question": "Est-il obligatoire de porter la ceinture de sécurité ?", "expected": ["R2"], "facts": ["obligatoire a l'avant", "arriere hors agglomeration"]}
+{"question": "Quelle est la signification d'un panneau STOP ?", "expected": ["R12"], "facts": ["temps d'arret|marquer l'arret", "ceder le passage"]}
+{"question": "Wach téléphone f yeddi f tomobil mamnou3 ?", "expected": ["R2", "R3"], "facts": ["tenir en main|tenu en main"]}
+{"question": "Un piéton engagé sur un passage piéton est-il prioritaire ?", "expected": ["R2"], "facts": ["pieton engage"]}
+{"question": "Quelle amende risque un piéton qui ne respecte pas le code de la route ?", "expected": ["R3"], "facts": ["20 a 50 dh"]}
+{"question": "Le casque est-il obligatoire à moto ?", "expected": ["R2"], "facts": ["casque homologue"]}
+{"question": "Combien de points perd-on pour conduire une moto sans casque ?", "expected": ["G7"], "facts": ["moto sans casque"]}
+{"question": "À partir de quel âge un enfant peut-il s'asseoir à l'avant ?", "expected": ["R2"], "facts": ["10 ans"]}
+{"question": "Quelle est l'amende pour non-port de la ceinture ?", "expected": ["R3"], "facts": ["500 a 1 000 dh|2e classe"]}
+{"question": "Que risque-t-on en grillant un feu rouge ?", "expected": ["R3", "G7", "R12"], "facts": ["1re classe|700 a 1 400"]}
+{"question": "Que signifie un feu rouge clignotant ?", "expected": ["R12"], "facts": ["arret absolu"]}
+{"question": "A-t-on le droit de franchir une ligne continue ?", "expected": ["R12"], "facts": ["franchir ou chevaucher"]}
+{"question": "Ch7al l'amende dyal la ceinture ?", "expected": ["R3"], "facts": ["500 a 1 000"]}
+{"question": "chhal lvitesse maximale f l'autoroute ?", "expected": ["R2"], "facts": ["120 km/h"]}
+{"question": "واش التيليفون فاليد ممنوع فالطوموبيل؟", "expected": ["R2", "R3"], "facts": ["tenir en main|tenu en main"]}
+{"question": "شحال كتخلص الفيزيت تكنيك ديال الطوموبيل؟", "expected": ["C5"], "facts": ["200 dh"]}
+{"question": "vitese maximal sur otoroute", "expected": ["R2"], "facts": ["120 km/h"]}
+{"question": "renouvlement du permi de conduir", "expected": ["G1"], "facts": ["10 ans"]}
+{"question": "amande pour exces de vites", "expected": ["R3", "R4"]}
+{"question": "carte grisse perdu que faire", "expected": ["I4"], "facts": ["duplicata"]}
 {"question": "Quelle est la recette du couscous ?", "expected": []}
 {"question": "Quel temps fera-t-il demain à Rabat ?", "expected": []}
 {"question": "Comment ouvrir un compte bancaire au Maroc ?", "expected": []}
@@ -55,3 +84,6 @@
 {"question": "مرحبا، كيف حالك؟", "expected": []}
 {"question": "What is the weather like in Paris?", "expected": []}
 {"question": "Comment demander une bourse d'études ?", "expected": []}
+{"question": "Donne-moi une information qui ne figure pas dans ta base documentaire.", "expected": []}
+{"question": "Quel siège auto choisir pour un bébé ?", "expected": []}
+{"question": "Quelle est la meilleure marque de pneus pour l'été ?", "expected": []}

@@ -1,7 +1,7 @@
 /** Implémentation RÉELLE (REST) de la gestion des conversations. */
 import { api } from '../api';
 import { ENDPOINTS } from '../endpoints';
-import { toConversation, toMessage, unwrapList } from './mappers';
+import { toConversation, toFeedback, toFeedbackPayload, toMessage, unwrapList } from './mappers';
 
 export const httpConversationApi = {
   async list({ signal } = {}) {
@@ -21,5 +21,13 @@ export const httpConversationApi = {
 
   async remove(conversationId, { signal } = {}) {
     await api.delete(ENDPOINTS.conversation(conversationId), { signal });
+  },
+
+  /** Enregistre l'avis (👍 / 👎, signalement) sur une réponse ; renvoie l'avis enregistré. */
+  async setFeedback(conversationId, messageId, feedback, { signal } = {}) {
+    const { data } = await api.put(ENDPOINTS.messageFeedback(conversationId, messageId), toFeedbackPayload(feedback), {
+      signal,
+    });
+    return toFeedback(data?.feedback);
   },
 };

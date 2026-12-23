@@ -3,6 +3,7 @@ id: "N5"
 titre: "Payer une démarche : TGR, code multicanal, timbre électronique"
 titre_ar: "أداء رسوم إجراء: الخزينة العامة، الرمز متعدد القنوات، الطابع الإلكتروني"
 titre_en: "Paying for a procedure: TGR, multichannel code, electronic stamp"
+resume_ar: "لا توجد طريقة أداء واحدة، والمرجع هو صفحة كل مسطرة. توجد ثلاث قنوات: قباضة الخزينة العامة للمملكة مقابل وصل يُرفق بالملف (ملف الامتحان، نظير الرخصة وتبديلها)، ورمز الأداء متعدد القنوات على E-ROKHSATI، والأداء الإلكتروني لرسوم التمبر الخاصة بالمركبات على tax.gov.ma منذ 2020."
 domaine: "narsa"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -29,6 +30,8 @@ sources:
 - Les amendes se paient selon la fiche R5.
 
 **Consigne.** Ne pas affirmer « payez par e-timbre » en général. Ne pas reprendre les montants d'un site privé qui annonce 250 DH pour un permis et 150 DH pour un duplicata de carte grise.
+
+**Exemple.** Pour échanger son permis étranger, Anas paie 700 DH à une perception de la TGR et joint le reçu à son dossier. Pour renouveler son permis sur E-ROKHSATI, il paie plutôt avec le code de paiement multicanal.
 
 **Points incertains.**
 - La vente de timbres électroniques chez les buralistes n'est confirmée par aucune source officielle.

@@ -65,6 +65,8 @@ sources:
 
 **Frais.** La visite technique coûte 300 DH ([Guide](https://example.org/tarifs)). **[Secondaire]**
 
+**Exemple.** Karim, dont la voiture a six ans, la présente chaque année et paie 300 DH.
+
 **Sources (consultées le 2026-12-17).** [Guide](https://example.org/tarifs)
 """
 

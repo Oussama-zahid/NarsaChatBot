@@ -1,7 +1,9 @@
-"""Faux AI Engine pour les essais manuels du Backend, conforme à docs/API_CONTRACT.md (v1.0).
+"""Faux AI Engine pour les essais manuels du Backend, conforme à docs/API_CONTRACT.md (v1.3).
 
 Ce n'est PAS l'AI Engine : aucune recherche ni génération, juste des réponses fixes
 au bon format, pour tester l'intégration avant que le vrai service soit prêt.
+Il ne renvoie volontairement pas de `trace` : aucune étape de recherche n'est exécutée,
+le Frontend n'affiche donc aucune étape.
 
 Lancement (depuis backend/) :
     python scripts/mock_ai_engine.py            # écoute sur http://localhost:8001

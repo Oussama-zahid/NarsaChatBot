@@ -1,6 +1,7 @@
 /** Implémentation SIMULÉE des conversations — même interface que http/conversationApi.js. */
 import { createId } from '@/utils/id';
 import { ApiError, ERROR_CODES } from '../errors';
+import { toFeedback, toFeedbackPayload } from '../http/mappers';
 import { mockDb } from './mockDatabase';
 import { delay, randomBetween } from './mockUtils';
 
@@ -28,5 +29,12 @@ export const mockConversationApi = {
     if (!mockDb.deleteConversation(conversationId)) {
       throw new ApiError(ERROR_CODES.NOT_FOUND, { status: 404 });
     }
+  },
+
+  async setFeedback(conversationId, messageId, feedback, { signal } = {}) {
+    await delay(randomBetween(120, 250), signal);
+    const updated = mockDb.updateMessage(conversationId, messageId, { feedback: toFeedbackPayload(feedback) });
+    if (!updated) throw new ApiError(ERROR_CODES.NOT_FOUND, { status: 404 });
+    return toFeedback(updated.feedback);
   },
 };

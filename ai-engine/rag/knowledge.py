@@ -26,6 +26,9 @@ class Document:
     # Facultatifs : titre traduit, indexé pour les questions en arabe et en anglais
     titre_ar: str = ""
     titre_en: str = ""
+    # Facultatif : Résumé de la fiche en arabe, indexé avec le Résumé et affiché en tête d'une
+    # réponse en arabe (traduction non officielle : chiffres et articles repris de la fiche)
+    resume_ar: str = ""
 
     @property
     def label(self) -> str:
@@ -72,4 +75,5 @@ def _read(path: Path) -> Document:
         body=match.group(2),
         titre_ar=str(meta.get("titre_ar") or ""),
         titre_en=str(meta.get("titre_en") or ""),
+        resume_ar=str(meta.get("resume_ar") or ""),
     )

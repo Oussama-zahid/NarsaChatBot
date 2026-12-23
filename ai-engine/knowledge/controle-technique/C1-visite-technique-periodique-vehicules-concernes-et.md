@@ -3,6 +3,7 @@ id: "C1"
 titre: "Visite technique périodique : véhicules concernés et périodicité"
 titre_ar: "الفحص التقني الدوري: المركبات المعنية والدورية"
 titre_en: "Periodic technical inspection: vehicles concerned and frequency"
+resume_ar: "كل مركبة خاضعة للترقيم تخضع لفحص تقني دوري. السيارة الخاصة تجري أول فحص خلال الأشهر الستة السابقة لبلوغها 5 سنوات، ثم كل سنة. سيارات الأجرة ومركبات الكراء ونقل المسافرين ومدارس تعليم السياقة تُفحص كل 6 أشهر. الشاحنات من 3,5 طن فما فوق تُفحص كل سنة منذ أول سير لها."
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -35,6 +36,8 @@ sources:
 **Délais.** Une fois l'échéance passée, le véhicule ne circule que pour aller au garage ou au centre ([NARSA, 08/04/2025](https://narsa-securiteroutiere.ma/fr/le-controle-technique-des-vehicules-une-mesure-indispensable/)). **[Officiel]**
 
 **Où.** Tout centre agréé pour la catégorie du véhicule, quel que soit le lieu d'immatriculation.
+
+**Exemple.** Salma a mis sa voiture en circulation en mars 2022. Elle passe sa première visite dans les 6 mois avant mars 2027, puis chaque année. Un taxi, lui, passe la visite tous les 6 mois dès sa mise en circulation.
 
 **Textes de référence.**
 - Loi 52-05, art. 66 à 69.

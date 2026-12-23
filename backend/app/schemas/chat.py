@@ -45,6 +45,8 @@ class ChatMetadata(BaseModel):
     language: str | None = None
     confidence: float | None = None
     processing_time_ms: int | None = None
+    # Même identifiant dans les journaux du Backend et de l'AI Engine (en-tête X-Request-ID)
+    request_id: str | None = None
 
 
 class ChatMessageResponse(BaseModel):
@@ -68,6 +70,7 @@ class ServiceHealth(BaseModel):
 class HealthServices(BaseModel):
     backend: ServiceHealth
     ai_engine: ServiceHealth
+    database: ServiceHealth
 
 
 class HealthResponse(BaseModel):

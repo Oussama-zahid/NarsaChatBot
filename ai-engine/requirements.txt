@@ -12,8 +12,7 @@ pydantic-settings>=2.2
 # Lecture de l'en-tête YAML des fiches de knowledge/
 pyyaml>=6.0
 
-# Recherche : embeddings multilingues calculés en local, puis similarité cosinus avec numpy
-# (quelques centaines de passages : pas besoin de base vectorielle).
+# Recherche : embeddings multilingues calculés en local, puis similarité cosinus avec FAISS.
 #   onnxruntime     exécute le modèle au format ONNX, sans PyTorch
 #   tokenizers      découpe le texte en tokens, comme à l'entraînement du modèle
 #   huggingface-hub télécharge le modèle, à une version figée, dans models/
@@ -21,6 +20,8 @@ onnxruntime>=1.17
 # API 1.x (Tokenizer.compile) : différente des versions 0.x
 tokenizers>=1.0,<2
 huggingface-hub>=0.23
+#   faiss-cpu       index vectoriel de Meta (licence MIT), recherche exacte
+faiss-cpu>=1.12
 numpy>=1.26
 
 # Rédaction des réponses par Claude (facultative : sans clé LLM_API_KEY, mode extractif).

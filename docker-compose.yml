@@ -1,12 +1,13 @@
 # NARSA Chatbot — lancement complet en une commande
 #
+#   cp .env.example .env             une seule fois, puis remplacer les valeurs « à-changer »
 #   docker compose up --build        puis ouvrir http://localhost:8080
 #   docker compose down              arrêt
 #
-# Réseau interne : frontend (Nginx) → backend:8000 → ai-engine:8001
-# Seuls le Frontend (8080) et, en local uniquement, le Backend (8000) sont exposés.
-# Variables facultatives (fichier .env à la racine ou environnement) :
-#   FRONTEND_PORT (8080), BACKEND_PORT (8000), LOG_LEVEL (INFO), AI_ENGINE_TIMEOUT (25)
+# Réseau interne : frontend (Nginx) → backend:8000 → ai-engine:8001 et sqlserver:1433
+# Seul le Frontend (8080) est exposé au réseau. Le Backend (8000) et SQL Server (14333, pour SSMS)
+# ne le sont que sur cette machine.
+# Variables obligatoires et facultatives : voir .env.example.
 
 name: narsa-chatbot
 
@@ -33,12 +34,61 @@ services:
       AI_ENGINE_TIMEOUT: ${AI_ENGINE_TIMEOUT:-25}
       # Le navigateur passe par Nginx (même origine) ; utile seulement pour un appel direct
       CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-8080}
+      DB_HOST: sqlserver
+      DB_PORT: "1433"
+      DB_PASSWORD: ${DB_PASSWORD:?à définir dans le fichier .env (voir .env.example)}
+      JWT_SECRET: ${JWT_SECRET:?à définir dans le fichier .env (voir .env.example)}
+      # Vide : personne ne peut s'inscrire comme administrateur
+      ADMIN_SIGNUP_CODE: ${ADMIN_SIGNUP_CODE:-}
+    # Conteneur voisin arrêté : Docker mettrait 8 s à répondre que son nom n'existe pas,
+    # et une panne de la base serait signalée au bout de 16 s
+    dns_opt:
+      - timeout:1
+      - attempts:1
     ports:
       # 127.0.0.1 : accessible depuis cette machine (Swagger /docs, k6), pas depuis le réseau
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
+      # Sans la base, aucun compte : le Backend l'attend
+      sqlserver:
+        condition: service_healthy
       # Pas « service_healthy » : le Backend démarre et signale l'AI Engine comme « down »
-      - ai-engine
+      ai-engine:
+        condition: service_started
+    restart: unless-stopped
+
+  # Base de données : comptes, conversations, questions et avis. À consulter avec SSMS :
+  #   serveur « localhost,14333 », authentification SQL Server, compte « sa » ou « narsa_app »,
+  #   cocher « Certificat de serveur de confiance ».
+  # Les données sont dans le volume « sqlserver-data » : « docker compose down » les garde,
+  # « docker compose down --volumes » les efface.
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Démarre SQL Server, puis crée la base et le compte de l'application (database/init.sql)
+    entrypoint: ["/bin/bash", "/database/entrypoint.sh"]
+    environment:
+      # Utiliser cette image vaut acceptation du contrat de licence de SQL Server
+      ACCEPT_EULA: "Y"
+      # Édition gratuite, y compris en production (base limitée à 10 Go)
+      MSSQL_PID: Express
+      # Laisse de la mémoire à l'AI Engine et au modèle local
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?à définir dans le fichier .env (voir .env.example)}
+      DB_PASSWORD: ${DB_PASSWORD:?à définir dans le fichier .env (voir .env.example)}
+    volumes:
+      - ./database:/database:ro
+      - sqlserver-data:/var/opt/mssql
+    ports:
+      - "127.0.0.1:${SQLSERVER_PORT:-14333}:1433"
+    healthcheck:
+      # Sain quand le compte de l'application ouvre sa base, donc une fois init.sql terminé
+      test:
+        - CMD-SHELL
+        - SQLCMDPASSWORD="$$DB_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -l 3 -S localhost -U narsa_app -d NarsaChatbot -Q "SELECT 1"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
     restart: unless-stopped
 
   # AI Engine : recherche dans les fiches de ai-engine/knowledge (voir ai-engine/README.md).
@@ -54,6 +104,76 @@ services:
         required: false
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Modèle local servi par Ollama sur la machine hôte (ollama pull qwen3:8b) : réponse rédigée,
+      # suivie des extraits des fiches. Ollama absent : réponses extractives, comme avant.
+      # Pour s'en passer : OLLAMA_URL= docker compose up --build -d
+      OLLAMA_URL: ${OLLAMA_URL-http://host.docker.internal:11434}
+    # Docker Desktop connaît déjà host.docker.internal ; Docker sous Linux a besoin de cette ligne
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     expose:
       - "8001"
     restart: unless-stopped
+
+  # --- Outils, jamais démarrés par « docker compose up » (profils) ----------------------------
+
+  # Évaluation du RAG avec RAGAS et suivi MLflow (voir ai-engine/evaluation/README.md) :
+  #   docker compose --profile evaluation run --rm evaluation python -m evaluation.ragas_eval
+  evaluation:
+    profiles: [evaluation]
+    build: &evaluation-build
+      context: ./ai-engine
+      target: evaluation
+    image: narsa-chatbot-evaluation
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL-http://host.docker.internal:11434}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Scripts et questions, et leurs résultats dans evaluation/results/ (non versionné)
+      - ./ai-engine/evaluation:/app/evaluation
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+  # Serveur MLflow, démarré avec la première évaluation : http://localhost:5000
+  # Ses données sont dans un volume Docker : SQLite est très lent sur un dossier Windows partagé.
+  mlflow:
+    profiles: [evaluation]
+    build: *evaluation-build
+    image: narsa-chatbot-evaluation
+    command: >-
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1
+      --allowed-hosts localhost:*,127.0.0.1:*,mlflow:*
+      --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts
+    environment:
+      # Tâches de fond inutiles ici (juges en ligne…) : 0,4 Go de mémoire au lieu de 1,9 Go
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    volumes:
+      - mlflow-data:/mlflow
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # Test de charge, sur la pile démarrée (voir load-tests/README.md) :
+  #   docker compose --profile load run --rm k6
+  k6:
+    profiles: [load]
+    image: grafana/k6:2.4.0
+    command: run /scripts/chatbot.js
+    environment:
+      # Par Nginx, comme le navigateur
+      BASE_URL: http://frontend:8080/api
+      CHAT_USERS: ${CHAT_USERS:-2}
+    volumes:
+      - ./load-tests:/scripts:ro
+
+volumes:
+  sqlserver-data:
+  mlflow-data:

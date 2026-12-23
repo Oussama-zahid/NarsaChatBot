@@ -14,6 +14,7 @@ import logging
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
@@ -25,6 +26,7 @@ class AppError(Exception):
     status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
     code: str = "INTERNAL_ERROR"
     message: str = "Une erreur interne est survenue."
+    headers: dict[str, str] | None = None
 
     def __init__(self, message: str | None = None, *, detail: str | None = None) -> None:
         self.message = message or self.message
@@ -33,10 +35,61 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+class NotAuthenticatedError(AppError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    code = "NOT_AUTHENTICATED"
+    message = "Connectez-vous pour continuer."
+    headers = {"WWW-Authenticate": "Bearer"}
+
+
+class InvalidCredentialsError(AppError):
+    # Même réponse pour un compte inconnu et un mauvais mot de passe : ne révèle pas qui est inscrit
+    status_code = status.HTTP_401_UNAUTHORIZED
+    code = "INVALID_CREDENTIALS"
+    message = "Adresse e-mail ou mot de passe incorrect."
+    headers = {"WWW-Authenticate": "Bearer"}
+
+
+class ForbiddenError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "FORBIDDEN"
+    message = "Cette page est réservée aux administrateurs."
+
+
+class InvalidAdminCodeError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "INVALID_ADMIN_CODE"
+    message = "Le code administrateur est incorrect."
+
+
+class EmailAlreadyUsedError(AppError):
+    status_code = status.HTTP_409_CONFLICT
+    code = "EMAIL_ALREADY_USED"
+    message = "Un compte existe déjà avec cette adresse e-mail."
+
+
+class TooManyAttemptsError(AppError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = "TOO_MANY_ATTEMPTS"
+    message = "Trop de tentatives. Réessayez dans quelques minutes."
+
+
 class ConversationNotFoundError(AppError):
     status_code = status.HTTP_404_NOT_FOUND
     code = "CONVERSATION_NOT_FOUND"
     message = "Conversation introuvable."
+
+
+class MessageNotFoundError(AppError):
+    status_code = status.HTTP_404_NOT_FOUND
+    code = "MESSAGE_NOT_FOUND"
+    message = "Message introuvable."
+
+
+class FeedbackNotAllowedError(AppError):
+    status_code = 422  # constante renommée selon les versions de Starlette : valeur explicite
+    code = "FEEDBACK_NOT_ALLOWED"
+    message = "Seules les réponses de l'assistant peuvent être évaluées."
 
 
 class AIEngineUnavailableError(AppError):
@@ -73,7 +126,16 @@ def error_body(code: str, message: str, details: list | None = None) -> dict:
 async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     log = logger.error if exc.status_code >= 500 else logger.info
     log("%s %s -> %s %s (%s)", request.method, request.url.path, exc.status_code, exc.code, exc.detail or "-")
-    return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message))
+    return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message), headers=exc.headers)
+
+
+async def database_error_handler(request: Request, exc: DBAPIError) -> JSONResponse:
+    # exc.orig : le message du pilote, sans la requête SQL ni ses paramètres (données personnelles)
+    logger.error("Base de données indisponible sur %s %s : %s", request.method, request.url.path, exc.orig)
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content=error_body("DATABASE_UNAVAILABLE", "La base de données est momentanément indisponible."),
+    )
 
 
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -118,6 +180,8 @@ async def unhandled_error_handler(request: Request, exc: Exception) -> JSONRespo
 
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, app_error_handler)
+    app.add_exception_handler(OperationalError, database_error_handler)
+    app.add_exception_handler(InterfaceError, database_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)

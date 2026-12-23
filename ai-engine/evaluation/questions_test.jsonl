@@ -69,3 +69,23 @@
 {"question": "Quel est le prix de l'essence aujourd'hui ?", "expected": []}
 {"question": "Comment créer une entreprise au Maroc ?", "expected": []}
 {"question": "Quelle voiture acheter avec un budget de 100 000 DH ?", "expected": []}
+{"question": "Les passagers à l'arrière doivent-ils attacher leur ceinture ?", "expected": ["R2"], "facts": ["arriere hors agglomeration"]}
+{"question": "Que doit faire un conducteur devant un panneau stop ?", "expected": ["R12"], "facts": ["ceder le passage"]}
+{"question": "Le piéton a-t-il la priorité quand il traverse sur le passage ?", "expected": ["R2"], "facts": ["pieton engage"]}
+{"question": "Le passager d'une moto doit-il porter un casque ?", "expected": ["R2"], "facts": ["casque homologue"]}
+{"question": "Mon fils de 8 ans peut-il voyager devant ?", "expected": ["R2"], "facts": ["10 ans"]}
+{"question": "Que signifie le feu orange ?", "expected": ["R12"], "facts": ["annonce du feu rouge"]}
+{"question": "Quelle amende pour stationnement sur un trottoir ?", "expected": ["R3"], "facts": ["2e classe|500 a 1 000"]}
+{"question": "wach smta wajiba f lor ?", "expected": ["R2"], "facts": ["arriere"]}
+{"question": "ch7al l'amende ila dazt dou l7mer ?", "expected": ["R3", "G7", "R12"], "facts": ["700 a 1 400|1re classe"]}
+{"question": "الحزام واجب فالطوموبيل؟", "expected": ["R2"], "facts": ["obligatoire"]}
+{"question": "kifach nkhalles l'amende dyal radar ?", "expected": ["R5"]}
+{"question": "permi a poin combien de point au debut", "expected": ["G7"], "facts": ["20 points"]}
+{"question": "telefone au volan amende", "expected": ["R3", "G7"], "facts": ["2e classe|500 a 1 000"]}
+{"question": "Peut-on dépasser en franchissant une ligne continue ?", "expected": ["R12", "R3"]}
+{"question": "Quelle est la vitesse maximale pour un cyclomoteur en ville ?", "expected": ["R2"], "facts": ["40 km/h"]}
+{"question": "Un accident sans blessé, que faut-il remplir ?", "expected": ["R10"], "facts": ["constat"]}
+{"question": "Quelle est la priorité dans un rond-point ?", "expected": ["R2"], "facts": ["deja engages"]}
+{"question": "Quel est le meilleur GPS pour la voiture ?", "expected": []}
+{"question": "Combien coûte un siège enfant homologué ?", "expected": []}
+{"question": "Raconte-moi une blague.", "expected": []}

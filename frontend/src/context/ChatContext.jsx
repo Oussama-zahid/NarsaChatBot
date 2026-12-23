@@ -152,6 +152,14 @@ function chatReducer(state, action) {
       };
     }
 
+    case 'MESSAGE_UPDATED':
+      return {
+        ...state,
+        messagesById: updateMessages(state, action.conversationId, (list) =>
+          list.map((m) => (m.id === action.messageId ? { ...m, ...action.patch } : m)),
+        ),
+      };
+
     case 'REPLY_FAILED':
       return {
         ...state,
@@ -302,6 +310,17 @@ export function ChatProvider({ children }) {
     replyControllers.current.get(conversationId)?.abort();
   }, []);
 
+  /** Enregistre l'avis (👍 / 👎, signalement) sur une réponse. Lève une ApiError en cas d'échec. */
+  const setFeedback = useCallback(async (conversationId, messageId, feedback) => {
+    try {
+      const saved = await conversationService.setFeedback(conversationId, messageId, feedback);
+      dispatch({ type: 'MESSAGE_UPDATED', conversationId, messageId, patch: { feedback: saved } });
+      return saved;
+    } catch (err) {
+      throw toApiError(err);
+    }
+  }, []);
+
   /** Supprime une conversation. Lève une ApiError en cas d'échec. */
   const deleteConversation = useCallback(async (conversationId) => {
     try {
@@ -330,8 +349,16 @@ export function ChatProvider({ children }) {
   }, [loadConversations]);
 
   const actions = useMemo(
-    () => ({ loadConversations, ensureMessages, sendMessage, retryMessage, stopGeneration, deleteConversation }),
-    [loadConversations, ensureMessages, sendMessage, retryMessage, stopGeneration, deleteConversation],
+    () => ({
+      loadConversations,
+      ensureMessages,
+      sendMessage,
+      retryMessage,
+      stopGeneration,
+      deleteConversation,
+      setFeedback,
+    }),
+    [loadConversations, ensureMessages, sendMessage, retryMessage, stopGeneration, deleteConversation, setFeedback],
   );
 
   return (

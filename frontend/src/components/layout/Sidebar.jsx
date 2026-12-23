@@ -12,6 +12,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { isMockMode } from '@/services/conversationService';
 import { cn } from '@/utils/cn';
 import { groupByDate } from '@/utils/formatDate';
+import AccountMenu from './AccountMenu';
 import ConversationItem from './ConversationItem';
 
 const normalize = (text) =>
@@ -270,6 +271,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, drawerOpen, onClo
         )}
 
         {isRail && <div className="flex-1" />}
+
+        {/* Compte */}
+        <div className={cn('shrink-0 border-t border-white/[0.06] px-3 py-3', isRail && 'px-2')}>
+          <AccountMenu compact={isRail} />
+        </div>
 
         {/* Pied */}
         <div className={cn('shrink-0 border-t border-white/[0.06] px-4 py-3', isRail && 'px-2 text-center')}>

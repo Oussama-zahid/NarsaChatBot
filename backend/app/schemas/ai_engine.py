@@ -1,4 +1,4 @@
-"""Schémas du contrat Backend ↔ AI Engine (docs/API_CONTRACT.md, v1.0).
+"""Schémas du contrat Backend ↔ AI Engine (docs/API_CONTRACT.md, v1.3).
 
 Ces modèles servent dans les deux sens :
 - construire la requête envoyée à `POST /v1/query` ;
@@ -8,7 +8,7 @@ Ces modèles servent dans les deux sens :
 `extra="ignore"` : un champ ajouté plus tard par l'AI Engine ne casse pas le Backend.
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -52,6 +52,9 @@ class AIQueryResponse(BaseModel):
     language: str | None = None
     confidence: float | None = None
     processing_time_ms: int | None = None
+    # Trace réelle du traitement (étapes exécutées, durées mesurées, passages trouvés).
+    # Le Backend ne l'interprète pas : il la relaie telle quelle au Frontend.
+    trace: dict[str, Any] | None = None
 
     @field_validator("answer", mode="before")
     @classmethod

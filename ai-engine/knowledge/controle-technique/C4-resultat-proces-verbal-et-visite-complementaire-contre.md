@@ -3,6 +3,7 @@ id: "C4"
 titre: "Résultat, procès-verbal et visite complémentaire (« contre-visite »)"
 titre_ar: "النتيجة والمحضر والفحص التكميلي (إعادة الفحص)"
 titre_en: "Result, report and follow-up inspection (re-inspection)"
+resume_ar: "إذا أشار المحضر إلى عيوب، يُصلح المالك المركبة ويعود لإجراء فحص تكميلي (الفحص المضاد) داخل أجل أقصاه شهر بعد الفحص الأول. بعد هذا الأجل، يجب إعادة فحص دوري كامل. يجب أن تكون وثيقة الفحص دائما على متن المركبة."
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -33,6 +34,8 @@ sources:
 - Visite complémentaire : 1 mois au plus. **[Officiel]**
 - Le document de contrôle « doit, obligatoirement, être à bord du véhicule » (loi 52-05, art. 68). **[Officiel]**
 - La validité d'un PV favorable suit la périodicité : 1 an ou 6 mois.
+
+**Exemple.** Le PV de Youssef signale des freins à réparer. Il les fait réparer et revient dans le mois pour la visite complémentaire : 70 DH hors taxes pour sa voiture. S'il revient après un mois, il doit repasser une visite complète.
 
 **Sources (consultées le 2026-12-17).** [maroctl.com – Cahier des charges](https://maroctl.com/routier/controle-technique-des-vehicules/cahier-des-charges-general-relatif-a-lorganisation-du-controle-technique-des-vehicules/) ; [maroctl.com – Types de contrôles](https://maroctl.com/routier/controle-technique-des-vehicules/les-differents-type-de-controles-techniques) ; [maroctl.com – Décret 2-10-421](https://maroctl.com/routier/controle-technique-des-vehicules/decret-n-2-10-421-controle-technique/) ; [NARSA, 08/04/2025](https://narsa-securiteroutiere.ma/fr/le-controle-technique-des-vehicules-une-mesure-indispensable/).
 

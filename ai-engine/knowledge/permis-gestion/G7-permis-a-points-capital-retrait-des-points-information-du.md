@@ -3,6 +3,7 @@ id: "G7"
 titre: "Permis à points : capital, retrait des points, information du conducteur"
 titre_ar: "الرخصة بالنقط: الرصيد، سحب النقط، إخبار السائق"
 titre_en: "Points-based licence: balance, point deductions, driver notification"
+resume_ar: "رخصة السياقة الاختبارية (سنتان، الأصناف A1 وA وB) لها 20 نقطة، والرخصة النهائية رأسمالها الأقصى 30 نقطة. تُسحب النقط بقوة القانون في حالتين: أداء الغرامة التصالحية أو صدور حكم نهائي. ويشمل السحب جميع أصناف الرخصة."
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -48,6 +49,8 @@ sources:
 **Frais.** Sans objet.
 
 **Où.** La page de présentation est https://khadamatnarsa.ma/fr/services/permis-points.
+
+**Exemple.** Mehdi vient d'obtenir son permis B : il est probatoire pendant 2 ans, avec 20 points. Contrôlé le téléphone en main, il paie l'amende transactionnelle. Ce paiement vaut reconnaissance de l'infraction et lui retire 1 point. À la fin de la période probatoire, son capital maximal passe à 30 points.
 
 **Textes de référence.** Loi 52-05, art. 22 à 30, 37, 99 et 100 ; décret 2-10-311, art. 22 à 24 (modifiés par le décret 2-17-741) ; arrêté 2705-10 (modèles de lettres).
 

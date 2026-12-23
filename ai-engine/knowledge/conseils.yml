@@ -1,0 +1,36 @@
+# Conseils de prévention affichés sous la réponse extractive, selon le sujet de la question
+# (thèmes de nlp/intent.py). Ce sont des conseils, pas des règles de droit : chacun s'appuie sur
+# un chiffre de sa source, citée avec un lien. Un seul conseil par réponse : celui du premier
+# thème de la question qui en a un.
+#
+# Source : OMS, aide-mémoire « Road traffic injuries » du 20 juillet 2026, consulté le
+# 2026-12-20 (https://www.who.int/news-room/fact-sheets/detail/road-traffic-injuries).
+
+- theme: telephone
+  fr: "Rangez votre téléphone pendant la conduite : selon l'OMS, un conducteur qui utilise son téléphone a environ 4 fois plus de risques d'avoir un accident, et le kit mains libres n'est guère plus sûr."
+  ar: "ضع هاتفك جانبا أثناء السياقة: حسب منظمة الصحة العالمية، السائق الذي يستعمل هاتفه معرض لخطر الحادث بنحو 4 أضعاف، وسماعة اليدين الحرتين ليست أكثر أمانا بكثير."
+  en: "Put your phone away while driving: according to the WHO, drivers using a mobile phone are about 4 times more likely to crash, and hands-free phones are not much safer."
+- theme: ceinture
+  fr: "Attachez votre ceinture à chaque trajet, à l'avant comme à l'arrière : selon l'OMS, elle réduit jusqu'à 50 % le risque de décès des occupants d'un véhicule."
+  ar: "اربط حزام السلامة في كل رحلة، في الأمام كما في الخلف: حسب منظمة الصحة العالمية، يقلل الحزام خطر وفاة ركاب السيارة بنسبة تصل إلى 50%."
+  en: "Buckle up on every trip, in the front and in the back: according to the WHO, a seat-belt reduces the risk of death among vehicle occupants by up to 50%."
+- theme: casque
+  fr: "Portez un casque homologué et attaché : selon l'OMS, bien porté, il divise par plus de 6 le risque de décès en cas d'accident et réduit jusqu'à 74 % le risque de lésion cérébrale."
+  ar: "ارتد خوذة مصادقا عليها ومثبتة: حسب منظمة الصحة العالمية، الاستعمال الصحيح للخوذة يقلل خطر الوفاة بأكثر من 6 مرات وخطر إصابة الدماغ بنسبة تصل إلى 74%."
+  en: "Wear an approved, fastened helmet: according to the WHO, correct helmet use reduces the risk of death in a crash by more than 6 times and the risk of brain injury by up to 74%."
+- theme: enfants
+  fr: "Installez les jeunes enfants dans un siège adapté à leur âge : selon l'OMS, les dispositifs de retenue pour enfants réduisent de 71 % les décès des nourrissons."
+  ar: "ضع الأطفال الصغار في مقعد مناسب لسنهم: حسب منظمة الصحة العالمية، تقلل أنظمة تثبيت الأطفال وفيات الرضع بنسبة 71%."
+  en: "Seat young children in a restraint suited to their age: according to the WHO, child restraints lead to a 71% reduction in deaths among infants."
+- theme: pietons
+  fr: "Ralentissez près des piétons : selon l'OMS, le risque de décès d'un piéton heurté par une voiture est multiplié par 4,5 quand la vitesse passe de 50 à 65 km/h."
+  ar: "خفف السرعة قرب الراجلين: حسب منظمة الصحة العالمية، يتضاعف خطر وفاة الراجل الذي تصدمه سيارة 4.5 مرات عندما ترتفع السرعة من 50 إلى 65 كلم/س."
+  en: "Slow down near pedestrians: according to the WHO, the risk of death for a pedestrian hit by a car rises 4.5 times from 50 km/h to 65 km/h."
+- theme: vitesse
+  fr: "Respectez les limitations et adaptez votre vitesse : selon l'OMS, chaque hausse de 1 % de la vitesse moyenne augmente de 4 % le risque d'accident mortel."
+  ar: "احترم حدود السرعة وكيف سرعتك مع الظروف: حسب منظمة الصحة العالمية، كل زيادة بنسبة 1% في متوسط السرعة ترفع خطر الحادث المميت بنسبة 4%."
+  en: "Keep to the limits and adapt your speed: according to the WHO, every 1% increase in mean speed produces a 4% increase in the risk of a fatal crash."
+- theme: alcool
+  fr: "Si vous avez bu, ne conduisez pas : selon l'OMS, le risque d'accident commence dès un faible taux d'alcool dans le sang et augmente nettement à partir de 0,4 g/l."
+  ar: "إذا شربت فلا تسق: حسب منظمة الصحة العالمية، يبدأ خطر الحادث مع نسبة كحول منخفضة في الدم ويرتفع بشكل كبير ابتداء من 0.4 غ/ل."
+  en: "If you have been drinking, do not drive: according to the WHO, crash risk starts at low blood alcohol levels and increases significantly from 0.4 g/l."

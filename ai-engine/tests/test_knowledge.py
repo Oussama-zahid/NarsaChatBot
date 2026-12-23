@@ -12,12 +12,15 @@ def test_real_knowledge_base_loads_with_unique_ids():
     documents = load_documents(REAL_KNOWLEDGE_DIR)
     fiches = [d for d in documents if d.type == "fiche"]
 
-    assert len(fiches) == 51
+    assert len(fiches) == 54
     assert len([d for d in documents if d.type == "presentation"]) == 6
     assert len({d.id for d in documents}) == len(documents)
-    assert all(d.sources and d.consulte_le == "2026-12-17" for d in fiches)
+    # Recherche initiale le 17/12 ; fiches R10 (accident) et R11 (distances) ajoutées le 20/12
+    assert all(d.sources and d.consulte_le in ("2026-12-17", "2026-12-20") for d in fiches)
     # Titres traduits (arabe, anglais) présents partout : ils aident la recherche multilingue
     assert all(d.titre_ar and d.titre_en for d in documents)
+    # Résumé en arabe dans chaque fiche : réponse directe à une question en arabe
+    assert all(d.resume_ar for d in fiches)
 
 
 def test_labels_depend_on_document_type():

@@ -31,6 +31,13 @@ export function formatTime(value, locale = 'fr-FR') {
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(d);
 }
 
+/** Date et heure courtes : « 11 nov. 2026, 14:32 ». */
+export function formatDateTime(value, locale = 'fr-FR') {
+  const d = toDate(value);
+  if (!d) return '';
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+}
+
 /** Date complète : « mercredi 11 novembre 2026 à 14:32 » (attribut title, lecteurs d'écran). */
 export function formatFullDate(value, locale = 'fr-FR') {
   const d = toDate(value);

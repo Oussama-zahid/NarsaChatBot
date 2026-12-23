@@ -28,8 +28,10 @@ class ChatService:
             history=[AIHistoryItem(role=item.role, content=item.content) for item in recent],
         )
 
-    async def ask(self, question: str, session_id: str, history: list[HistoryItem]) -> AIQueryResponse:
-        return await self._ai.query(self.build_ai_request(question, session_id, history))
+    async def ask(
+        self, question: str, session_id: str, history: list[HistoryItem], *, request_id: str | None = None
+    ) -> AIQueryResponse:
+        return await self._ai.query(self.build_ai_request(question, session_id, history), request_id=request_id)
 
     @staticmethod
     def to_sources(ai_sources: list[AISource]) -> list[Source]:

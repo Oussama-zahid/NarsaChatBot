@@ -4,8 +4,10 @@ import ErrorMessage from '@/components/common/ErrorMessage';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/utils/cn';
 import { formatFullDate, formatTime } from '@/utils/formatDate';
+import AnswerTrace from './AnswerTrace';
 import AssistantAvatar from './AssistantAvatar';
 import CopyButton from './CopyButton';
+import FeedbackBar from './FeedbackBar';
 import MarkdownContent from './MarkdownContent';
 import SourceList from './SourceList';
 
@@ -72,7 +74,7 @@ function UserMessage({ message, onRetry }) {
   );
 }
 
-function AssistantMessage({ message }) {
+function AssistantMessage({ message, onFeedback }) {
   const { t } = useTranslation();
   return (
     <li className="flex animate-slide-up gap-3">
@@ -86,9 +88,11 @@ function AssistantMessage({ message }) {
         <div className="rounded-2xl rounded-ss-md border border-slate-200/80 bg-white px-4 py-3.5 shadow-xs sm:px-5 sm:py-4">
           <MarkdownContent content={message.content} />
           <SourceList sources={message.sources} />
+          <AnswerTrace trace={message.trace} />
         </div>
-        <div className="mt-1 flex items-center gap-1 px-0.5">
+        <div className="mt-1 flex flex-wrap items-center gap-1 px-0.5">
           <CopyButton text={message.content} />
+          {onFeedback && <FeedbackBar messageId={message.id} feedback={message.feedback} onSubmit={onFeedback} />}
         </div>
       </div>
     </li>
@@ -96,11 +100,11 @@ function AssistantMessage({ message }) {
 }
 
 /** Bulle de message (utilisateur ou assistant). Mémoïsée : seul le message modifié se re-rend. */
-function MessageBubble({ message, onRetry }) {
+function MessageBubble({ message, onRetry, onFeedback }) {
   return message.role === 'user' ? (
     <UserMessage message={message} onRetry={onRetry} />
   ) : (
-    <AssistantMessage message={message} />
+    <AssistantMessage message={message} onFeedback={onFeedback} />
   );
 }
 

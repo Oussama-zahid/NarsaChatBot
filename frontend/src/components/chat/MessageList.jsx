@@ -12,7 +12,7 @@ const NEAR_BOTTOM_PX = 120;
  * on suit le dernier message tant que l'utilisateur est en bas de la conversation ;
  * s'il remonte lire l'historique, on ne le déplace pas et un bouton permet de revenir en bas.
  */
-export default function MessageList({ messages, isPending, onRetry }) {
+export default function MessageList({ messages, isPending, onRetry, onFeedback }) {
   const { t } = useTranslation();
   const scrollRef = useRef(null);
   const stickToBottom = useRef(true);
@@ -56,7 +56,7 @@ export default function MessageList({ messages, isPending, onRetry }) {
           className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-3 pt-6 pb-8 sm:px-6 sm:pt-8"
         >
           {messages.map((message) => (
-            <MessageBubble key={message.id} message={message} onRetry={onRetry} />
+            <MessageBubble key={message.id} message={message} onRetry={onRetry} onFeedback={onFeedback} />
           ))}
           {isPending && <TypingIndicator />}
         </ol>
