@@ -161,6 +161,19 @@ services:
       retries: 10
       start_period: 60s
 
+  # Test de charge, sur la pile démarrée (voir load-tests/README.md) :
+  #   docker compose --profile load run --rm k6
+  k6:
+    profiles: [load]
+    image: grafana/k6:2.4.0
+    command: run /scripts/chatbot.js
+    environment:
+      # Par Nginx, comme le navigateur
+      BASE_URL: http://frontend:8080/api
+      CHAT_USERS: ${CHAT_USERS:-2}
+    volumes:
+      - ./load-tests:/scripts:ro
+
 volumes:
   sqlserver-data:
   mlflow-data:
