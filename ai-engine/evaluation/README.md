@@ -79,6 +79,82 @@ fiches citées et les commentaires. Les journaux contiennent les questions des u
 | temps moyen, P95, erreurs | temps de `RagEngine.answer` par question ; 95 % des questions sont traitées en moins de P95 |
 | cache | sans objet : l'AI Engine n'a pas de cache de réponses |
 
+## Métriques RAGAS
+
+[`ragas_eval.py`](ragas_eval.py) mesure quatre métriques de [RAGAS](https://docs.ragas.io) sur les
+réponses rédigées par le modèle local. RAGAS et MLflow sont installés dans une image Docker à part
+(profil `evaluation`) ; Ollama doit tourner sur la machine.
+
+```bash
+docker compose --profile evaluation build evaluation
+# 1. les réponses du modèle local (environ 5 s par question)
+docker compose --profile evaluation run --rm evaluation python -m evaluation.compare_modes local test2
+# 2. leur notation (environ 20 s par question)
+docker compose --profile evaluation run --rm evaluation python -m evaluation.ragas_eval test2
+```
+
+Résultats du 22 décembre 2026, sur les 37 questions du domaine de **test2**, le jeu jamais utilisé
+pour régler (détail par question dans `results/ragas.json`, non versionné) :
+
+| Métrique | Score | Repère | Question à laquelle elle répond |
+|---|---|---|---|
+| fidélité (*faithfulness*) | **0,85** | 0,00 avec les passages d'une autre question | Les affirmations de la réponse sont-elles dans les passages ? |
+| pertinence (*answer relevancy*) | **0,87** | 0,79 entre deux questions sans rapport | La réponse traite-t-elle la question posée ? |
+| précision du contexte (*context precision*) | **0,61** | — | Les fiches transmises au modèle sont-elles les bonnes ? |
+| rappel du contexte (*context recall*) | **0,78** | — | Les bonnes fiches lui sont-elles transmises ? |
+
+Fidélité et pertinence portent sur les 30 réponses rédigées par le modèle : les autres questions ont
+été refusées, ou ont reçu les extraits exacts des fiches. Précision et rappel comparent les fiches
+transmises aux fiches annotées (`IDBasedContextPrecision`, `IDBasedContextRecall`), sans juge.
+
+Lecture honnête :
+
+- **Le juge est le modèle qui a rédigé les réponses** (`qwen3:8b`), faute de budget pour un autre. Le
+  repère de 0,00 prouve qu'il sait refuser une réponse sans appui, mais il se trompe parfois : il note
+  0,50 « 100 km/h sur autoroute », qui est faux (120), et 0,50 « 60 km/h en ville », qui est juste. La
+  moyenne donne une tendance ; une note isolée ne prouve rien.
+- **La pertinence se lit au-dessus de 0,79**, pas de 0 : c'est la proximité que notre modèle
+  d'embeddings donne déjà à deux questions sans rapport.
+- **La précision est basse par construction** : jusqu'à 3 fiches sont transmises, alors qu'une question
+  en a souvent une seule bonne (une fiche juste sur trois donne 0,33). Le rappel compte aussi comme
+  manquante une fiche annotée qui n'est qu'une autre réponse possible.
+- **RAGAS a servi** : lors d'un premier essai, la fidélité de 0,25 a révélé une réponse fausse (« la
+  ceinture est obligatoire à l'arrière partout », alors que R2 ne l'impose à l'arrière que hors
+  agglomération). À l'essai suivant, le modèle a répondu juste : ses réponses varient d'une fois à
+  l'autre, d'où les extraits exacts affichés sous chacune.
+
+## Suivi des expériences avec MLflow
+
+[`track.py`](track.py) rejoue l'évaluation déterministe (15 s) avec le réglage en cours et enregistre
+dans MLflow les paramètres, une centaine de mesures et le détail question par question.
+
+```bash
+# la référence, avec les mesures du modèle local et de RAGAS
+docker compose --profile evaluation run --rm evaluation python -m evaluation.track reference --local-model
+# un autre réglage : une variable d'environnement de config.py
+docker compose --profile evaluation run --rm -e RAG_MIN_SCORE=0.84 evaluation python -m evaluation.track seuil-0.84
+```
+
+Le serveur MLflow démarre avec la première commande : http://localhost:5000, expérience « NARSA Chatbot -
+RAG ». Pour comparer des réglages : cocher les exécutions, puis **Compare**. Pour l'arrêter :
+`docker compose --profile evaluation stop mlflow` ; ses données restent dans le volume `mlflow-data`.
+
+| Réglage | dev correctes | test2 correctes | test2 refus corrects | test2 refus à tort |
+|---|---|---|---|---|
+| **référence** (seuil 0,80, filtre du domaine) | **88/89** | **35/45** | 4/8 | 1/37 |
+| seuil 0,84 | 88/89 | 34/45 | 4/8 | 2/37 |
+| seuil 0,86 | 77/89 | 27/45 | 6/8 | 13/37 |
+| sans filtre du domaine | 76/89 | 33/45 | 1/8 | 0/37 |
+
+Le réglage retenu est le meilleur des quatre. Un seuil plus haut refuse des questions du domaine ; sans
+le filtre du domaine, le chatbot répond à presque toutes les questions hors sujet.
+
+## FAISS (version 0.11.0, 22 décembre 2026)
+
+L'index numpy est remplacé par FAISS (`IndexFlatIP`, recherche exacte). Vérifié sur les 225 questions
+des trois jeux : mêmes fiches, mêmes réponses, mêmes mesures ; le score change de 0,0000001 au plus.
+Comparer une question aux 485 passages prend 0,06 ms.
+
 ## Modèle local et réponse hybride (version 0.10.0, 22 décembre 2026)
 
 **Pourquoi.** Même quand la bonne fiche est trouvée, la réponse extractive est longue (médiane de
@@ -130,7 +206,7 @@ de liste mal reconnu, mais elle devait l'être. La 7e était un faux positif, «
 l'anglaise : la virgule des milliers est reconnue depuis (6 réponses écartées à la seconde passe,
 celle du tableau ci-dessous).
 
-**Résultats** (`python -m evaluation.compare_modes`, mode extractif contre mode hybride) :
+**Résultats** ([`compare_modes.py`](compare_modes.py), mode extractif contre mode hybride) :
 
 | Mesure | dev extractif | dev hybride | test extractif | test hybride | test2 extractif | test2 hybride |
 |---|---|---|---|---|---|---|

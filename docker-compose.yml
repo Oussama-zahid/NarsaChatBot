@@ -115,5 +115,52 @@ services:
       - "8001"
     restart: unless-stopped
 
+  # --- Outils, jamais démarrés par « docker compose up » (profils) ----------------------------
+
+  # Évaluation du RAG avec RAGAS et suivi MLflow (voir ai-engine/evaluation/README.md) :
+  #   docker compose --profile evaluation run --rm evaluation python -m evaluation.ragas_eval
+  evaluation:
+    profiles: [evaluation]
+    build: &evaluation-build
+      context: ./ai-engine
+      target: evaluation
+    image: narsa-chatbot-evaluation
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL-http://host.docker.internal:11434}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Scripts et questions, et leurs résultats dans evaluation/results/ (non versionné)
+      - ./ai-engine/evaluation:/app/evaluation
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+  # Serveur MLflow, démarré avec la première évaluation : http://localhost:5000
+  # Ses données sont dans un volume Docker : SQLite est très lent sur un dossier Windows partagé.
+  mlflow:
+    profiles: [evaluation]
+    build: *evaluation-build
+    image: narsa-chatbot-evaluation
+    command: >-
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1
+      --allowed-hosts localhost:*,127.0.0.1:*,mlflow:*
+      --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts
+    environment:
+      # Tâches de fond inutiles ici (juges en ligne…) : 0,4 Go de mémoire au lieu de 1,9 Go
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    volumes:
+      - mlflow-data:/mlflow
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
 volumes:
   sqlserver-data:
+  mlflow-data:

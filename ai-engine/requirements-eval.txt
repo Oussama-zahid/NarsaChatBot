@@ -1,0 +1,8 @@
+# Outils d'évaluation de l'AI Engine (RAGAS et MLflow), installés dans l'image « evaluation » du
+# Dockerfile, jamais dans celle du service. Versions exactes : une mesure doit pouvoir être refaite.
+#   docker compose --profile evaluation run --rm evaluation python -m evaluation.ragas_eval
+
+# Métriques RAGAS (licence Apache-2.0)
+ragas==0.4.4
+# Suivi des expériences (licence Apache-2.0)
+mlflow==3.19.0

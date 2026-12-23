@@ -51,6 +51,21 @@ def arabic_share(text: str) -> float:
     return arabic / (arabic + latin) if arabic + latin else 0.0
 
 
+class RecordingGenerator:
+    """Le modèle de l'AI Engine, en gardant les passages qu'il a reçus : RAGAS juge la réponse sur eux."""
+
+    def __init__(self, generator):
+        self._generator = generator
+        self.passages = []
+
+    def __getattr__(self, name):
+        return getattr(self._generator, name)
+
+    def generate(self, question, passages, *args):
+        self.passages = list(passages)
+        return self._generator.generate(question, passages, *args)
+
+
 def build_engine(mode: str) -> RagEngine:
     settings = get_settings().model_copy(update={"llm_api_key": None})
     if mode == "extractive":
@@ -61,6 +76,7 @@ def build_engine(mode: str) -> RagEngine:
     warm_up = getattr(engine.generator, "warm_up", None)
     if warm_up is not None:
         warm_up()  # chargement du modèle en mémoire, hors mesure
+        engine.generator = RecordingGenerator(engine.generator)
     engine.answer("Quel est l'âge minimum pour le permis ?")  # mise en route, hors mesure
     return engine
 
@@ -68,11 +84,14 @@ def build_engine(mode: str) -> RagEngine:
 def run(engine: RagEngine, name: str) -> list[dict]:
     records = []
     for item in load_questions(QUESTION_SETS[name]):
+        if engine.generator is not None:
+            engine.generator.passages = []  # une question refusée avant la rédaction n'en transmet aucun
         started = time.perf_counter()
         result = engine.answer(item["question"], previous_questions=item.get("history", []))
         latency = time.perf_counter() - started
         mode = result.trace.answer_mode if result.trace else "extractive"
         text = first_read(result.answer, mode)
+        passages = engine.generator.passages if engine.generator is not None else result.sources
         records.append(
             {
                 "set": name,
@@ -82,6 +101,10 @@ def run(engine: RagEngine, name: str) -> list[dict]:
                 "facts": item.get("facts", []),
                 "language": result.language,
                 "answer": result.answer,
+                "first_read": text,
+                # Passages transmis au modèle, avec le titre de leur fiche comme dans ses consignes
+                "contexts": [f"{p.passage.document_label} — {p.passage.section}\n{p.passage.text}" for p in passages],
+                "context_docs": list(dict.fromkeys(p.passage.document_id for p in passages)),
                 "docs": list(dict.fromkeys(s.passage.document_id for s in result.sources)),
                 "mode": mode,
                 "latency_s": round(latency, 2),
@@ -93,33 +116,49 @@ def run(engine: RagEngine, name: str) -> list[dict]:
     return records
 
 
-def summarize(name: str, rows: list[dict]) -> None:
+def measure(rows: list[dict]) -> dict:
+    """Mesures d'un jeu, en nombres (affichées ici, enregistrées dans MLflow par track.py)."""
     domain = [r for r in rows if r["expected"]]
     absent = [r for r in rows if not r["expected"]]
     answered = [r for r in domain if r["docs"]]
     with_facts = [r for r in domain if r["facts"]]
     arabic = [r for r in answered if r["language"] == "ar"]
     latencies = sorted(r["latency_s"] for r in rows)
-    strict = sum(r["docs"][0] in r["expected"] for r in answered)
-    only_expected = sum(set(r["docs"]) <= set(r["expected"]) for r in answered)
-    facts = sum(facts_found(r["facts"], r["answer"]) for r in with_facts if r["docs"])
-    refused = sum(not r["docs"] for r in absent)
-    drafted = sum(r["mode"] == "generative" for r in answered)
+    return {
+        "domain": len(domain),
+        "absent": len(absent),
+        "answered": len(answered),
+        "first_cited_expected": sum(r["docs"][0] in r["expected"] for r in answered),
+        "only_expected_cited": sum(set(r["docs"]) <= set(r["expected"]) for r in answered),
+        "correct_refusals": sum(not r["docs"] for r in absent),
+        "false_refusals": len(domain) - len(answered),
+        "facts": sum(len(r["facts"]) for r in with_facts),
+        "facts_found": sum(facts_found(r["facts"], r["answer"]) for r in with_facts if r["docs"]),
+        "drafted": sum(r["mode"] == "generative" for r in answered),
+        "first_read_words_median": statistics.median(r["first_read_words"] for r in answered) if answered else 0,
+        "words_median": statistics.median(r["words"] for r in answered) if answered else 0,
+        "arabic": len(arabic),
+        "arabic_first": sum(r["arabic_share"] > 0.5 for r in arabic),
+        "latency_median_s": statistics.median(latencies),
+        "latency_p95_s": latencies[int(0.95 * (len(latencies) - 1))],
+        "latency_max_s": latencies[-1],
+    }
+
+
+def print_measures(name: str, m: dict) -> None:
     print(f"=== {name}")
-    print(f"  1re fiche citée attendue {strict}/{len(domain)}")
-    print(f"  seulement des fiches attendues {only_expected}/{len(domain)}")
-    print(f"  refus corrects {refused}/{len(absent)}, refus à tort {len(domain) - len(answered)}/{len(domain)}")
-    print(f"  faits attendus {facts}/{sum(len(r['facts']) for r in with_facts)}")
-    print(f"  rédigées par le modèle {drafted}/{len(answered)} réponses données")
-    if answered:
-        first = statistics.median(r["first_read_words"] for r in answered)
-        total = statistics.median(r["words"] for r in answered)
-        print(f"  mots (médiane) : lus d'abord {first:.0f}, en tout {total:.0f}")
-    if arabic:
-        in_arabic = sum(r["arabic_share"] > 0.5 for r in arabic)
-        print(f"  question en arabe, lue d'abord en arabe : {in_arabic}/{len(arabic)}")
-    p95 = latencies[int(0.95 * (len(latencies) - 1))]
-    print(f"  temps : médiane {statistics.median(latencies):.1f} s, P95 {p95:.1f} s, max {latencies[-1]:.1f} s")
+    print(f"  1re fiche citée attendue {m['first_cited_expected']}/{m['domain']}")
+    print(f"  seulement des fiches attendues {m['only_expected_cited']}/{m['domain']}")
+    print(f"  refus corrects {m['correct_refusals']}/{m['absent']}, refus à tort {m['false_refusals']}/{m['domain']}")
+    print(f"  faits attendus {m['facts_found']}/{m['facts']}")
+    print(f"  rédigées par le modèle {m['drafted']}/{m['answered']} réponses données")
+    print(f"  mots (médiane) : lus d'abord {m['first_read_words_median']:.0f}, en tout {m['words_median']:.0f}")
+    if m["arabic"]:
+        print(f"  question en arabe, lue d'abord en arabe : {m['arabic_first']}/{m['arabic']}")
+    print(
+        f"  temps : médiane {m['latency_median_s']:.1f} s, P95 {m['latency_p95_s']:.1f} s, "
+        f"max {m['latency_max_s']:.1f} s"
+    )
 
 
 def main() -> None:
@@ -138,7 +177,7 @@ def main() -> None:
         json.dumps([r for rows in results.values() for r in rows], ensure_ascii=False, indent=1), encoding="utf-8"
     )
     for name, rows in results.items():
-        summarize(name, rows)
+        print_measures(name, measure(rows))
 
 
 if __name__ == "__main__":
