@@ -12,7 +12,7 @@ def test_all_services_up(client, fake_ai):
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ok"
-    assert data["services"]["backend"] == {"status": "up", "version": "0.1.0", "detail": None, "latency_ms": None}
+    assert data["services"]["backend"] == {"status": "up", "version": "0.3.0", "detail": None, "latency_ms": None}
     ai = data["services"]["ai_engine"]
     assert ai["status"] == "up"
     assert ai["version"] == "0.1.0"

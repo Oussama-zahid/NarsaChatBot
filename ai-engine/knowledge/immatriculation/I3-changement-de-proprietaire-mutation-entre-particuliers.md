@@ -3,6 +3,7 @@ id: "I3"
 titre: "Changement de propriétaire (mutation) entre particuliers"
 titre_ar: "تغيير المالك (نقل الملكية) بين الخواص"
 titre_en: "Change of owner (transfer) between private individuals"
+resume_ar: "يصادق البائع والمشتري معا على توقيعيهما في استمارة BI، ثم يصرحان بالبيع على موقع mutationvehicule.ma، ثم تجري المركبة فحص نقل الملكية، ثم يُودع الملف في وكالة البريد بنك أو بريد كاش داخل 30 يوما من المصادقة. الرسوم للسيارة: 50 درهما × القوة الجبائية + 305 دراهم."
 domaine: "immatriculation"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -78,6 +79,8 @@ Formules : BI et BII.
 - Traitement visé : 7 jours (fiche I0).
 
 **Plaques.** La première mutation entraîne le passage à la nouvelle plaque prévue par l'arrêté 640.26. **[Secondaire]**
+
+**Exemple.** Omar vend sa voiture de 6 CV à Fatima. Omar déclare la cession dans les 15 jours. Tous deux font légaliser leurs signatures ensemble sur la formule BI et déclarent la vente sur mutationvehicule.ma. La voiture passe le contrôle technique de mutation, puis le dossier est déposé en agence Barid dans les 30 jours. Les droits sont de 605 DH (50 × 6 + 305).
 
 **Textes de référence.** Loi 52-05, art. 66 ; arrêté 2711-10, art. 2 et 9 ; arrêté 640.26.
 

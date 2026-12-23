@@ -3,6 +3,7 @@ id: "G1"
 titre: "Renouvellement du permis (support de 10 ans)"
 titre_ar: "تجديد الرخصة (بطاقة صالحة 10 سنوات)"
 titre_en: "Licence renewal (10-year card)"
+resume_ar: "حامل رخصة السياقة صالح لمدة 10 سنوات. يجب تجديده في أجل أقصاه 3 أشهر بعد انتهاء السنة العاشرة، مع تقديم شهادة طبية. منذ 24 نونبر 2026، يمكن تقديم طلب التجديد عبر الإنترنت على منصة E-ROKHSATI (المادة 38)."
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -57,6 +58,8 @@ sources:
 - Délai de fabrication : aucun délai officiel. Un guide privé parle de 3 à 5 semaines. **[Secondaire]**
 
 **Où.** En ligne, 24 h/24 : https://e-rokhsati.narsa.gov.ma/. Retrait et dépôt au guichet : agences Al Barid Bank ou Barid Cash.
+
+**Exemple.** Le support du permis de Hamid atteint ses 10 ans en janvier 2027. Il fait faire un certificat médical, se connecte à E-ROKHSATI avec Mon e-ID, joint le certificat, sa photo et sa signature, puis paie avec le code multicanal. Il retire ensuite sa nouvelle carte en personne à l'agence Barid choisie. Il a jusqu'en avril 2027 ; au-delà, une amende de 200 DH, majorée de 10 % par mois de retard, s'applique.
 
 **Textes de référence.**
 - Loi 52-05, art. 14, 21, 38, 218 et 309 ; loi 116-14, art. 5.

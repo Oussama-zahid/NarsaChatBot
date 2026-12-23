@@ -3,6 +3,7 @@ id: "C7"
 titre: "Sanctions : circuler sans visite technique valide"
 titre_ar: "العقوبات: السير دون فحص تقني صالح"
 titre_en: "Penalties: driving without a valid technical inspection"
+resume_ar: "انعدام الفحص التقني مخالفة من الفئة الأولى: غرامة من 700 إلى 1 400 درهم، تُسوّى بغرامة تصالحية قدرها 700 درهم (400 درهم داخل 24 ساعة، و500 درهم داخل 15 يوما). ويؤدي أيضا إلى سحب 3 نقط وتوقيف المركبة: تُحجز البطاقة الرمادية إلى حين تقديم رأي إيجابي."
 domaine: "controle-technique"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -31,6 +32,8 @@ sources:
 1. Passer la visite dans les 7 jours.
 2. Récupérer la carte grise sur présentation de l'avis favorable.
 3. Payer l'amende.
+
+**Exemple.** Lors d'un contrôle, Nadia ne présente pas de visite technique valide. L'agent retient sa carte grise et lui remet une autorisation de 7 jours pour aller au centre. Elle passe la visite, récupère sa carte grise avec l'avis favorable et paie l'amende : 400 DH si elle la règle sur place. Elle perd aussi 3 points.
 
 **Textes de référence.** Loi 52-05, art. 68, 99, 103 à 116, 184, 219 et 286 ; décret 2-10-312.
 

@@ -3,6 +3,7 @@ id: "G3"
 titre: "Duplicata du permis (perte, vol, détérioration)"
 titre_ar: "نظير الرخصة (ضياع، سرقة، تلف)"
 titre_en: "Duplicate licence (loss, theft, damage)"
+resume_ar: "في حالة ضياع رخصة السياقة أو سرقتها، يُطلب نظير. يلزم تصريح بالضياع أو السرقة وأداء 400 درهم من رسوم التمبر والخدمة. يُسحب النظير من وكالة البريد بنك أو بريد كاش بعد إشعار برسالة نصية. منذ 24 نونبر 2026، يمكن أيضا تقديم الطلب على E-ROKHSATI."
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -49,6 +50,8 @@ sources:
 **Délais.** Le délai de délivrance n'a pas été trouvé. E-ROKHSATI remet un récépissé provisoire avec QR code ; rien n'indique qu'il autorise à conduire.
 
 **Où.** https://e-rokhsati.narsa.gov.ma/ ou agences Al Barid Bank et Barid Cash.
+
+**Exemple.** Amine a perdu son permis. Il fait une déclaration de perte, dépose sa demande sur E-ROKHSATI ou dans une agence Barid, et paie 400 DH. Quand il reçoit le SMS qui l'invite à récupérer le duplicata, il va le retirer en personne.
 
 **Textes de référence.** Loi 52-05, art. 38-5, 152 et 228 ; arrêté 2709-10.
 

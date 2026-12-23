@@ -3,6 +3,7 @@ id: "R7"
 titre: "Immobilisation et mise en fourrière"
 titre_ar: "توقيف المركبة ووضعها في المحجز"
 titre_en: "Vehicle immobilisation and impoundment"
+resume_ar: "التوقيف يُلزم بإيقاف المركبة إلى أن تنتهي المخالفة. إذا لم تتم التسوية داخل 72 ساعة (7 أيام لبعض العيوب التقنية)، تُنقل المركبة إلى المحجز. بعض المخالفات تؤدي إلى الإيداع الفوري بالمحجز. المصاريف على عاتق المالك."
 domaine: "code-de-la-route"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -45,6 +46,8 @@ sources:
 4. Régulariser la situation : assurance, réparations vérifiées, etc.
 
 **[Officiel]**
+
+**Exemple.** Contrôlé sans assurance, Adil voit sa voiture partir immédiatement en fourrière. Pour la récupérer, il présente l'attestation du gardien au service qui a ordonné la mise en fourrière et reçoit l'ordre de retrait. Il paie les frais d'enlèvement et de garde, et prouve qu'il est désormais assuré.
 
 **Sources (consultées le 2026-12-17).** [Loi 52-05 consolidée](https://adala.justice.gov.ma/api/uploads/2025/06/11/%D8%B8%D9%87%D9%8A%D8%B1%20%D8%B4%D8%B1%D9%8A%D9%81%201.10.07%20%D8%A8%D8%AA%D9%86%D9%81%D9%8A%D8%B0%20%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%2052.05%20%D8%A7%D9%84%D9%85%D8%AA%D8%B9%D9%84%D9%82%20%D8%A8%D9%85%D8%AF%D9%88%D9%86%D8%A9%20%D8%A7%D9%84%D8%B3%D9%8A%D8%B1%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D8%B7%D8%B1%D9%82%20-1749642259749.pdf) ; [maroctl.com – Décret 2-10-312](https://maroctl.com/routier/code-de-la-route/lois-et-reglements-de-code-de-la-route/decret-n-2-10-312-immobilisation-et-a-la-mise-en-fourriere-des-vehicules/) ; [La Vie Éco, 2015](https://www.lavieeco.com/au-royaume/code-de-la-route-annulation-de-la-mise-en-fourriere-des-vehicules-au-maroc-34597/).
 

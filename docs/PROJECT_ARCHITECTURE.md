@@ -9,8 +9,12 @@ Le projet se compose de trois modules indépendants qui communiquent par HTTP :
 │   Frontend   │ ───────────► │   Backend    │ ───────────► │       AI Engine        │
 │   (React)    │ ◄─────────── │  (FastAPI)   │ ◄─────────── │ NLP → Recherche → (LLM)│
 │   :5173      │              │   :8000      │              │        :8001           │
-└──────────────┘              └──────────────┘              └───────────┬────────────┘
-                                                                        │
+└──────────────┘              └──────┬───────┘              └───────────┬────────────┘
+                                     │ SQL                              │
+                              ┌──────┴───────┐                          │
+                              │  SQL Server  │                          │
+                              │    :14333    │                          │
+                              └──────────────┘                          │
                                                          ┌──────────────┴──────────────┐
                                                          │  knowledge/   (dans Git)    │
                                                          │  data/  embeddings/ models/ │
@@ -40,7 +44,9 @@ Principes :
 | `.env.example` | `VITE_API_URL` : adresse du Backend |
 
 Responsabilités : interface de conversation, affichage des réponses et des sources,
-gestion des états (chargement, erreur).
+gestion des états (chargement, erreur), trace réelle de chaque réponse (étapes exécutées,
+durées mesurées, passages trouvés), avis 👍 / 👎 et signalement d'une réponse incorrecte,
+connexion et inscription, page d'administration.
 
 ### 2.2 Backend — `backend/` (Membre 1)
 
@@ -51,18 +57,27 @@ gestion des états (chargement, erreur).
 | `.env.example` | Port, CORS, URL de l'AI Engine |
 
 Responsabilités : exposer l'API publique, valider les entrées, gérer CORS et erreurs,
-relayer les questions vers l'AI Engine, mettre en forme les réponses.
+relayer les questions vers l'AI Engine, mettre en forme les réponses, relayer la trace de
+l'AI Engine, enregistrer les avis, attribuer à chaque requête un identifiant `X-Request-ID`
+transmis à l'AI Engine et écrit dans les journaux, gérer les comptes et leurs rôles, enregistrer les
+conversations dans SQL Server et calculer les statistiques d'administration.
 
-Organisation suggérée de `app/` (à créer lors du développement) :
+Organisation de `app/` (détails : [backend/README.md](../backend/README.md#architecture)) :
 
 ```text
 app/
 ├── main.py        # création de l'application FastAPI
-├── api/           # routes
+├── api/           # routes et contrôle des accès
+├── controllers/   # cas d'usage
+├── services/      # chat, stockage, statistiques
+├── clients/       # client HTTP vers l'AI Engine
+├── db/            # tables et connexion à SQL Server
 ├── schemas/       # modèles Pydantic (requêtes / réponses)
-├── services/      # client HTTP vers l'AI Engine
-└── core/          # configuration, constantes
+└── core/          # configuration, erreurs, mots de passe et jetons
 ```
+
+Base de données : SQL Server 2022, dans un conteneur Docker dont la création est décrite dans
+`database/`. Schéma : [backend/README.md](../backend/README.md#base-de-données).
 
 ### 2.3 AI Engine — `ai-engine/` (Membre 2)
 
@@ -70,11 +85,11 @@ app/
 |---------|------|
 | `knowledge/` | Base de connaissances : fiches Markdown des démarches routières, avec sources et niveaux de preuve — **versionnée** ([README](../ai-engine/knowledge/README.md)) |
 | `data/` | Documents sources bruts et traités — **non versionné** |
-| `embeddings/` | Génération des vecteurs et index — **artefacts non versionnés** |
+| `embeddings/` | Index vectoriel FAISS et passages — **artefacts non versionnés** |
 | `rag/` | Pipeline : recherche des passages pertinents + génération de la réponse |
 | `nlp/` | Prétraitement : nettoyage, normalisation, détection de langue, découpage |
 | `models/` | Poids des modèles — **non versionné** |
-| `evaluation/` | Jeux de questions de test, métriques de qualité |
+| `evaluation/` | Jeux de questions de test, métriques de qualité, RAGAS, suivi des expériences avec MLflow |
 | `main.py` | Point d'entrée du service |
 
 Pipeline RAG implémenté (détails et choix : [ai-engine/README.md](../ai-engine/README.md)) :
@@ -82,17 +97,23 @@ Pipeline RAG implémenté (détails et choix : [ai-engine/README.md](../ai-engin
 ```text
 Indexation (au démarrage si une fiche a changé ; dans l'image Docker, à sa construction)
   fiches (knowledge/) → nettoyage du Markdown, passages de 100 mots au plus (nlp/)
-           → embeddings multilingual-e5-small, en local (rag/embedder.py) → index (embeddings/)
+           → embeddings multilingual-e5-small, en local (rag/embedder.py) → index FAISS (embeddings/)
 
-Requête (en ligne)
-  question → langue (fr/ar/en), salutation ? (nlp/) → embedding → 5 passages les plus proches
-           → seuil de score + vocabulaire du domaine → sinon « rien trouvé »
-           → réponse extractive : passages cités avec leur source (mode par défaut)
-             ou réponse rédigée par Claude à partir de ces passages (si LLM_API_KEY est configurée)
-           → réponse + sources
+Requête (en ligne) — chaque étape est mesurée et ajoutée à la trace
+  question → langue (fr/ar/en), salutation ? (nlp/)
+           → réécriture pour la recherche : darija traduite, fautes corrigées (nlp/rewrite.py)
+           → sujets de la question (téléphone, ceinture, sanctions…) (nlp/intent.py)
+           → embedding → 5 passages les plus proches (FAISS), reclassés selon le sujet
+           → seuil de score + vocabulaire du domaine + contrôle de pertinence → sinon « rien trouvé »
+           → réponse extractive recomposée : réponse directe, lignes du sujet seulement, exemple,
+             conseil de prévention sourcé, sources (mode par défaut)
+             ou réponse rédigée à partir de ces passages : modèle local qwen3:8b servi par Ollama
+             (si OLLAMA_URL est configurée, réglage de Docker Compose), suivie des extraits exacts
+             des fiches citées ; ou Claude (si LLM_API_KEY est configurée)
+           → réponse + sources + trace (X-Request-ID, étapes, durées, passages)
 ```
 
-La qualité de la recherche est mesurée sur deux jeux de questions annotées
+La qualité est mesurée sur trois jeux de questions annotées, avec des métriques maison et RAGAS
 ([ai-engine/evaluation/README.md](../ai-engine/evaluation/README.md)).
 
 ## 3. Indépendance des modules
@@ -134,7 +155,8 @@ Bonnes pratiques :
 
 ## 5. Configuration et secrets
 
-- Chaque module lit sa configuration depuis son propre fichier `.env`.
+- Chaque module lit sa configuration depuis son propre fichier `.env`. Celui de la racine contient les
+  secrets de Docker Compose : mots de passe de SQL Server, clé des connexions, code administrateur.
 - Les `.env` sont ignorés par Git ; les `.env.example` documentent les variables attendues,
   sans valeur sensible.
 - Toute nouvelle variable doit être ajoutée au `.env.example` correspondant, dans le même commit.

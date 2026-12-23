@@ -35,6 +35,23 @@ docstring-parser==0.18.0 \
     --hash=sha256:292510982205c12b1248696f44959db3cdd1740237a968ea1e2e7a900eeb2015 \
     --hash=sha256:b3fcbed555c47d8479be0796ef7e19c2670d428d72e96da63f3a40122860374b
     # via anthropic
+faiss-cpu==1.16.1 \
+    --hash=sha256:00238c9adeda231f46e7614aed94bfe5e5a95ac3bfea83ecb7dadc53b66ad94e \
+    --hash=sha256:049e98fb5f4c97c2fbce587dbe6d895d572b26e3da4bfaa52a3f525b0c7343b6 \
+    --hash=sha256:244e8e0a49a947387df07315d94be3d476f643daa00edcde723815ec8abec8a3 \
+    --hash=sha256:2a0c830f6dcb2183c90ea9fec457a6cf62613dc334959072eeaec0ab1b888e3c \
+    --hash=sha256:32ba7c3f709e1f6408a8102df4ef4bd4149b0f2f6d4fa6216ba713565239d37b \
+    --hash=sha256:371beb22be25b3c51bda362a3d47f0b6fdff69c03b9671eaff7ea332146220f4 \
+    --hash=sha256:4ca0d4e1f5fe700c0f98d29ba7bb760cb8e20c7e45485ab9094407e3fd7d3530 \
+    --hash=sha256:567a814d15731f124af63a8c0df258016cac0a7536b7129b855d7798267a8589 \
+    --hash=sha256:80a9956fd5831193a68f055b05dca70dd9ef0340827d68dc2e19f73530c64722 \
+    --hash=sha256:9fa0afe89959c78d3923974fa9c3f3e72526fc25150bcee043a03e7fbc691b74 \
+    --hash=sha256:b3af9ec36712efd25a092ba210b48de055bf4963f702c0ca351d7f748059c087 \
+    --hash=sha256:c655569de413112ca9207a943e8d6941fddae56352ed590586755e17a6bbde36 \
+    --hash=sha256:d3695f08d7583fb16f4bfeabae4e7904ab8f20114fbe0af02791497d79cf4b87 \
+    --hash=sha256:e4c26bdd7ae15316f6e2a4c5e3d0cb3e2c21d80a037d5a5f92522e052b64b11a \
+    --hash=sha256:fdf0789840c18eb628cd403b16568c517d8dbd942f2b41cc7eadbc8cf03135e8
+    # via -r requirements.txt
 fastapi==0.168.3 \
     --hash=sha256:8e53f25ff06f116f30b2478938bce798b8456b2c0ae0d3ef91939ae423226fcb \
     --hash=sha256:cf94ae7ed632d1aefcd67c57367eef87550e553be913298775648f731fcc6c02
@@ -400,6 +417,7 @@ numpy==2.4.6 \
     --hash=sha256:f74a575920ab21fe304421a3fc28793d82e299cae9eccb37084e9fc7f3617c20
     # via
     #   -r requirements.txt
+    #   faiss-cpu
     #   onnxruntime
 onnxruntime==1.32.0 \
     --hash=sha256:02ea12a28c069ea8510093d95a7f6ff8126bfd9fc5c0d3381c03b80fb2b424ba \
@@ -437,6 +455,7 @@ packaging==26.4 \
     --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
     --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
     # via
+    #   faiss-cpu
     #   huggingface-hub
     #   onnxruntime
 protobuf==7.37.0 \

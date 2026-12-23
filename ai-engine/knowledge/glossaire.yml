@@ -1,0 +1,243 @@
+# Lexique des sigles et des termes juridiques employés dans les fiches.
+#
+# Sous chaque réponse, l'AI Engine explique ceux qu'elle contient (4 au plus, dans leur ordre
+# d'apparition), dans la langue de la réponse. Ce fichier n'est pas indexé : il sert seulement
+# à l'affichage (rag/glossary.py).
+#
+#   terme  : nom affiché dans le lexique
+#   formes : écritures reconnues dans la réponse (par défaut : le terme). Un sigle écrit en
+#            majuscules respecte la casse ; un mot se compare sans casse ni accents.
+#   fr, ar, en : définition dans chaque langue (le français sert à défaut)
+#
+# Les définitions reprennent celles des fiches quand elles en donnent une (FGAC, Ask NARSA,
+# immobilisation…). Ajouter un terme ici quand une fiche en emploie un nouveau. Le texte des
+# liens (citations de sources) n'est pas pris en compte. Un sigle propre à la route (ATF, PTAC…)
+# doit aussi être ajouté au vocabulaire du domaine (_DOMAIN_WORDS dans nlp/text.py) : sinon,
+# « C'est quoi l'ATF ? » serait jugée hors sujet.
+
+# --- Sigles ---
+
+- terme: ATF
+  fr: "amende transactionnelle et forfaitaire — amende d'un montant fixé par la loi, que l'on peut payer tout de suite (à l'agent ou dans un court délai) pour éviter un procès."
+  ar: "الغرامة التصالحية والجزافية — غرامة يحدد القانون مبلغها، يمكن أداؤها فورا (للعون أو داخل أجل قصير) لتفادي المتابعة أمام المحكمة."
+  en: "transactional fixed fine — a fine set by law that can be paid straight away (to the officer or within a short period) to avoid going to court."
+
+- terme: PTAC
+  fr: "poids total autorisé en charge — poids maximal du véhicule chargé (passagers et marchandises compris), indiqué sur la carte grise."
+  ar: "الوزن الإجمالي المأذون به مع الحمولة — أقصى وزن للمركبة وهي محمّلة (بالركاب والبضائع)، ويُذكر في البطاقة الرمادية."
+  en: "gross vehicle weight — the maximum authorised weight of the loaded vehicle (passengers and goods included), shown on the registration certificate."
+
+- terme: TGR
+  fr: "Trésorerie générale du Royaume — administration qui encaisse les paiements publics, dont les amendes."
+  ar: "الخزينة العامة للمملكة — الإدارة التي تستخلص المدفوعات العمومية، ومنها الغرامات."
+  en: "Trésorerie générale du Royaume, the Moroccan Treasury, which collects public payments such as fines."
+
+- terme: CNIE
+  fr: "carte nationale d'identité électronique."
+  ar: "البطاقة الوطنية للتعريف الإلكترونية."
+  en: "Moroccan electronic national identity card."
+
+- terme: MRE
+  fr: "Marocains résidant à l'étranger."
+  ar: "المغاربة المقيمون بالخارج."
+  en: "Moroccans living abroad."
+
+- terme: BO
+  fr: "Bulletin officiel — journal où sont publiés les lois et les règlements ; un texte ne s'applique en principe qu'après sa publication."
+  ar: "الجريدة الرسمية — تُنشر فيها القوانين والنصوص التنظيمية، ولا يُطبَّق النص مبدئيا إلا بعد نشره."
+  en: "Bulletin officiel, the official gazette where laws and regulations are published; a text normally applies only once published."
+
+- terme: PV
+  fr: "procès-verbal — document officiel qui constate un fait (une infraction, le résultat d'un contrôle technique, une homologation)."
+  ar: "محضر — وثيقة رسمية تُثبت واقعة (مخالفة، نتيجة فحص تقني، مصادقة)."
+  en: "procès-verbal, an official report recording a fact (an offence, a technical inspection result, a type approval)."
+
+- terme: HT
+  fr: "hors taxes — les taxes s'ajoutent à ce montant."
+  ar: "دون احتساب الرسوم — تُضاف الضرائب إلى هذا المبلغ."
+  en: "excluding taxes — taxes are added to this amount."
+
+- terme: TTC
+  fr: "toutes taxes comprises — montant final à payer."
+  ar: "مع احتساب جميع الرسوم — المبلغ النهائي الواجب أداؤه."
+  en: "all taxes included — the final amount to pay."
+
+- terme: WW
+  fr: "immatriculation provisoire — le véhicule circule sous une déclaration WW en attendant sa carte grise définitive."
+  ar: "ترقيم مؤقت — تسير المركبة بتصريح WW في انتظار بطاقتها الرمادية النهائية."
+  en: "temporary registration — the vehicle is driven under a WW declaration until its final registration certificate is issued."
+
+- terme: W18
+  fr: "carte professionnelle des vendeurs de véhicules (concessionnaires, commerçants) ; sa copie est demandée pour immatriculer un véhicule neuf."
+  ar: "البطاقة المهنية لبائعي المركبات (الوكلاء والتجار)، وتُطلب نسخة منها لترقيم مركبة جديدة."
+  en: "professional card of vehicle dealers; a copy is required to register a new vehicle."
+
+- terme: PF, CV
+  formes: [PF, CV]
+  fr: "puissance fiscale, en chevaux fiscaux (CV) — elle sert à calculer certains droits et figure sur la carte grise."
+  ar: "القوة الجبائية بالخيول الجبائية — تُستعمل لحساب بعض الرسوم، وتُذكر في البطاقة الرمادية."
+  en: "fiscal horsepower (CV) — used to calculate some fees, and shown on the registration certificate."
+
+- terme: AT
+  formes: [AT, admission temporaire]
+  fr: "admission temporaire — un véhicule immatriculé à l'étranger circule au Maroc pour une durée limitée, sans être dédouané."
+  ar: "القبول المؤقت — تسير مركبة مرقمة بالخارج في المغرب لمدة محدودة دون تعشيرها."
+  en: "temporary admission — a foreign-registered vehicle is driven in Morocco for a limited time without customs clearance."
+
+- terme: ADII
+  fr: "Administration des douanes et impôts indirects — la douane marocaine."
+  ar: "إدارة الجمارك والضرائب غير المباشرة."
+  en: "Moroccan customs administration."
+
+- terme: DGI
+  fr: "Direction générale des impôts."
+  ar: "المديرية العامة للضرائب."
+  en: "Moroccan tax administration."
+
+- terme: ACAPS
+  fr: "Autorité de contrôle des assurances et de la prévoyance sociale — elle contrôle les assureurs."
+  ar: "هيئة مراقبة التأمينات والاحتياط الاجتماعي — تراقب شركات التأمين."
+  en: "Moroccan insurance supervisory authority."
+
+- terme: CNEH
+  fr: "Centre national d'essais et d'homologation — il vérifie la conformité des véhicules."
+  ar: "المركز الوطني للتجارب والمصادقة — يتحقق من مطابقة المركبات."
+  en: "national vehicle testing and type-approval centre."
+
+- terme: FGAC
+  fr: "Fonds de garantie des accidents de la circulation — il indemnise les victimes quand le responsable est inconnu, ou non assuré et insolvable."
+  ar: "صندوق ضمان حوادث السير — يعوّض الضحايا عندما يكون المسؤول مجهولا، أو غير مؤمَّن وعاجزا عن الأداء."
+  en: "road accident guarantee fund — it compensates victims when the person responsible is unknown, or uninsured and insolvent."
+
+- terme: DGSN
+  fr: "Direction générale de la sûreté nationale (la police) — elle délivre la CNIE et l'identité numérique."
+  ar: "المديرية العامة للأمن الوطني — تُصدر البطاقة الوطنية والهوية الرقمية."
+  en: "national police directorate — it issues the identity card and the digital ID."
+
+# --- Textes juridiques ---
+
+- terme: Loi 52-05
+  formes: [loi 52-05, loi n° 52-05, loi 52.05]
+  fr: "le Code de la route marocain, en vigueur depuis 2010."
+  ar: "مدونة السير على الطرق بالمغرب، المعمول بها منذ 2010."
+  en: "Morocco's Highway Code, in force since 2010."
+
+- terme: Décret
+  formes: [décret, décrets]
+  fr: "texte du gouvernement qui précise comment appliquer une loi."
+  ar: "مرسوم — نص حكومي يحدد كيفية تطبيق القانون."
+  en: "decree — a government text setting out how a law is applied."
+
+- terme: Arrêté
+  formes: [arrêté, arrêtés]
+  fr: "décision d'un ministre qui fixe les détails d'application d'une loi ou d'un décret (tarifs, formulaires…)."
+  ar: "قرار وزاري يحدد تفاصيل تطبيق قانون أو مرسوم (التعريفات، الاستمارات…)."
+  en: "ministerial order setting the details of how a law or decree applies (fees, forms…)."
+
+- terme: Cahier des charges
+  formes: [cahier des charges]
+  fr: "document officiel qui fixe les obligations de professionnels agréés, comme les centres de contrôle technique."
+  ar: "دفتر التحملات — وثيقة رسمية تحدد التزامات المهنيين المعتمدين، مثل مراكز الفحص التقني."
+  en: "official specifications setting the obligations of approved professionals, such as technical inspection centres."
+
+# --- Infractions et sanctions ---
+
+- terme: Contravention
+  formes: [contravention, contraventions]
+  fr: "infraction la moins grave, punie d'une amende ; le Code de la route en distingue trois classes."
+  ar: "مخالفة — أخف أنواع المخالفات، يعاقب عليها بغرامة، وتصنفها مدونة السير في ثلاث درجات."
+  en: "the least serious kind of offence, punished by a fine; the Highway Code has three classes."
+
+- terme: Délit
+  formes: [délit, délits]
+  fr: "infraction plus grave qu'une contravention, jugée par le tribunal — prison et/ou amende possibles."
+  ar: "جنحة — مخالفة أخطر من المخالفة البسيطة، تبتّ فيها المحكمة، وقد يُعاقب عليها بالحبس و/أو الغرامة."
+  en: "an offence more serious than a contravention, tried in court — prison and/or a fine are possible."
+
+- terme: Récidive
+  fr: "nouvelle infraction de même nature commise dans un délai fixé par la loi après une première condamnation ; la peine est alors alourdie."
+  ar: "العود — ارتكاب مخالفة من النوع نفسه داخل أجل يحدده القانون بعد إدانة أولى، فتُشدَّد العقوبة."
+  en: "repeat offence — the same kind of offence committed again within a period set by law after a first conviction; the penalty is then increased."
+
+- terme: Immobilisation
+  fr: "obligation d'arrêter le véhicule jusqu'à ce que l'infraction cesse."
+  ar: "توقيف المركبة — إلزام بإيقافها إلى أن تنتهي المخالفة."
+  en: "immobilisation — the vehicle must stay stopped until the offence is put right."
+
+- terme: Fourrière
+  formes: [fourrière, mise en fourrière]
+  fr: "lieu où l'autorité fait déplacer et garder un véhicule ; on le récupère après avoir régularisé la situation et payé les frais."
+  ar: "المحجز — مكان تنقل إليه السلطة المركبة وتحتفظ بها، وتُسترجع بعد تسوية الوضعية وأداء المصاريف."
+  en: "impound — a place where the authorities move and keep a vehicle; it is returned once the situation is regularised and the fees paid."
+
+- terme: Consignation
+  fr: "dépôt d'une somme d'argent (par exemple le montant maximal de l'amende) en attendant une décision."
+  ar: "الإيداع — إيداع مبلغ مالي (مثل الحد الأقصى للغرامة) في انتظار قرار."
+  en: "deposit — paying a sum (for example the maximum fine) pending a decision."
+
+# --- Permis, véhicules et démarches ---
+
+- terme: Période probatoire
+  formes: [période probatoire, permis probatoire]
+  fr: "période qui suit l'obtention du permis (2 ans pour les catégories A1, A et B) — moins de points et des règles plus strictes, comme une vitesse limitée."
+  ar: "فترة الاختبار — المدة التي تلي الحصول على الرخصة (سنتان للأصناف A1 وA وB)، برصيد نقط أقل وقواعد أشد مثل تحديد السرعة."
+  en: "probationary period — the period after obtaining the licence (2 years for categories A1, A and B), with fewer points and stricter rules such as a lower speed limit."
+
+- terme: Mutation
+  formes: [mutation, mutations]
+  fr: "inscription du nouveau propriétaire d'un véhicule sur la carte grise, après une vente."
+  ar: "نقل الملكية — تسجيل المالك الجديد للمركبة في البطاقة الرمادية بعد البيع."
+  en: "transfer of ownership — registering the vehicle's new owner on the registration certificate after a sale."
+
+- terme: Formule BI
+  formes: [formule BI]
+  fr: "formulaire de vente du véhicule — le vendeur et l'acheteur y font légaliser leurs signatures pour la mutation."
+  ar: "استمارة بيع المركبة — يصادق فيها البائع والمشتري على توقيعيهما من أجل نقل الملكية."
+  en: "vehicle sale form on which the seller and the buyer have their signatures certified, for the transfer of ownership."
+
+- terme: Visite complémentaire
+  formes: [visite complémentaire, contre-visite]
+  fr: "nouveau passage au contrôle technique pour vérifier que les défauts relevés ont été réparés."
+  ar: "الفحص التكميلي — مرور جديد بالفحص التقني للتأكد من إصلاح العيوب المسجلة."
+  en: "follow-up inspection — a new technical inspection to check that the faults found have been repaired."
+
+- terme: Dédouanement
+  formes: [dédouanement, dédouaner, dédouané]
+  fr: "formalités de douane pour faire entrer définitivement un véhicule importé (paiement des droits et taxes)."
+  ar: "التعشير الجمركي — الإجراءات الجمركية لإدخال مركبة مستوردة بصفة نهائية (أداء الرسوم والضرائب)."
+  en: "customs clearance — the formalities to import a vehicle permanently (payment of duties and taxes)."
+
+- terme: Homologué
+  formes: [homologué, homologuée, homologués, homologuées, homologation]
+  fr: "conforme à un modèle approuvé par l'autorité (casque, équipement, véhicule)."
+  ar: "مصادق عليه — مطابق لنموذج وافقت عليه السلطة (خوذة، تجهيز، مركبة)."
+  en: "approved — conforming to a model approved by the authorities (helmet, equipment, vehicle)."
+
+- terme: Centre immatriculateur
+  formes: [centre immatriculateur]
+  fr: "service territorial de la NARSA où se déposent les dossiers de permis et où se passe l'examen du code."
+  ar: "المصلحة الترابية التابعة لـ NARSA، حيث تُودَع ملفات رخص السياقة ويُجرى امتحان القانون."
+  en: "NARSA's local office where driving licence applications are filed and the theory test is taken."
+
+- terme: Code multicanal
+  formes: [code multicanal, code de paiement multicanal]
+  fr: "code de paiement remis lors d'une démarche en ligne (E-ROKHSATI), qui sert à payer cette démarche."
+  ar: "رمز الأداء متعدد القنوات — رمز يُسلَّم عند القيام بإجراء عبر الإنترنت (E-ROKHSATI)، ويُستعمل لأداء رسومه."
+  en: "multichannel payment code — a code given during an online procedure (E-ROKHSATI), used to pay for it."
+
+- terme: E-ROKHSATI
+  fr: "plateforme en ligne de la NARSA pour renouveler son permis ou en demander un duplicata (depuis le 24 novembre 2026)."
+  ar: "منصة إلكترونية تابعة لـ NARSA لتجديد رخصة السياقة أو طلب نظير لها (منذ 24 نونبر 2026)."
+  en: "NARSA's online platform for renewing or replacing a driving licence (since 24 November 2026)."
+
+- terme: Ask NARSA
+  formes: [Ask NARSA]
+  fr: "service officiel de questions écrites de la NARSA (asknarsa.ma) — la voie à utiliser pour obtenir une réponse traçable."
+  ar: "خدمة رسمية لطرح الأسئلة كتابيا على NARSA (asknarsa.ma)، للحصول على جواب موثق."
+  en: "NARSA's official written-question service (asknarsa.ma), for a traceable answer."
+
+- terme: Barid Cash, Al Barid Bank
+  formes: [Barid Cash, Al Barid Bank]
+  fr: "agences du réseau de la Poste (Barid Al-Maghrib), où se déposent la plupart des dossiers de la NARSA."
+  ar: "وكالات شبكة بريد المغرب، حيث تُودَع أغلب ملفات NARSA."
+  en: "post office network agencies (Barid Al-Maghrib), where most NARSA applications are filed."

@@ -12,21 +12,25 @@ d'embeddings lit jusqu'à 512 tokens : aucun passage n'est tronqué.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from nlp.intent import detect_themes
 from nlp.text import first_url, to_plain_text
 
 # À incrémenter quand le découpage ou le texte indexé change : l'index sera reconstruit
-CHUNKER_VERSION = 6
+CHUNKER_VERSION = 9
 DEFAULT_MAX_WORDS = 100
+# Section qui résume toute la fiche : la réponse directe, placée avant les détails (rag/answer.py)
+SUMMARY_SECTION = "Résumé"
 # Une dernière fenêtre plus courte (ex. « [Officiel] » seul) est rattachée à la précédente
 _MIN_WORDS = 8
 
 # Début de section : « **Conditions.** », « *Résumé.* », « **Étapes en ligne** (…) : »,
 # mais pas une étiquette de preuve comme « **[Officiel]** ».
 _SECTION_LABEL = re.compile(r"^(\*\*|\*)(?!\[)([^*\n]+?)\1")
-# Sections sans intérêt pour la recherche : la liste des liens consultés
-_SKIPPED_SECTIONS = ("Sources",)
+# Sections non indexées : la liste des liens consultés, et l'exemple (une situation
+# inventée pour illustrer la fiche, affichée avec la réponse mais qui n'est pas une source)
+_SKIPPED_SECTIONS = ("Sources", "Exemple")
 # Fin de phrase : ponctuation après une lettre (pas « 1. » ni « art. 38 »), puis une majuscule
 _SENTENCE_END = re.compile(r"(?<=[A-Za-zÀ-ÿ)»\]%][.!?])\s+(?=[A-ZÀ-ÖØ-Ý«])")
 # Adresse web, avec ses parenthèses éventuelles : « (https://khadamatnarsa.ma/fr) »
@@ -47,6 +51,13 @@ class Passage:
     # Titre traduit (« نظير الرخصة / Duplicate licence ») : rapproche les questions en arabe
     # et en anglais de fiches écrites en français. Indexé, jamais affiché.
     translated_titles: str = ""
+    # Résumé de la fiche en arabe : indexé à la place du texte, dans un passage jumeau du premier
+    # passage du Résumé (même section, même extrait affiché). Une question en arabe trouve ainsi
+    # la réponse directe de la fiche, sans changer le vecteur des passages en français.
+    translated_summary: str = ""
+    # Sujets traités par le passage lui-même (section et texte, sans le titre de la fiche) :
+    # « téléphone », « sanctions »… Voir nlp/intent.py.
+    themes: tuple[str, ...] = ()
 
     def embedding_text(self) -> str:
         """Texte réellement indexé : le titre (et ses traductions) et la section situent le passage.
@@ -57,7 +68,7 @@ class Passage:
         # Présentations et registre : la section est le titre lui-même, inutile de le répéter
         titre = f"{self.titre} ({self.translated_titles})" if self.translated_titles else self.titre
         context = titre if self.section == self.titre else f"{titre}. {self.section}"
-        return _DOUBLE_SPACES.sub(" ", _URL.sub("", f"{context}. {self.text}"))
+        return _DOUBLE_SPACES.sub(" ", _URL.sub("", f"{context}. {self.translated_summary or self.text}"))
 
 
 def chunk_document(
@@ -69,9 +80,10 @@ def chunk_document(
     max_words: int = DEFAULT_MAX_WORDS,
     *,
     translated_titles: str = "",
+    translated_summary: str = "",
 ) -> list[Passage]:
     passages: list[Passage] = []
-    for section, markdown in _sections(body, default_label=titre):
+    for section, markdown in split_sections(body, default_label=titre):
         if section.startswith(_SKIPPED_SECTIONS):
             continue
         url = first_url(markdown) or default_url
@@ -88,13 +100,21 @@ def chunk_document(
                     text=window,
                     url=url,
                     translated_titles=translated_titles,
+                    themes=detect_themes(f"{section}. {window}"),
                 )
             )
+    summary = next((passage for passage in passages if passage.section == SUMMARY_SECTION), None)
+    if summary and translated_summary:
+        passages.append(replace(summary, id=f"{document_id}-ar", translated_summary=translated_summary))
     return passages
 
 
-def _sections(body: str, default_label: str) -> list[tuple[str, str]]:
-    """Regroupe les blocs (séparés par une ligne vide) sous le dernier intitulé rencontré."""
+def split_sections(body: str, default_label: str) -> list[tuple[str, str]]:
+    """Regroupe les blocs (séparés par une ligne vide) sous le dernier intitulé rencontré.
+
+    Renvoie des couples (intitulé, Markdown de la section sans son intitulé). Sert au
+    découpage en passages et à l'affichage des sections citées dans les réponses.
+    """
     sections: list[tuple[str, str]] = []
     label, blocks = default_label, []
     for block in re.split(r"\n\s*\n", body.strip()):

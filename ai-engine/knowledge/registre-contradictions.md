@@ -39,6 +39,8 @@ Le tableau suivant rassemble les points où le chatbot ne doit ni trancher seul 
 | Agences Barid | 641 (2025) ; 711 (2026) | 763 (extrait non sourcé) | Pas de chiffre figé |
 | Contrôle technique pour un véhicule importé neuf | Exigé avant identification (page NARSA) | PV demandé seulement pour un véhicule d'occasion (même page) | Renvoyer vers le service NARSA |
 | Droits d'immatriculation d'un véhicule importé | Barème par puissance fiscale (NARSA) | 500 à 1 500 DH (lesmre.com) | Le barème NARSA |
+| Numéros d'urgence | Police 19, SAMU et pompiers 15 (page « Les urgences » du ministère de la Santé) | Police 190, pompiers 150, urgence médicale 141, Gendarmerie 177, 112 depuis un portable (dépliant COP22 du même ministère, 2016) | Donner les deux versions (fiche R10) |
+| Distance minimale de 70 m | Entre véhicules d'un même convoi, hors agglomération (décret 2-10-420, art. 10, reproduit) | Entre deux véhicules quelconques, y compris sur autoroute (commentaire de maroctl.com) | Le texte du décret : pas de chiffre pour une voiture ordinaire (fiche R11) |
 
 Les **réformes seulement annoncées** à cette date sont les suivantes. Le chatbot doit les présenter au conditionnel :
 - code avant la conduite, code valable 6 mois, 30 h de théorie, nouveau cahier des charges des auto-écoles, examens par IA (fiche P9) ;

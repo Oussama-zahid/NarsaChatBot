@@ -69,6 +69,15 @@ export const mockDb = {
     persist();
   },
 
+  /** Modifie un message ; renvoie le message à jour, ou null s'il est introuvable. */
+  updateMessage(id, messageId, patch) {
+    const message = load().messages[id]?.find((m) => m.id === messageId);
+    if (!message) return null;
+    Object.assign(message, patch);
+    persist();
+    return clone(message);
+  },
+
   reset() {
     db = createSeed();
     persist();

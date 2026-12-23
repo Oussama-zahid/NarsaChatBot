@@ -3,6 +3,7 @@ id: "P1"
 titre: "Catégories du permis et âges minimums"
 titre_ar: "أصناف الرخصة والأعمار الدنيا"
 titre_en: "Licence categories and minimum ages"
+resume_ar: "تضم رخصة السياقة المغربية 9 أصناف: AM وA1 وA وB وEB وC وD وEC وED. السن الأدنى 14 سنة للصنف AM (الدراجات ذات 50 سم³ على الأكثر)، و16 سنة للصنف A1 (الدراجات النارية حتى 125 سم³)، و18 سنة للأصناف A وB وEB، و21 سنة للأصناف C وD وEC وED (الشاحنات والحافلات)."
 domaine: "permis-obtention"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -38,6 +39,8 @@ sources:
 **Délais et validité.** Le permis (la carte) est valable **10 ans**. **[Officiel]**
 
 **Où.** Auto-école, puis service territorial de la NARSA (fiche P4).
+
+**Exemple.** À 16 ans, Yassine peut passer le permis A1, pour une moto de 125 cm³ au plus. Il doit attendre 18 ans pour le permis B (voiture), et 21 ans pour conduire un bus (catégorie D).
 
 **Textes de référence.**
 - Loi 52-05 portant Code de la route, dahir n° 1-10-07 du 11 février 2010.

@@ -8,7 +8,7 @@
 # Tout est construit en root et appartient à root : l'utilisateur qui exécute le service
 # peut lire le code, le modèle et l'index, mais ne peut pas les modifier.
 
-FROM python:3.11-slim
+FROM python:3.11-slim AS base
 
 # Pas de fichiers .pyc, logs affichés immédiatement, pip sans cache ni vérification de version
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -44,6 +44,26 @@ COPY rag ./rag
 COPY knowledge ./knowledge
 COPY main.py schemas.py ./
 RUN python -m rag.engine
+
+# Image d'évaluation (docker compose --profile evaluation) : le même moteur, plus RAGAS et MLflow.
+# Docker ne construit cette étape que si on la demande : l'image du service n'en contient rien.
+# Le dossier evaluation/ est monté à l'exécution (voir docker-compose.yml).
+FROM base AS evaluation
+# Mêmes garanties que le service : versions et empreintes fixées (voir requirements.lock plus haut)
+COPY requirements-eval.lock .
+RUN pip install --require-hashes --only-binary :all: -r requirements-eval.lock
+# Données du serveur MLflow : le volume Docker reprend le propriétaire de ce dossier
+RUN install -d -o appuser /mlflow
+USER appuser
+# Aucune statistique d'usage envoyée aux éditeurs de RAGAS et de MLflow
+ENV HF_HUB_OFFLINE=1 \
+    RAGAS_DO_NOT_TRACK=true \
+    MLFLOW_DISABLE_TELEMETRY=true \
+    GIT_PYTHON_REFRESH=quiet
+CMD ["python", "-m", "evaluation.evaluate"]
+
+# Image du service (dernière étape : celle que « docker build » produit par défaut)
+FROM base AS service
 
 # Ne jamais exécuter le service en root
 USER appuser

@@ -3,6 +3,7 @@ id: "G9"
 titre: "Perte de tous les points : annulation et nouveau permis"
 titre_ar: "فقدان جميع النقط: الإلغاء ورخصة جديدة"
 titre_en: "Losing all points: cancellation and a new licence"
+resume_ar: "عند الوصول إلى صفر نقطة، تُلغى رخصة السياقة بقوة القانون. يجب على صاحبها إرجاعها، والانتظار 6 أشهر على الأقل، واتباع تدريب على نفقته قبل إعادة اجتياز الامتحان. ويصبح الأجل سنتين إذا فقد جميع النقط من جديد داخل 5 سنوات."
 domaine: "permis-gestion"
 type: "fiche"
 consulte_le: "2026-12-17"
@@ -45,6 +46,8 @@ sources:
 - Se présenter à l'examen avant la fin du délai : **2 000 à 8 000 DH** (art. 152).
 
 **[Officiel]**
+
+**Exemple.** Rachid a perdu tous ses points : son permis est annulé. Il reçoit une lettre recommandée et rend son permis dans le mois au service de son lieu de résidence. Il suit le stage (700 DH, fiche G8), attend 6 mois, puis se réinscrit aux examens avec l'attestation de stage et l'accusé de restitution.
 
 **Textes de référence.** Loi 52-05, art. 22, 24, 31, 32, 34 et 152 ; décret 2-10-311, art. 29 à 34.
 

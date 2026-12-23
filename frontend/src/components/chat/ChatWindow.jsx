@@ -37,7 +37,7 @@ function MessagesSkeleton() {
 export default function ChatWindow({ conversationId }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { ensureMessages, sendMessage, retryMessage, stopGeneration } = useChatActions();
+  const { ensureMessages, sendMessage, retryMessage, stopGeneration, setFeedback } = useChatActions();
   const conversation = useConversation(conversationId);
   const { messages, status, error, isPending } = useConversationMessages(conversationId);
 
@@ -77,6 +77,10 @@ export default function ChatWindow({ conversationId }) {
 
   const handleRetry = useCallback((messageId) => retryMessage(conversationId, messageId), [retryMessage, conversationId]);
   const handleStop = useCallback(() => stopGeneration(conversationId), [stopGeneration, conversationId]);
+  const handleFeedback = useCallback(
+    (messageId, feedback) => setFeedback(conversationId, messageId, feedback),
+    [setFeedback, conversationId],
+  );
 
   const handleSuggestion = useCallback((question) => {
     setDraft(question);
@@ -124,7 +128,7 @@ export default function ChatWindow({ conversationId }) {
   } else if (messages.length === 0) {
     body = <WelcomeScreen onSelectSuggestion={handleSuggestion} />;
   } else {
-    body = <MessageList messages={messages} isPending={isPending} onRetry={handleRetry} />;
+    body = <MessageList messages={messages} isPending={isPending} onRetry={handleRetry} onFeedback={handleFeedback} />;
   }
 
   return (

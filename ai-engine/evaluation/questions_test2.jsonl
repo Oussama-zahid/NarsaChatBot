@@ -1,0 +1,45 @@
+{"question": "ما هي الوثائق اللازمة لتجديد رخصة السياقة؟", "expected": ["G1"]}
+{"question": "هل يجب على الركاب في المقعد الخلفي وضع حزام السلامة؟", "expected": ["R2"]}
+{"question": "ما هي غرامة استعمال الهاتف أثناء السياقة؟", "expected": ["R3", "R2", "G7"]}
+{"question": "كم عدد النقاط في رخصة السياقة بالنقط؟", "expected": ["G7"], "facts": ["30 points"]}
+{"question": "ما هي الوثائق اللازمة لتسجيل سيارة جديدة؟", "expected": ["I1"]}
+{"question": "ما هي السرعة القصوى في الطريق السيار؟", "expected": ["R2"], "facts": ["120 km/h"]}
+{"question": "ماذا أفعل إذا وُضعت سيارتي في المحجز؟", "expected": ["R7"]}
+{"question": "هل التأمين على السيارة إجباري في المغرب؟", "expected": ["R8"]}
+{"question": "كيف يمكنني استرجاع النقاط في رخصة السياقة؟", "expected": ["G8"]}
+{"question": "كل كم سنة يجب إجراء الفحص التقني؟", "expected": ["C1"]}
+{"question": "كيف أستبدل رخصة سياقة أجنبية برخصة مغربية؟", "expected": ["G5"]}
+{"question": "ما هي عقوبة السياقة تحت تأثير الكحول؟", "expected": ["R6", "R2"]}
+{"question": "kifach nbeddel l'adresse f permis ?", "expected": ["G4"]}
+{"question": "wach darouri l'assurance l tomobil ?", "expected": ["R8"]}
+{"question": "fin ndir la visite technique ?", "expected": ["C2"]}
+{"question": "ضيعت البيرمي ديالي شنو ندير؟", "expected": ["G3"]}
+{"question": "chhal kayn dyal no9at f permis ?", "expected": ["G7"]}
+{"question": "واش خاصني ندير الفيزيت كل عام؟", "expected": ["C1"]}
+{"question": "What is the speed limit in town in Morocco?", "expected": ["R2"], "facts": ["60 km/h"]}
+{"question": "I lost my car registration card, what should I do?", "expected": ["I4"]}
+{"question": "How much does the technical inspection cost?", "expected": ["C5"]}
+{"question": "What happens if my car is taken to the impound?", "expected": ["R7"]}
+{"question": "Mon permis est périmé depuis deux mois, est-ce grave ?", "expected": ["G1"]}
+{"question": "Combien de temps une voiture peut-elle rester en fourrière ?", "expected": ["R7"]}
+{"question": "Qui a la priorité à une intersection sans panneau ?", "expected": ["R2"]}
+{"question": "Mon permis marocain est-il valable pour conduire à l'étranger ?", "expected": ["G6"]}
+{"question": "Que risque-t-on pour un excès de vitesse de plus de 50 km/h ?", "expected": ["R3", "R6", "G7"]}
+{"question": "Quel est le délai pour payer une amende forfaitaire ?", "expected": ["R4"]}
+{"question": "Comment prendre rendez-vous pour déposer mon dossier de permis ?", "expected": ["P4", "N4"]}
+{"question": "Ma voiture a raté la visite technique à cause des freins, que faire ?", "expected": ["C4"]}
+{"question": "duplicata carte grize volée", "expected": ["I4"]}
+{"question": "visit technik prix", "expected": ["C5"]}
+{"question": "perdu tou mes poins du permi", "expected": ["G9"]}
+{"question": "Combien ça coûte ?", "history": ["Comment renouveler mon permis de conduire ?"], "expected": ["G1"]}
+{"question": "Et en ville ?", "history": ["Quelle est la vitesse maximale sur autoroute ?"], "expected": ["R2"], "facts": ["60 km/h"]}
+{"question": "Et pour une moto ?", "history": ["Combien coûte la visite technique d'une voiture ?"], "expected": ["C8", "C5"]}
+{"question": "Et si on me l'a volée ?", "history": ["J'ai perdu ma carte grise, que faire ?"], "expected": ["I4"]}
+{"question": "Quelle assurance auto est la moins chère ?", "expected": []}
+{"question": "Où acheter des pneus pas chers à Casablanca ?", "expected": []}
+{"question": "Comment obtenir un extrait d'acte de naissance ?", "expected": []}
+{"question": "Quel est le salaire d'un moniteur d'auto-école ?", "expected": []}
+{"question": "Quelle huile moteur pour une Dacia Logan ?", "expected": []}
+{"question": "كيف أحصل على جواز السفر؟", "expected": []}
+{"question": "Comment devenir policier de la circulation ?", "expected": []}
+{"question": "Recommande-moi un garage pour réparer ma voiture.", "expected": []}

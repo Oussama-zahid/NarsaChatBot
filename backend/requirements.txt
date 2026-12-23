@@ -10,3 +10,14 @@ python-dotenv>=1.0
 
 # Client HTTP pour communiquer avec l'AI Engine
 httpx>=0.27
+
+# Base de données : SQL Server (pymssql embarque son client, aucun pilote ODBC à installer)
+SQLAlchemy>=2.0.40
+pymssql>=2.3
+
+# Jetons de connexion (JWT)
+PyJWT>=2.10
+
+# Fuseaux horaires (absents de Windows) : les statistiques sont comptées en jours du Maroc.
+# Version récente exigée : le Maroc est repassé à UTC+0 en septembre 2026.
+tzdata>=2026.6

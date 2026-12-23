@@ -17,11 +17,13 @@ export const ERROR_CODES = Object.freeze({
 });
 
 export class ApiError extends Error {
-  constructor(code, { status = null, detail = null, cause } = {}) {
+  constructor(code, { status = null, serverCode = null, detail = null, cause } = {}) {
     super(detail || code, { cause });
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
+    /** Code métier du Backend (« INVALID_CREDENTIALS »…), plus précis que le statut HTTP. */
+    this.serverCode = serverCode;
     /** Message technique éventuel du serveur (journalisation uniquement). */
     this.detail = detail;
   }
