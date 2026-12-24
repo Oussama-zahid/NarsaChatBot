@@ -378,7 +378,13 @@ jobs:
           for service in frontend backend ai-engine; do
             image="ghcr.io/${GITHUB_REPOSITORY,,}/$service:$GITHUB_SHA"
             docker tag "narsa-chatbot-$service" "$image"
-            docker push --quiet "$image"
+            # Trois essais : l'envoi vers le registre peut être interrompu
+            for attempt in 1 2 3; do
+              message=$(docker push --quiet "$image" 2>&1) && break
+              echo "::warning title=Publication de $service, essai $attempt::${message//$'\n'/ }"
+              [ "$attempt" -lt 3 ] || exit 1
+              sleep 10
+            done
           done
 
       - name: Journaux des conteneurs (en cas d'échec)
@@ -429,9 +435,12 @@ jobs:
       - name: Déployer les trois conteneurs
         run: |
           deployed=$(az webapp sitecontainers create --resource-group "$GROUP" --name "$APP" \
-            --sitecontainers-spec-file containers.json --query 'length(@)' --output tsv)
+            --sitecontainers-spec-file containers.json --query 'length(@)' --output tsv 2> >(tee errors.txt >&2)) || true
           # Azure CLI ignore un conteneur refusé sans signaler d'échec
-          test "$deployed" = 3
+          if [ "$deployed" != 3 ]; then
+            echo "::error::Azure a accepté ${deployed:-0} conteneur(s) sur 3. $(tr '\n' ' ' <errors.txt)"
+            exit 1
+          fi
           az webapp restart --resource-group "$GROUP" --name "$APP"
 
       - name: Tests de fumée du site

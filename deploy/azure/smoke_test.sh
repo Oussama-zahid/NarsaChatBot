@@ -12,6 +12,12 @@ revision="${2:-}"
 : "${SMOKE_TEST_PASSWORD:?mot de passe du compte de test}"
 account='"email":"test-deploiement@example.com","password":"'"$SMOKE_TEST_PASSWORD"'"'
 
+# Dans GitHub Actions, « ::error:: » affiche le message sur la page de l'exécution
+fail() {
+  echo "${GITHUB_ACTIONS:+::error::}ÉCHEC   $1" >&2
+  exit 1
+}
+
 get() { curl -sS --max-time 15 "$base$1" "${@:2}"; }
 post() { get "$1" -H 'Content-Type: application/json' -d "$2" "${@:3}"; }
 
@@ -26,8 +32,7 @@ wait_for() { # description, page, texte
     fi
     sleep "${SMOKE_TEST_PAUSE:-10}"
   done
-  echo "ÉCHEC   $1. Dernière réponse : ${answer:0:500}" >&2
-  return 1
+  fail "$1. Dernière réponse : ${answer:0:500}"
 }
 
 wait_for "la nouvelle version répond (GET /api/metrics)" /api/metrics "revision=\"$revision"
@@ -41,11 +46,11 @@ if ! grep -qF '"access_token"' <<<"$session"; then
   session=$(post /api/auth/register "{\"full_name\":\"Test automatique\",$account}")
 fi
 token=$(sed -nE 's/.*"access_token":"([^"]+)".*/\1/p' <<<"$session")
-[[ -n "$token" ]] || { echo "ÉCHEC   connexion du compte de test : ${session:0:300}" >&2; exit 1; }
+[[ -n "$token" ]] || fail "connexion du compte de test : ${session:0:300}"
 echo "OK      connexion du compte de test"
 
 answer=$(post /api/chat/message '{"message":"Quel est le prix de la visite technique ?"}' -H "Authorization: Bearer $token")
-grep -qF 'Fiche C5' <<<"$answer" || { echo "ÉCHEC   question au chatbot : ${answer:0:500}" >&2; exit 1; }
+grep -qF 'Fiche C5' <<<"$answer" || fail "question au chatbot : ${answer:0:500}"
 echo "OK      le chatbot répond en citant la bonne fiche"
 
 # La conversation de test ne reste pas dans les statistiques de l'administrateur
