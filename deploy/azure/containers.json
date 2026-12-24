@@ -1,0 +1,14 @@
+[
+  {
+    "name": "frontend",
+    "properties": { "image": "${IMAGES}/frontend:${REVISION}", "targetPort": "8080", "isMain": true }
+  },
+  {
+    "name": "backend",
+    "properties": { "image": "${IMAGES}/backend:${REVISION}", "targetPort": "8000", "isMain": false }
+  },
+  {
+    "name": "ai-engine",
+    "properties": { "image": "${IMAGES}/ai-engine:${REVISION}", "targetPort": "8001", "isMain": false }
+  }
+]

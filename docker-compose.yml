@@ -26,7 +26,10 @@ services:
     restart: unless-stopped
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        REVISION: ${REVISION:-local}
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -119,6 +122,7 @@ services:
 
   # Évaluation du RAG avec RAGAS et suivi MLflow (voir ai-engine/evaluation/README.md) :
   #   docker compose --profile evaluation run --rm evaluation python -m evaluation.ragas_eval
+  #   docker compose --profile evaluation run --rm evaluation python -m evaluation.select_model
   evaluation:
     profiles: [evaluation]
     build: &evaluation-build
@@ -128,11 +132,16 @@ services:
     environment:
       OLLAMA_URL: ${OLLAMA_URL-http://host.docker.internal:11434}
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      # select_model.py télécharge les modèles candidats qui manquent dans models/
+      HF_HUB_OFFLINE: "0"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       # Scripts et questions, et leurs résultats dans evaluation/results/ (non versionné)
       - ./ai-engine/evaluation:/app/evaluation
+      - ./ai-engine/models:/app/models
+      # Modèle retenu par select_model.py, embarqué ensuite dans l'image de l'AI Engine
+      - ./ai-engine/selected:/app/selected
     depends_on:
       mlflow:
         condition: service_healthy
