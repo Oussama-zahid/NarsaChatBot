@@ -1,10 +1,11 @@
 """Connexion à la base de données : création du moteur SQLAlchemy et des tables."""
 
 import json
+import logging
 import time
 
 from sqlalchemy import URL, Engine, create_engine, make_url, text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.pool import StaticPool
 
 from app.core.config import Settings
@@ -19,6 +20,12 @@ QUERY_TIMEOUT_S = 15
 # en premier quand la machine manque de mémoire.
 POOL_SIZE = 20
 POOL_OVERFLOW = 20
+# Au démarrage, la base peut n'accepter les connexions qu'après quelques secondes : au pire, une
+# minute d'attente (10 essais de LOGIN_TIMEOUT_S, séparés de 3 s), puis le démarrage échoue
+STARTUP_ATTEMPTS = 10
+STARTUP_PAUSE_S = 3
+
+logger = logging.getLogger("app.db")
 
 
 def database_url(settings: Settings) -> URL:
@@ -61,7 +68,15 @@ def create_db_engine(settings: Settings) -> Engine:
 
 def create_tables(engine: Engine) -> None:
     """Crée les tables absentes ; ne modifie ni ne supprime celles qui existent."""
-    Base.metadata.create_all(engine)
+    for attempt in range(1, STARTUP_ATTEMPTS + 1):
+        try:
+            Base.metadata.create_all(engine)
+            return
+        except OperationalError:
+            if attempt == STARTUP_ATTEMPTS:
+                raise
+            logger.warning("Base de données injoignable au démarrage (essai %d/%d)", attempt, STARTUP_ATTEMPTS)
+            time.sleep(STARTUP_PAUSE_S)
 
 
 def check_database(engine: Engine) -> ServiceHealth:

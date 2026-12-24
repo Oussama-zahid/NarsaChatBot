@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import APP_VERSION
+from app.core.metrics import Metrics
 from app.db.engine import check_database
 from app.schemas.chat import (
     ChatMessageRequest,
@@ -24,10 +25,13 @@ from app.services.conversation_store import ConversationStore, new_id, utc_now
 
 
 class ChatController:
-    def __init__(self, chat_service: ChatService, store: ConversationStore, db_engine: Engine) -> None:
+    def __init__(
+        self, chat_service: ChatService, store: ConversationStore, db_engine: Engine, metrics: Metrics
+    ) -> None:
         self._chat = chat_service
         self._store = store
         self._db_engine = db_engine
+        self._metrics = metrics
 
     async def send_message(
         self, user_id: str, request: ChatMessageRequest, *, request_id: str | None = None
@@ -69,6 +73,7 @@ class ChatController:
             language=ai_response.language,
             response_ms=ai_response.processing_time_ms,
         )
+        self._metrics.count_question(ai_response.trace, ai_response.language)
 
         return ChatMessageResponse(
             conversation_id=conversation_id,

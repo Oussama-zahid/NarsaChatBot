@@ -1,4 +1,4 @@
-"""Configuration de l'AI Engine, lue depuis les variables d'environnement (et ai-engine/.env).
+"""Configuration de l'AI Engine : variables d'environnement, puis ai-engine/.env, puis selected/model.env.
 
 Toute la configuration passe par l'objet `Settings` : aucun autre module ne lit
 `os.environ` directement. Les valeurs par défaut conviennent au développement local.
@@ -13,13 +13,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Dossier ai-engine/, quel que soit le dossier depuis lequel le service est lancé
 BASE_DIR = Path(__file__).resolve().parent
+# Modèle retenu par l'entraînement continu (evaluation/select_model.py) : son index et ses réglages.
+# Absent en développement : les valeurs par défaut ci-dessous s'appliquent.
+SELECTED_DIR = BASE_DIR / "selected"
+MODEL_FILE = SELECTED_DIR / "model.env"
 
 APP_NAME = "NARSA Chatbot — AI Engine"
 APP_VERSION = "0.11.0"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
+    # Le dernier fichier l'emporte : .env peut corriger un réglage du modèle retenu
+    model_config = SettingsConfigDict(
+        env_file=(MODEL_FILE, BASE_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
+    )
 
     log_level: str = "INFO"
 

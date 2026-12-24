@@ -98,6 +98,9 @@ ai-engine/models/*
 !ai-engine/models/.gitkeep
 !ai-engine/models/README.md
 
+ai-engine/selected/*
+!ai-engine/selected/README.md
+
 # Formats lourds de modèles / index / datasets, où qu'ils soient
 *.bin
 *.safetensors
@@ -158,3 +161,9 @@ a_revoir*.jsonl
 
 # Réponses et mesures des évaluations, régénérables (ai-engine/evaluation/)
 ai-engine/evaluation/results/
+
+# Suivi MLflow et résultats JMeter produits en local
+mlflow.db
+mlartifacts/
+*.jtl
+jmeter-report/

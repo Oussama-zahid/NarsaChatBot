@@ -1,0 +1,32 @@
+# Alertes sur le site en production, visibles dans Grafana et sur http://localhost:9090/alerts
+groups:
+  - name: narsa-chatbot
+    rules:
+      - alert: SiteIndisponible
+        expr: up{job="narsa-chatbot-azure"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Le chatbot ne répond plus depuis 1 minute
+
+      - alert: ReponsesLentes
+        expr: |
+          histogram_quantile(0.95, sum by (job, le) (
+            rate(http_request_duration_seconds_bucket{job="narsa-chatbot-azure", handler="/api/chat/message"}[5m])
+          )) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 5 % des réponses prennent plus de {{ $value | humanizeDuration }} (maximum 500 ms)
+
+      - alert: ErreursServeur
+        expr: |
+          sum by (job) (rate(http_requests_total{job="narsa-chatbot-azure", status="5xx"}[5m]))
+            / sum by (job) (rate(http_requests_total{job="narsa-chatbot-azure"}[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value | humanizePercentage }} des requêtes échouent (maximum 5 %)"

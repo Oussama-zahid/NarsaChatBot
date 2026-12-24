@@ -67,12 +67,13 @@ cd backend
 pytest              # tous les tests, sans réseau : AI Engine simulé, base SQLite en mémoire
 pytest -v -k health # un sous-ensemble
 ruff check .        # analyse statique
+black --check .     # mise en forme (« black . » pour corriger)
 ```
 
 ## Endpoints
 
-Toutes les routes exigent l'en-tête `Authorization: Bearer <jeton>`, sauf l'inscription, la connexion
-et l'état des services. Dans Swagger, coller le jeton avec le bouton **Authorize**.
+Toutes les routes exigent l'en-tête `Authorization: Bearer <jeton>`, sauf l'inscription, la connexion,
+l'état des services et les métriques. Dans Swagger, coller le jeton avec le bouton **Authorize**.
 
 | Méthode | Chemin | Rôle |
 |---------|--------|------|
@@ -81,6 +82,7 @@ et l'état des services. Dans Swagger, coller le jeton avec le bouton **Authoriz
 | GET | `/api/auth/me` | Compte connecté |
 | POST | `/api/chat/message` | Envoie une question à l'AI Engine, renvoie sa réponse |
 | GET | `/api/chat/health` | État du Backend, de l'AI Engine et de la base (toujours `200`, sans connexion) |
+| GET | `/api/metrics` | Métriques Prometheus, sans connexion : requêtes, temps de réponse, questions par résultat (`narsa_questions_total`), version en service (`narsa_build_info`), mémoire ([metrics.py](app/core/metrics.py)) |
 | GET | `/api/conversations` | Conversations du compte connecté (plus récente d'abord) |
 | POST | `/api/conversations` | Crée une conversation `{ "title"? }` → `201` |
 | GET | `/api/conversations/{id}/messages` | Messages d'une conversation |
@@ -189,6 +191,7 @@ Les messages sont génériques ; le détail technique est uniquement journalisé
 | `APP_ENV` | `development` | Environnement |
 | `APP_PORT` | `8000` | Port documenté (passé à uvicorn avec `--port`) |
 | `LOG_LEVEL` | `INFO` | Niveau de journalisation |
+| `APP_REVISION` | `local` | Commit dont l'image est issue, inscrit à la construction (argument `REVISION`) |
 | `CORS_ORIGINS` | `http://localhost:5173` | Origines autorisées, séparées par des virgules |
 | `AI_ENGINE_URL` | `http://localhost:8001` | URL de l'AI Engine |
 | `AI_ENGINE_TIMEOUT` | `25` | Délai max d'une réponse AI (s) — inférieur aux 30 s du Frontend |

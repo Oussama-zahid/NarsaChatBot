@@ -29,6 +29,9 @@ Par défaut, l'application fonctionne en **mode démo** : aucun Backend n'est n�
 | `VITE_USE_MOCK_API` | `true` en dev, `false` en prod | `true` : données simulées · `false` : véritables API REST |
 | `VITE_API_TIMEOUT_MS` | `30000` | Délai maximal d'une requête |
 
+Dans l'image Docker, Nginx relaie `/api` vers `BACKEND_URL` (`http://backend:8000` par défaut), lue au
+démarrage du conteneur.
+
 Toutes les variables `VITE_*` sont visibles dans le navigateur : **n'y placez jamais de secret**.
 
 ## Architecture

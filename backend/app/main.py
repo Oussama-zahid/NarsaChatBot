@@ -21,6 +21,7 @@ from app.api.routes import admin, auth, chat, conversations
 from app.clients.ai_engine_client import REQUEST_ID_HEADER, AIEngineClient
 from app.core.config import APP_NAME, APP_VERSION, Settings, get_settings
 from app.core.exceptions import register_exception_handlers
+from app.core.metrics import Metrics
 from app.db.engine import create_db_engine, create_tables
 from app.services.attempt_limiter import AttemptLimiter
 from app.services.conversation_store import ConversationStore
@@ -28,6 +29,8 @@ from app.services.statistics import StatisticsService
 from app.services.user_store import UserStore
 
 API_PREFIX = "/api"
+# Sous /api : Nginx la relaie comme le reste de l'API, Prometheus peut la lire de l'extérieur
+METRICS_PATH = f"{API_PREFIX}/metrics"
 # Identifiant accepté tel quel s'il est fourni par l'appelant ; sinon un nouveau est créé
 _VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
@@ -65,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             engine.dispose()
 
     app = FastAPI(title=APP_NAME, version=APP_VERSION, lifespan=lifespan)
+    app.state.metrics = Metrics(version=APP_VERSION, revision=settings.app_revision)
 
     app.add_middleware(
         CORSMiddleware,
@@ -105,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat.router, prefix=API_PREFIX)
     app.include_router(conversations.router, prefix=API_PREFIX)
     app.include_router(admin.router, prefix=API_PREFIX)
+    app.state.metrics.expose(app, METRICS_PATH)
     return app
 
 

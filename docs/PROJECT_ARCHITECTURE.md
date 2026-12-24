@@ -89,7 +89,8 @@ Base de données : SQL Server 2022, dans un conteneur Docker dont la création e
 | `rag/` | Pipeline : recherche des passages pertinents + génération de la réponse |
 | `nlp/` | Prétraitement : nettoyage, normalisation, détection de langue, découpage |
 | `models/` | Poids des modèles — **non versionné** |
-| `evaluation/` | Jeux de questions de test, métriques de qualité, RAGAS, suivi des expériences avec MLflow |
+| `selected/` | Modèle retenu et validé par la CI : index et réglages — **non versionné** ([README](../ai-engine/selected/README.md)) |
+| `evaluation/` | Jeux de questions de test, métriques de qualité, RAGAS, suivi des expériences et sélection du modèle avec MLflow |
 | `main.py` | Point d'entrée du service |
 
 Pipeline RAG implémenté (détails et choix : [ai-engine/README.md](../ai-engine/README.md)) :
@@ -160,3 +161,33 @@ Bonnes pratiques :
 - Les `.env` sont ignorés par Git ; les `.env.example` documentent les variables attendues,
   sans valeur sensible.
 - Toute nouvelle variable doit être ajoutée au `.env.example` correspondant, dans le même commit.
+
+## 6. Du commit au site surveillé (MLOps)
+
+```text
+Développeur ──push──► GitHub ──► GitHub Actions
+                                  │
+   CI   ruff, black, pytest, eslint, vitest ──► SonarCloud (Quality Gate)
+   CT   MLflow : 6 réglages comparés, le meilleur est gardé si son F1 suffit
+   Test images Docker avec ce modèle ──► tests de fumée ──► JMeter (P95 ≤ 500 ms, erreurs ≤ 1 %)
+   CD   sur main : connexion à Azure sans mot de passe (OIDC) ──► déploiement ──► tests de fumée
+                                  │
+                                  ▼
+        Azure App Service : Nginx + Backend + AI Engine ──► Azure SQL
+                                  │ GET /api/metrics, toutes les 15 s
+                                  ▼
+                         Prometheus (3 alertes) ──► Grafana
+```
+
+Chaque étape bloque les suivantes : une version qui échoue quelque part n'atteint jamais le site.
+
+| Étape | Où |
+|-------|----|
+| Pipeline | [.github/workflows/ci.yml](../.github/workflows/ci.yml) |
+| Sélection du modèle | [ai-engine/evaluation/select_model.py](../ai-engine/evaluation/select_model.py) |
+| Test de performance | [load-tests/](../load-tests/README.md) |
+| Déploiement | [deploy/azure/](../deploy/azure/README.md) |
+| Surveillance | [monitoring/](../monitoring/README.md) |
+
+« Entraînement » désigne ici le choix du modèle d'embeddings et de son seuil, puis la construction de
+l'index : le projet n'entraîne pas de poids, il s'appuie sur des modèles publics déjà entraînés.
