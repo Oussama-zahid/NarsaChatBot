@@ -46,15 +46,18 @@ narsa-chatbot/
 │   ├── rag/                  #   pipeline de recherche + génération
 │   ├── nlp/                  #   prétraitement du langage
 │   ├── models/               #   poids des modèles (non versionnés)
+│   ├── selected/             #   modèle validé par la CI (non versionné)
 │   ├── evaluation/           #   mesure de la qualité des réponses
 │   ├── .env.example
 │   ├── requirements.txt
 │   └── main.py
 │
 ├── database/                 # Création de la base SQL Server (conteneur Docker)
-├── load-tests/               # Test de charge k6
+├── load-tests/               # Tests de performance JMeter et k6
+├── deploy/                   # Déploiement sur Azure App Service
+├── monitoring/               # Surveillance du site : Prometheus et Grafana
 ├── docs/                     # Documentation du projet
-├── .github/                  # Modèle de Pull Request
+├── .github/                  # Pipeline CI/CD et modèle de Pull Request
 ├── .gitignore
 ├── .gitattributes
 ├── .env.example              # Secrets et réglages de Docker Compose
@@ -86,8 +89,9 @@ l'unique point d'entrée. Détails dans [docs/PROJECT_ARCHITECTURE.md](docs/PROJ
 | Backend   | Python 3.11+, FastAPI, Uvicorn, Pydantic, HTTPX, SQLAlchemy, PyJWT |
 | Base de données | SQL Server 2022 (Docker), consultable avec SQL Server Management Studio |
 | AI Engine | Python 3.11, FastAPI, onnxruntime + tokenizers (modèle multilingue multilingual-e5-small), FAISS ; rédaction des réponses facultative : modèle local `qwen3:8b` servi par Ollama (gratuit, sur la machine) ou Claude (SDK `anthropic`, payant) ; sans modèle, passages cités |
-| Qualité et évaluation | pytest, Vitest, ruff, ESLint, SonarCloud, RAGAS, MLflow, k6 |
-| Livraison | Git, GitHub Actions, Docker Compose |
+| Qualité et évaluation | pytest, Vitest, ruff, black, ESLint, SonarCloud, RAGAS, MLflow, JMeter, k6 |
+| Livraison | Git, GitHub Actions, Docker Compose, GitHub Container Registry, Azure App Service et Azure SQL |
+| Surveillance | Prometheus, Grafana |
 
 ---
 
@@ -200,6 +204,7 @@ docker compose down              # arrêt ; les données de SQL Server sont cons
 |-----------|-----|----------|
 | Application | http://localhost:8080 | Nginx sert l'interface et relaie `/api` vers le Backend |
 | Backend (Swagger) | http://localhost:8000/docs | accessible depuis cette machine uniquement |
+| Métriques | http://localhost:8080/api/metrics | format Prometheus ; des totaux seulement, aucune question ni aucun compte |
 | AI Engine | — | interne au réseau Docker |
 | SQL Server | `localhost,14333` | accessible depuis cette machine uniquement (voir ci-dessous) |
 
@@ -208,7 +213,7 @@ les suivantes le reprennent du cache Docker. Si [Ollama](https://ollama.com) tou
 avec `qwen3:8b` (`ollama pull qwen3:8b`), l'AI Engine l'utilise pour rédiger les réponses ;
 sinon il cite les passages trouvés. Détails : [ai-engine/README.md](ai-engine/README.md#modes-de-réponse).
 
-### Évaluation et test de charge
+### Évaluation et tests de performance
 
 Ces outils ne démarrent pas avec `docker compose up` ; ils ont leurs propres commandes :
 
@@ -216,7 +221,9 @@ Ces outils ne démarrent pas avec `docker compose up` ; ils ont leurs propres co
 |---|---|---|
 | RAGAS | `docker compose --profile evaluation run --rm evaluation python -m evaluation.ragas_eval` | [ai-engine/evaluation/README.md](ai-engine/evaluation/README.md#métriques-ragas) |
 | MLflow | `docker compose --profile evaluation run --rm evaluation python -m evaluation.track reference`, puis http://localhost:5000 | [ai-engine/evaluation/README.md](ai-engine/evaluation/README.md#suivi-des-expériences-avec-mlflow) |
-| k6 | `docker compose --profile load run --rm k6` | [load-tests/README.md](load-tests/README.md) |
+| Sélection du modèle | `docker compose --profile evaluation run --rm evaluation python -m evaluation.select_model` | [ai-engine/evaluation/README.md](ai-engine/evaluation/README.md#sélection-du-modèle-ct) |
+| JMeter | `jmeter -n -t load-tests/chatbot.jmx -l results.jtl` | [load-tests/README.md](load-tests/README.md) |
+| k6 | `docker compose --profile load run --rm k6` | [load-tests/README.md](load-tests/README.md#k6) |
 
 ### Comptes
 
@@ -279,17 +286,22 @@ git push origin feature/ai-engine
 
 Guide complet : [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
 
-### Intégration continue
+### Intégration et déploiement continus
 
 Chaque push et chaque Pull Request vers `develop` ou `main` lance
 [.github/workflows/ci.yml](.github/workflows/ci.yml) (onglet **Actions** de GitHub) :
 
 | Job | Vérifie |
 |-----|---------|
-| Backend | `ruff check`, `ruff format --check`, pytest avec couverture minimale de 90 % |
+| Backend, AI Engine | `ruff check`, `black --check`, pytest avec couverture minimale de 90 % |
 | Frontend | eslint, vitest, build de production |
 | SonarCloud | analyse de qualité et Quality Gate ([sonar-project.properties](sonar-project.properties)), sur les Pull Requests et sur `develop` uniquement (limite du plan gratuit) |
-| Intégration | construction des images, `docker compose up` avec un vrai SQL Server, tests de fumée à travers Nginx, test de charge k6 d'une minute |
+| Modèle | compare les modèles de recherche dans MLflow, garde le meilleur et s'arrête s'il n'atteint pas le F1 minimal ([select_model.py](ai-engine/evaluation/select_model.py)) |
+| Intégration | construction des images avec le modèle validé, `docker compose up` avec un vrai SQL Server, tests de fumée à travers Nginx, test JMeter (20 utilisateurs, P95 de 500 ms et 1 % d'erreurs au plus) |
+| Déploiement | sur `main` seulement : installe sur Azure les images qui viennent d'être testées, puis vérifie le site ([deploy/azure/README.md](deploy/azure/README.md)) |
+
+Les jobs se suivent dans cet ordre : un échec arrête les suivants, donc rien n'est déployé. Le modèle, le suivi MLflow et le
+rapport JMeter se téléchargent en bas de la page de chaque exécution (**Artifacts**).
 
 **Une Pull Request n'est fusionnée que si tous les jobs sont verts.**
 
@@ -319,3 +331,5 @@ présent dans l'historique Git.
 | [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md) | Guide de collaboration Git et GitHub |
 | [docs/TASK_DISTRIBUTION.md](docs/TASK_DISTRIBUTION.md) | Répartition des responsabilités |
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Contrat d'échange Backend ↔ AI Engine |
+| [deploy/azure/README.md](deploy/azure/README.md) | Installation et déploiement sur Azure, coût, retour en arrière |
+| [monitoring/README.md](monitoring/README.md) | Prometheus, tableau de bord Grafana et alertes |
