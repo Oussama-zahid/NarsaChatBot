@@ -149,6 +149,41 @@ RAG ». Pour comparer des réglages : cocher les exécutions, puis **Compare**. 
 Le réglage retenu est le meilleur des quatre. Un seuil plus haut refuse des questions du domaine ; sans
 le filtre du domaine, le chatbot répond à presque toutes les questions hors sujet.
 
+## Sélection du modèle (CT)
+
+[`select_model.py`](select_model.py) est l'étape « entraînement continu » de la CI. Aucun poids n'est
+entraîné : le script choisit le modèle d'embeddings et son seuil, puis construit l'index.
+
+1. Chaque candidat répond au jeu **dev** : une exécution MLflow par candidat, dans l'expérience « NARSA
+   Chatbot - Sélection du modèle ».
+2. Le meilleur **F1** l'emporte. À égalité, le seuil le plus bas : il refuse le moins de questions.
+3. Le gagnant doit atteindre un F1 de **0,85 sur dev** et de **0,65 sur test2**, sans texte absent des
+   fiches ni erreur. Sinon le script échoue, et la CI s'arrête avant de construire les images.
+4. Validé, son index et ses réglages vont dans [`selected/`](../selected/README.md), que l'image Docker embarque.
+
+Le F1 mesure « répondre quand il faut, avec la bonne fiche ». Une réponse est bonne si la première
+fiche citée est attendue ; la précision la rapporte aux réponses données, le rappel aux questions du
+domaine.
+
+| Candidat (24 décembre 2026) | F1 sur dev | F1 sur test2 |
+|---|---|---|
+| **e5-small, seuil 0,80** | **0,886** | **0,727** |
+| e5-small, seuil 0,84 | 0,886 | — |
+| e5-small, seuil 0,86 | 0,828 | — |
+| MiniLM, seuil 0,40 | 0,773 | — |
+| MiniLM, seuil 0,45 | 0,744 | — |
+| MiniLM, seuil 0,50 | 0,724 | — |
+
+Les minimums sont placés un peu sous les scores mesurés : ils arrêtent une régression, sans bloquer
+pour une question de différence. test2 sert ici à valider, jamais à choisir.
+
+```bash
+docker compose --profile evaluation build evaluation     # après un changement de code
+docker compose --profile evaluation run --rm evaluation python -m evaluation.select_model   # environ 1 min
+```
+
+Pour essayer un autre modèle ou un autre seuil : l'ajouter à `CANDIDATES`.
+
 ## FAISS (version 0.11.0, 22 décembre 2026)
 
 L'index numpy est remplacé par FAISS (`IndexFlatIP`, recherche exacte). Vérifié sur les 225 questions

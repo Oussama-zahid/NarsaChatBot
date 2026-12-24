@@ -310,7 +310,7 @@ docker run --rm -v "$PWD:/src" -w /src python:3.11-slim sh -c \
 cd ai-engine
 pytest --cov=.                  # tests (faux Claude, aucun appel réseau ; tests du vrai modèle, dont la non-régression
                                 #  des 8 questions et 2 questions hors base de tests/test_regression.py, ignorés s'il est absent)
-ruff check . && ruff format --check .
+ruff check . && black --check .
 python -m evaluation.evaluate   # qualité de la recherche avec le vrai modèle (trois jeux)
 ```
 

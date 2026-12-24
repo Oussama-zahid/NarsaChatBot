@@ -14,6 +14,8 @@ relance, les questions précédentes (`history`). Trois jeux :
 Mesures, sur la réponse réellement renvoyée en mode extractif (sans modèle de langage) :
 - recherche (fiches classées par leur meilleur passage) : hit@1, hit@5, P@5, R@5, MRR, NDCG@5 ;
 - réponse :
+  - F1 : « répondre quand il faut, avec la bonne fiche » (voir `answer_f1`) ; départage les modèles
+    dans select_model.py ;
   - précision du contexte : part des passages cités qui viennent d'une fiche attendue ;
   - rappel du contexte : part des faits attendus présents dans les passages cités ;
   - couverture des faits : part des faits attendus présents dans la réponse ;
@@ -244,6 +246,19 @@ def _percentile(values: list[float], share: float) -> float:
     return ordered[min(len(ordered) - 1, math.ceil(share * len(ordered)) - 1)]
 
 
+def answer_f1(results: list[QuestionResult]) -> float:
+    """F1 des réponses : moyenne harmonique de la précision et du rappel.
+
+    Une réponse est bonne si la première fiche citée est attendue.
+    - précision : bonnes réponses / réponses données (répondre à une question hors base la baisse) ;
+    - rappel : bonnes réponses / questions du domaine (refuser à tort le baisse).
+    """
+    good = sum(bool(r.expected) and r.correct_strict for r in results)
+    given = sum(not r.refused for r in results)
+    domain = sum(bool(r.expected) for r in results)
+    return 2 * good / (given + domain) if given + domain else 0.0
+
+
 def summarize(results: list[QuestionResult], min_score: float) -> dict:
     """Toutes les mesures d'un jeu, en nombres (pour l'affichage et l'enregistrement JSON)."""
     domain = [r for r in results if r.expected]
@@ -268,6 +283,7 @@ def summarize(results: list[QuestionResult], min_score: float) -> dict:
         "ndcg_at_5": _mean([r.ndcg for r in domain]),
         "correct": sum(r.correct for r in results),
         "correct_strict": sum(r.correct_strict for r in results),
+        "answer_f1": answer_f1(results),
         "context_precision": _mean([r.context_precision for r in answered if r.context_precision is not None]),
         "context_recall": _mean([r.facts_in_context / r.facts for r in with_facts]),
         "fact_coverage": _mean([r.facts_in_answer / r.facts for r in with_facts]),
@@ -306,7 +322,7 @@ def print_summary(name: str, m: dict) -> None:
     )
     print(
         f"  Réponse      correctes {m['correct']}/{m['questions']} ({m['correct'] / m['questions']:.0%}), "
-        f"dont la première fiche citée est attendue {m['correct_strict']}/{m['questions']}   "
+        f"dont la première fiche citée est attendue {m['correct_strict']}/{m['questions']}   F1 {m['answer_f1']:.3f}   "
         f"précision du contexte {_pct(m['context_precision'])}   rappel du contexte {_pct(m['context_recall'])}   "
         f"couverture des faits {_pct(m['fact_coverage'])} ({m['questions_with_facts']} questions annotées)"
     )
