@@ -157,7 +157,7 @@ entraîné : le script choisit le modèle d'embeddings et son seuil, puis constr
 1. Chaque candidat répond au jeu **dev** : une exécution MLflow par candidat, dans l'expérience « NARSA
    Chatbot - Sélection du modèle ».
 2. Le meilleur **F1** l'emporte. À égalité, le seuil le plus bas : il refuse le moins de questions.
-3. Le gagnant doit atteindre un F1 de **0,85 sur dev** et de **0,65 sur test2**, sans texte absent des
+3. Le gagnant doit atteindre un F1 de **0,80 sur dev** et de **0,65 sur test2**, sans texte absent des
    fiches ni erreur. Sinon le script échoue, et la CI s'arrête avant de construire les images.
 4. Validé, son index et ses réglages vont dans [`selected/`](../selected/README.md), que l'image Docker embarque.
 
@@ -174,8 +174,9 @@ domaine.
 | MiniLM, seuil 0,45 | 0,744 | — |
 | MiniLM, seuil 0,50 | 0,724 | — |
 
-Les minimums sont placés un peu sous les scores mesurés : ils arrêtent une régression, sans bloquer
-pour une question de différence. test2 sert ici à valider, jamais à choisir.
+Les minimums arrêtent une régression, sans bloquer pour un simple changement de processeur, qui fait
+varier le F1 de 0,03 environ ([mesures](#le-processeur-change-un-peu-les-résultats)). Celui de dev reste
+au-dessus du meilleur MiniLM. test2 sert ici à valider, jamais à choisir.
 
 ```bash
 docker compose --profile evaluation build evaluation     # après un changement de code
@@ -526,14 +527,27 @@ Avec 2 ou 3 questions en anglais par jeu, une seule question qui change de rang 
 MRR de 0,15 ou plus : les chiffres anglais montrent une tendance, pas une mesure précise. Il
 faudrait plus de questions en arabe et en anglais pour conclure.
 
-### Même résultat sur tous les processeurs
+### Le processeur change un peu les résultats
 
-Le fichier quantifié d'e5 est prévu pour les processeurs à instructions VNNI (celui de la machine de
-développement en a). Sur les autres, le calcul rapide d'onnxruntime déborde : mesuré sur 30 questions
-et un processeur simulé, les scores changeaient de 0,02 au plus. GitHub Actions prête des machines
-différentes, et le 24 décembre 2026 la validation du modèle a échoué sur l'une d'elles, avec un code
-qui venait de réussir trois fois. L'option `session.x64quantprecision` (`rag/embedder.py`) supprime le
-débordement : sur le même processeur simulé, les vecteurs sont ceux de la machine de développement.
+Le fichier quantifié d'e5 arrondit ses calculs sur 8 bits à chaque couche : une différence infime au
+départ s'amplifie. Deux causes, relevées le 24 décembre 2026 quand la validation du modèle a échoué
+dans la CI avec un code qui venait de réussir trois fois :
+
+- **Débordement sans instructions VNNI.** Le fichier est prévu pour les processeurs qui en ont. Sur un
+  processeur simulé qui n'en a pas, les scores étaient faussés de 0,02 au plus. Corrigé par l'option
+  `session.x64quantprecision` d'onnxruntime (`rag/embedder.py`).
+- **Arrondis différents d'une famille de processeurs à l'autre.** Ils restent. Sur une même machine, changer
+  seulement le niveau d'optimisation du calcul donne la même variation :
+
+| Fichier du modèle | F1 dev | F1 test | F1 test2 | Mémoire du processus |
+|---|---|---|---|---|
+| **quantifié (retenu)** | **0,886** | **0,800** | **0,727** | **683 Mo** |
+| quantifié, optimisations réduites | 0,857 | 0,788 | 0,701 | 683 Mo |
+| complet (470 Mo) | 0,929 | 0,727 | 0,753 | 1 270 Mo |
+
+Dans la CI, le modèle quantifié a obtenu 0,886 (AMD EPYC 7763) et 0,857 (AMD EPYC 9V74) sur dev. Un écart
+de 0,03 ne prouve donc rien. Le fichier complet n'est pas meilleur partout, et prendrait presque toute la
+mémoire du serveur Azure (1,75 Go pour trois conteneurs) : le quantifié est gardé.
 
 ## Pistes essayées
 

@@ -8,6 +8,7 @@ les questions posées au chatbot (pas la préparation du compte) aux deux seuils
 
 import csv
 import math
+import os
 import sys
 
 LABEL = "Question au chatbot"  # nom de la requête dans chatbot.jmx
@@ -31,7 +32,10 @@ def main(path: str) -> None:
     print(f"Temps médian     : {times[(len(times) - 1) // 2]} ms")
     print(f"Temps P95        : {p95} ms (maximum {MAX_P95_MS} ms)")
     if error_rate > MAX_ERROR_RATE or p95 > MAX_P95_MS:
-        sys.exit("Performances insuffisantes : pas de déploiement")
+        # Dans GitHub Actions, « ::error:: » affiche le motif sur la page de l'exécution
+        prefix = "::error::" if os.getenv("GITHUB_ACTIONS") else ""
+        measures = f"{error_rate:.1%} d'erreurs, P95 de {p95} ms"
+        sys.exit(f"{prefix}Performances insuffisantes ({measures}) : pas de déploiement")
     print("Performances validées")
 
 

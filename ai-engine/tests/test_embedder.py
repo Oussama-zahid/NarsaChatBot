@@ -66,8 +66,8 @@ def test_a_passage_gets_the_same_vector_alone_or_with_others(embedder):
     np.testing.assert_allclose(together, alone, atol=1e-6)
 
 
-def test_vectors_do_not_depend_on_the_processor(monkeypatch, tmp_path):
-    """Sans cette option, les scores changent sur un processeur sans VNNI (constaté dans la CI)."""
+def test_calculation_does_not_overflow_on_older_processors(monkeypatch, tmp_path):
+    """Sans cette option, les scores sont faussés sur un processeur sans VNNI."""
     session = MagicMock()
     session.return_value.get_outputs.return_value = [SimpleNamespace(name="last_hidden_state")]
     monkeypatch.setattr("rag.embedder.ort.InferenceSession", session)
