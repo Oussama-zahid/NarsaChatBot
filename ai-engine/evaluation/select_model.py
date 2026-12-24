@@ -52,7 +52,7 @@ CANDIDATES: dict[str, tuple[dict, tuple[float, ...]]] = {
 }
 
 # Validation : F1 minimal sur chaque jeu. En dessous, rien n'est déployé.
-MIN_F1 = {"dev": 0.85, "test2": 0.65}
+MIN_F1 = {"dev": 0.99, "test2": 0.65}
 
 
 def rejection_reasons(name: str, metrics: dict) -> list[str]:
