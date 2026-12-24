@@ -27,6 +27,11 @@ from config import Settings
 # ne déplace plus les autres. Mesuré presque aussi rapide (7,7 s contre 7,1 s pour 423 passages).
 _BATCH_SIZE = 1
 
+# Les poids du modèle sont des entiers signés, prévus pour les processeurs à instructions VNNI. Sur les
+# autres, le calcul rapide déborde et fausse les scores (jusqu'à 0,02 mesuré). Cette option
+# d'onnxruntime calcule alors sans débordement ; elle ne change rien sur un processeur VNNI.
+_NO_OVERFLOW = ("session.x64quantprecision", "1")
+
 
 class Embedder(Protocol):
     """Ce dont l'index a besoin : les tests le remplacent par un faux, sans modèle."""
@@ -61,7 +66,11 @@ class OnnxEmbedder:
         pad_token = "<pad>"
         self._padding = Padding(pad_id=self._tokenizer.token_to_id(pad_token), pad_token=pad_token)
         self._truncation = Truncation(max_length=max_tokens)
-        self._session = ort.InferenceSession(str(model_dir / model_file), providers=["CPUExecutionProvider"])
+        options = ort.SessionOptions()
+        options.add_session_config_entry(*_NO_OVERFLOW)
+        self._session = ort.InferenceSession(
+            str(model_dir / model_file), sess_options=options, providers=["CPUExecutionProvider"]
+        )
         self._input_names = {node.name for node in self._session.get_inputs()}
         outputs = [node.name for node in self._session.get_outputs()]
         self._output = "last_hidden_state" if "last_hidden_state" in outputs else outputs[0]
@@ -100,11 +109,11 @@ def create_embedder(settings: Settings) -> OnnxEmbedder:
                 revision=settings.embedding_model_revision,
                 local_dir=model_dir,
             )
-    # Tout ce qui change les vecteurs : modèle, version, fichier, préfixes, longueur maximale, lot
+    # Tout ce qui change les vecteurs : modèle, version, fichier, préfixes, longueur maximale, lot, calcul
     model_id = (
         f"{settings.embedding_model}@{settings.embedding_model_revision[:12]}/{settings.embedding_model_file}"
         f"|{settings.embedding_query_prefix!r}|{settings.embedding_passage_prefix!r}|{settings.embedding_max_tokens}"
-        f"|lot-{_BATCH_SIZE}"
+        f"|lot-{_BATCH_SIZE}|sans-debordement"
     )
     return OnnxEmbedder(
         model_dir,

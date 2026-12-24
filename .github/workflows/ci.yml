@@ -210,7 +210,11 @@ jobs:
 
       # Échoue si le meilleur modèle n'atteint pas le F1 minimal
       - name: Comparer les modèles et valider le meilleur
-        run: python -m evaluation.select_model
+        run: |
+          vnni=$(grep -q vnni /proc/cpuinfo && echo oui || echo non)
+          echo "::notice title=Processeur::$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -n 1), VNNI : $vnni"
+          python -m evaluation.select_model
+          echo "::notice title=Modèle retenu::$(head -n 1 selected/model.env)"
         env:
           MLFLOW_TRACKING_URI: sqlite:///mlflow.db
           MLFLOW_DISABLE_TELEMETRY: "true"
@@ -238,7 +242,9 @@ jobs:
     name: Intégration · Docker Compose + tests de fumée
     runs-on: ubuntu-latest
     needs: training
-    if: ${{ !cancelled() && !failure() }}
+    # Toujours lancé : pour GitHub, un contrôle obligatoire ignoré est un contrôle réussi. Une étape
+    # précédente en échec doit donc le faire échouer, sinon la fusion resterait possible.
+    if: ${{ !cancelled() }}
     permissions:
       contents: read
       packages: write # publication des images testées
@@ -246,6 +252,12 @@ jobs:
       JMETER_VERSION: "5.6.3"
       JMETER_SHA512: 5978a1a35edb5a7d428e270564ff49d2b1b257a65e17a759d259a9283fc17093e522fe46f474a043864aea6910683486340706d745fcdf3db1505fd71e689083
     steps:
+      - name: Refuser si une étape précédente a échoué
+        if: needs.training.result != 'success'
+        run: |
+          echo "::error::Qualité du code ou choix du modèle en échec : rien n'est construit ni déployé."
+          exit 1
+
       - uses: actions/checkout@v7
 
       - name: Récupérer le modèle validé, à embarquer dans l'image de l'AI Engine
@@ -366,15 +378,21 @@ jobs:
           for service in frontend backend ai-engine; do
             image="ghcr.io/${GITHUB_REPOSITORY,,}/$service:$GITHUB_SHA"
             docker tag "narsa-chatbot-$service" "$image"
-            docker push --quiet "$image"
+            # Trois essais : l'envoi vers le registre peut être interrompu
+            for attempt in 1 2 3; do
+              message=$(docker push --quiet "$image" 2>&1) && break
+              echo "::warning title=Publication de $service, essai $attempt::${message//$'\n'/ }"
+              [ "$attempt" -lt 3 ] || exit 1
+              sleep 10
+            done
           done
 
       - name: Journaux des conteneurs (en cas d'échec)
-        if: failure()
+        if: failure() && needs.training.result == 'success'
         run: docker compose ps && docker compose logs
 
       - name: Arrêter la pile
-        if: always()
+        if: always() && needs.training.result == 'success'
         run: docker compose down --volumes
 
   # Déploiement continu (CD) : trois conteneurs dans une même application App Service.
@@ -417,9 +435,12 @@ jobs:
       - name: Déployer les trois conteneurs
         run: |
           deployed=$(az webapp sitecontainers create --resource-group "$GROUP" --name "$APP" \
-            --sitecontainers-spec-file containers.json --query 'length(@)' --output tsv)
+            --sitecontainers-spec-file containers.json --query 'length(@)' --output tsv 2> >(tee errors.txt >&2)) || true
           # Azure CLI ignore un conteneur refusé sans signaler d'échec
-          test "$deployed" = 3
+          if [ "$deployed" != 3 ]; then
+            echo "::error::Azure a accepté ${deployed:-0} conteneur(s) sur 3. $(tr '\n' ' ' <errors.txt)"
+            exit 1
+          fi
           az webapp restart --resource-group "$GROUP" --name "$APP"
 
       - name: Tests de fumée du site

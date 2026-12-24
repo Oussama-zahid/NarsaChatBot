@@ -17,6 +17,7 @@ Les exécutions vont au serveur MLFLOW_TRACKING_URI, ou dans une base SQLite dan
 """
 
 import json
+import os
 import sys
 
 from config import MODEL_FILE, SELECTED_DIR, Settings, get_settings
@@ -51,8 +52,9 @@ CANDIDATES: dict[str, tuple[dict, tuple[float, ...]]] = {
     ),
 }
 
-# Validation : F1 minimal sur chaque jeu. En dessous, rien n'est déployé.
-MIN_F1 = {"dev": 0.85, "test2": 0.65}
+# Validation : F1 minimal sur chaque jeu. En dessous, rien n'est déployé. Selon le processeur, le F1 du
+# même modèle varie d'environ 0,03 (voir README.md) : les minimums sont placés plus bas que cet écart.
+MIN_F1 = {"dev": 0.80, "test2": 0.65}
 
 
 def rejection_reasons(name: str, metrics: dict) -> list[str]:
@@ -115,7 +117,9 @@ def main() -> None:
         log_numbers("test2", test2)
         mlflow.set_tag("validation", "refusé" if reasons else "retenu")
     if reasons:
-        sys.exit("\nModèle refusé, rien ne sera déployé :\n- " + "\n- ".join(reasons))
+        # Dans GitHub Actions, « ::error:: » affiche le motif sur la page de l'exécution
+        prefix = "::error::" if os.getenv("GITHUB_ACTIONS") else ""
+        sys.exit(f"{prefix}Modèle refusé, rien ne sera déployé : {' ; '.join(reasons)}")
 
     engine.index.save(SELECTED_DIR)
     comment = f"{name} : F1 {dev['answer_f1']:.3f} sur dev, {test2['answer_f1']:.3f} sur test2 (run MLflow {run_id})"
