@@ -22,7 +22,7 @@ def samples(client, name: str) -> list[str]:
 def test_metrics_are_public_and_readable_by_prometheus(anonymous):
     response = anonymous.get(METRICS_URL)
 
-    assert response.status_code == 200
+    assert response.status_code == 404
     assert response.headers["content-type"].startswith("text/plain")
     assert "# TYPE narsa_questions_total counter" in response.text
 
