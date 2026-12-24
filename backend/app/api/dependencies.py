@@ -18,6 +18,7 @@ from app.controllers.chat_controller import ChatController
 from app.controllers.conversation_controller import ConversationController
 from app.core.config import Settings, get_settings
 from app.core.exceptions import ForbiddenError
+from app.core.metrics import Metrics
 from app.schemas.auth import User
 from app.services.chat_service import ChatService
 from app.services.conversation_store import ConversationStore
@@ -41,6 +42,10 @@ def get_conversation_store(request: Request) -> ConversationStore:
 
 def get_statistics(request: Request) -> StatisticsService:
     return request.app.state.statistics
+
+
+def get_metrics(request: Request) -> Metrics:
+    return request.app.state.metrics
 
 
 def get_request_id(request: Request) -> str | None:
@@ -74,9 +79,10 @@ def get_chat_controller(
     ai_client: Annotated[AIEngineClient, Depends(get_ai_engine_client)],
     store: Annotated[ConversationStore, Depends(get_conversation_store)],
     db_engine: Annotated[Engine, Depends(get_db_engine)],
+    metrics: Annotated[Metrics, Depends(get_metrics)],
 ) -> ChatController:
     chat_service = ChatService(ai_client, history_max=settings.chat_history_max)
-    return ChatController(chat_service, store, db_engine)
+    return ChatController(chat_service, store, db_engine, metrics)
 
 
 def get_conversation_controller(

@@ -23,6 +23,10 @@ COPY app ./app
 RUN useradd --create-home --uid 10001 appuser
 USER appuser
 
+# Commit de l'image, publié par GET /api/metrics (docker build --build-arg REVISION=…)
+ARG REVISION=local
+ENV APP_REVISION=$REVISION
+
 EXPOSE 8000
 
 # Sain si le Backend répond (200 même quand l'AI Engine est indisponible).

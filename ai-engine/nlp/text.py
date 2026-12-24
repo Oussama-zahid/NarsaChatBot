@@ -26,15 +26,13 @@ _FRENCH_WORDS = frozenset(
 
 # Mots de salutation, de remerciement et de politesse (français, arabe, anglais, darija en
 # lettres latines). Un message composé uniquement de ces mots n'est pas une question.
-_SMALL_TALK_WORDS = frozenset(
-    """
+_SMALL_TALK_WORDS = frozenset("""
     bonjour bonsoir salut coucou allo merci beaucoup bien bonne journee soiree au revoir a bientot
     ca va comment vas tu vous allez et toi ok okay daccord d accord super parfait pour ton votre aide
     hello hi hey thanks thank you very much good morning evening bye goodbye how are fine
     salam slm salamo alaikoum alikoum aleykoum labas chokran choukran shukran
     مرحبا اهلا أهلا السلام عليكم سلام شكرا جزيلا صباح مساء الخير النور كيف حالك حالكم بخير
-    """.split()
-)
+    """.split())
 
 
 def fold(text: str) -> str:
@@ -58,8 +56,7 @@ def is_small_talk(text: str) -> bool:
 # le même score qu'une vraie question (voir evaluation/README.md). Établi à partir des titres
 # des fiches et du jeu dev, jamais du jeu test. Comparaison sans accents ni majuscules.
 # Débuts de mots (français, anglais, darija en lettres latines) :
-_DOMAIN_PREFIXES = tuple(
-    """
+_DOMAIN_PREFIXES = tuple("""
     permis condui conduct auto voitur vehicul moto camion cyclomot tracteur remorque taxi
     immatricul plaque mutation duplicata concession dedouan douane visite techni controle
     rout vitesse radar amende contravention infraction delit alcool ceinture casque fourriere
@@ -68,26 +65,20 @@ _DOMAIN_PREFIXES = tuple(
     licen driv vehicle motor truck inspection insurance speed traffic road highway seatbelt helmet
     impound parking permit
     tomobil tonobil lpermis
-    """.split()
-)
+    """.split())
 # Mots courts ou ambigus en début de mot, comparés en entier. Les sigles sont ceux du lexique
 # (knowledge/glossaire.yml) propres à la route : CNIE, PV ou HT ne suffisent pas à dire qu'une
 # question porte sur une démarche routière.
-_DOMAIN_WORDS = frozenset(
-    """
+_DOMAIN_WORDS = frozenset("""
     code grise point points car cars bus fine fines plate plates mre tgr ww volant
     atf ptac cneh fgac w18
-    """.split()
-)
+    """.split())
 # Arabe et darija en lettres arabes : fragments cherchés dans le texte, pour tolérer les
 # préfixes collés au mot (ال، و، ب، ل) : « بالسيارة » contient « سيار ».
-_DOMAIN_ARABIC = tuple(
-    fold(fragment)
-    for fragment in """
+_DOMAIN_ARABIC = tuple(fold(fragment) for fragment in """
     رخص سياق سائق سيار مركب دراج شاحن حافل رمادي ترقيم فحص مخالف غرامة غرامات رادار سرعة تأمين
     محجز طرقي حادث خوذ حزام كحول مرور نارسا توكيل بيرمي كريز طوموبيل طونوبيل فيزيت
-    """.split()
-)
+    """.split())
 
 
 # Conseil d'achat : choisir ou comparer un produit (siège auto, GPS, pneus, voiture à acheter)
@@ -100,13 +91,11 @@ _PURCHASE = re.compile(
     r"|\bmeilleure?s? (?!facon|moyen|maniere|solution|moment)\w"
     r"|\bcombien coute(?:nt)? (?:un|une|des)\b|\bprix d'une?\b"
 )
-_PROCEDURE_PREFIXES = tuple(
-    """
+_PROCEDURE_PREFIXES = tuple("""
     permis grise immatricul plaque mutation duplicata visite controle amende contravention
     infraction sanction point papier document piece dossier demarche procuration timbre examen
     epreuve formation ecole obligat interdi narsa assur fourriere radar occasion vend import
-    """.split()
-)
+    """.split())
 # « acheté », « achat » : un achat fait, donc une démarche (« achat d'une voiture d'occasion ») ;
 # « acheter » seul est une question d'achat
 _PROCEDURE_WORDS = frozenset({"achete", "achetee", "achetes", "achetees", "achat"})

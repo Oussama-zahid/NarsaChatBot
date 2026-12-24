@@ -11,6 +11,10 @@ testpaths = ["tests"]
 source = ["."]
 omit = ["tests/*", "evaluation/*", ".venv/*"]
 
+[tool.black]
+line-length = 120
+target-version = ["py311"]
+
 [tool.ruff]
 line-length = 120
 target-version = "py311"

@@ -5,7 +5,7 @@ from sqlalchemy import create_mock_engine, text
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
-from app.db.engine import create_db_engine, create_tables, database_url
+from app.db.engine import STARTUP_ATTEMPTS, STARTUP_PAUSE_S, create_db_engine, create_tables, database_url
 from app.db.models import Base
 from tests.conftest import _build_client, register
 
@@ -105,6 +105,37 @@ def test_creating_tables_twice_keeps_the_data(settings):
     create_tables(engine)
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT COUNT(*) FROM users")) == 1
+
+
+def _refuse_connections(monkeypatch, refusals: int) -> list[float]:
+    """La base refuse les `refusals` premières connexions. Renvoie les pauses faites entre deux essais."""
+    pauses: list[float] = []
+    remaining = iter(range(refusals))
+
+    def create_all(engine):
+        if next(remaining, None) is not None:
+            raise OperationalError("SELECT 1", {}, Exception("connexion refusée"))
+
+    monkeypatch.setattr(Base.metadata, "create_all", create_all)
+    monkeypatch.setattr("app.db.engine.time.sleep", pauses.append)
+    return pauses
+
+
+def test_startup_waits_for_a_database_that_is_still_starting(settings, monkeypatch, caplog):
+    pauses = _refuse_connections(monkeypatch, refusals=2)
+
+    create_tables(create_db_engine(settings))
+
+    assert pauses == [STARTUP_PAUSE_S, STARTUP_PAUSE_S]
+    assert "essai 2/10" in caplog.text
+
+
+def test_startup_fails_when_the_database_never_answers(settings, monkeypatch):
+    pauses = _refuse_connections(monkeypatch, refusals=STARTUP_ATTEMPTS)
+
+    with pytest.raises(OperationalError):
+        create_tables(create_db_engine(settings))
+    assert len(pauses) == STARTUP_ATTEMPTS - 1
 
 
 def test_missing_jwt_secret_is_reported(fake_ai, caplog):

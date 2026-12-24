@@ -32,13 +32,16 @@ RUN pip install --require-hashes --only-binary :all: -r requirements.lock
 
 # Téléchargement du modèle (135 Mo, version figée dans config.py) dans sa propre couche :
 # il n'est refait que si config.py ou rag/embedder.py change, pas à chaque modification d'une fiche.
+# selected/ : modèle validé par la CI (index et réglages), vide pour une construction locale.
 COPY config.py ./
+COPY selected ./selected
 COPY rag/__init__.py rag/embedder.py ./rag/
 RUN python -c "from config import get_settings; \
     from rag.embedder import create_embedder; \
     create_embedder(get_settings())"
 
-# Code et base de connaissances, puis construction de l'index (embeddings/)
+# Code et base de connaissances, puis construction de l'index (embeddings/), ou simple contrôle de
+# celui de selected/ : il n'est reconstruit que s'il ne correspond pas aux fiches
 COPY nlp ./nlp
 COPY rag ./rag
 COPY knowledge ./knowledge

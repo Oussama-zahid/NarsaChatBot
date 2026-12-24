@@ -7,3 +7,5 @@ pytest>=8.0
 pytest-cov>=5.0
 # Version figée : une nouvelle version de ruff ne doit pas casser la CI sans prévenir
 ruff==0.17.5
+# Mise en forme : même règle pour la version figée
+black==26.12.0

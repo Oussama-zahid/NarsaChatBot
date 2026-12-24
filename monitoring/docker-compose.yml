@@ -1,0 +1,46 @@
+# Surveillance du site déployé sur Azure, depuis ce PC (voir README.md) :
+#   docker compose -f monitoring/docker-compose.yml up -d
+#   Grafana : http://localhost:3000    Prometheus : http://localhost:9090
+
+name: narsa-monitoring
+
+services:
+  # Lit /api/metrics toutes les 15 secondes, garde l'historique et évalue les alertes
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    # Docker Desktop connaît déjà host.docker.internal ; Docker sous Linux a besoin de cette ligne
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # Source de données et tableau de bord chargés au démarrage : rien à configurer à la main
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      # Ouvert sur le tableau de bord, en lecture seule ; se connecter (admin / admin, à changer à la
+      # première connexion) seulement pour le modifier. Accessible depuis ce PC uniquement.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/production.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

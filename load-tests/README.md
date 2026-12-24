@@ -1,4 +1,37 @@
-# Test de charge (k6)
+# Tests de performance
+
+| Outil | Rôle | Quand |
+|---|---|---|
+| [JMeter](#jmeter) | décider si une version peut être déployée | à chaque push, dans la CI |
+| [k6](#k6) | mesurer l'application avec le modèle local, et la navigation | à la main |
+
+## JMeter
+
+[`chatbot.jmx`](chatbot.jmx) se connecte avec un compte de test, puis **20 utilisateurs** arrivent en
+5 secondes et posent chacun **10 questions** ([`questions.csv`](questions.csv)). À la fin, il supprime
+les conversations créées. JMeter ne signale pas un seuil dépassé :
+[`check_results.py`](check_results.py) relit les résultats et échoue au-delà de **1 % d'erreurs** ou
+d'un **P95 de 500 ms**.
+
+```bash
+# JMeter 5.6.3 et Java 17 installés, pile démarrée sans modèle local (OLLAMA_URL= docker compose up -d)
+jmeter -n -t load-tests/chatbot.jmx -l results.jtl -e -o jmeter-report
+python load-tests/check_results.py results.jtl
+```
+
+`-Jusers`, `-Jrampup`, `-Jloops`, `-Jhost`, `-Jport` et `-Jprotocol` changent les réglages. Pour ouvrir le
+plan dans l'interface : `jmeter -t load-tests/chatbot.jmx`. Avec le modèle local, une réponse prend
+plusieurs secondes : le seuil de 500 ms ne vaut que pour le mode extractif, celui de la version en ligne.
+
+Mesures du 24 décembre 2026, conteneurs limités à 4 processeurs, sans modèle local :
+
+| Utilisateurs | Questions | Erreurs | Médiane | P95 | Décision |
+|---|---|---|---|---|---|
+| **20** | 200 | 0 % | 71 ms | **123 ms** | validé |
+| 60 | 600 | 0 % | 653 ms | 1 075 ms | refusé |
+| 20, AI Engine arrêté | 40 | 100 % | 7 009 ms | 10 013 ms | refusé |
+
+## k6
 
 [`chatbot.js`](chatbot.js) simule des utilisateurs sur la pile complète, à travers Nginx, pendant une
 minute. Deux scénarios en même temps :
@@ -16,10 +49,9 @@ docker compose --profile load run --rm -e CHAT_USERS=5 k6      # 5 personnes
 Rien à installer : k6 tourne dans Docker. Le test crée un seul compte, `charge-k6@example.com`, et
 supprime ses conversations à la fin, pour ne pas fausser les statistiques de l'administrateur.
 
-## Seuils
+### Seuils
 
-Le test échoue si l'un d'eux est dépassé ; la CI le lance à chaque push, avec 5 personnes qui posent
-des questions, sans modèle local.
+Le test échoue si l'un d'eux est dépassé.
 
 | Seuil | Pourquoi |
 |---|---|
@@ -28,7 +60,7 @@ des questions, sans modèle local.
 | navigation : 95 % des requêtes sous 1 s | l'ouverture de l'application reste fluide |
 | question : 95 % des réponses sous 30 s | au-delà, le Frontend abandonne |
 
-## Résultats du 22 décembre 2026
+### Résultats du 22 décembre 2026
 
 Mesurés sur la machine de développement (20 threads, 16 Go de mémoire, NVIDIA RTX A2000 8 Go), où
 une seconde pile Docker et d'autres logiciels tournaient aussi.
