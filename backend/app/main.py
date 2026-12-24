@@ -28,7 +28,7 @@ from app.services.conversation_store import ConversationStore
 from app.services.statistics import StatisticsService
 from app.services.user_store import UserStore
 
-API_PREFIX = "/api"
+API_PREFIX   =   '/api'
 # Sous /api : Nginx la relaie comme le reste de l'API, Prometheus peut la lire de l'extérieur
 METRICS_PATH = f"{API_PREFIX}/metrics"
 # Identifiant accepté tel quel s'il est fourni par l'appelant ; sinon un nouveau est créé
