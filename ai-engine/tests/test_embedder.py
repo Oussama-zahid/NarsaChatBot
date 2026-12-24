@@ -1,25 +1,26 @@
 """Vrai modèle d'embeddings : exécuté seulement s'il est déjà téléchargé dans models/.
 
-Ces tests ne téléchargent rien : en CI ou sur une machine neuve, ils sont ignorés.
+Ces tests ne téléchargent rien : en CI ou sur une machine neuve, ils sont ignorés (sauf le dernier).
 Pour les lancer : démarrer une fois l'AI Engine (ou `python -m rag.engine`), puis pytest.
 """
+
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 
 from config import get_settings
-from rag.embedder import create_embedder
+from rag.embedder import OnnxEmbedder, create_embedder
 
 settings = get_settings()
 MODEL_DIR = settings.models_dir / settings.embedding_model.split("/")[-1]
 
-pytestmark = pytest.mark.skipif(
-    not (MODEL_DIR / settings.embedding_model_file).is_file(), reason="modèle d'embeddings non téléchargé"
-)
-
 
 @pytest.fixture(scope="module")
 def embedder():
+    if not (MODEL_DIR / settings.embedding_model_file).is_file():
+        pytest.skip("modèle d'embeddings non téléchargé")
     return create_embedder(settings)
 
 
@@ -63,3 +64,17 @@ def test_a_passage_gets_the_same_vector_alone_or_with_others(embedder):
 
     # Ajouter une fiche à la base ne doit pas changer les vecteurs des autres
     np.testing.assert_allclose(together, alone, atol=1e-6)
+
+
+def test_vectors_do_not_depend_on_the_processor(monkeypatch, tmp_path):
+    """Sans cette option, les scores changent sur un processeur sans VNNI (constaté dans la CI)."""
+    session = MagicMock()
+    session.return_value.get_outputs.return_value = [SimpleNamespace(name="last_hidden_state")]
+    monkeypatch.setattr("rag.embedder.ort.InferenceSession", session)
+    for name in ("Tokenizer", "Padding", "Truncation"):
+        monkeypatch.setattr(f"rag.embedder.{name}", MagicMock())
+
+    OnnxEmbedder(tmp_path, "modele.onnx", "essai")
+
+    options = session.call_args.kwargs["sess_options"]
+    assert options.get_session_config_entry("session.x64quantprecision") == "1"

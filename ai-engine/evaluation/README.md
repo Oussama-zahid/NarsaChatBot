@@ -526,8 +526,14 @@ Avec 2 ou 3 questions en anglais par jeu, une seule question qui change de rang 
 MRR de 0,15 ou plus : les chiffres anglais montrent une tendance, pas une mesure précise. Il
 faudrait plus de questions en arabe et en anglais pour conclure.
 
-Mesuré sur un processeur AVX2 sans AVX-512 : le fichier quantifié d'e5, prévu pour AVX-512 VNNI,
-y fonctionne sans perte mesurable.
+### Même résultat sur tous les processeurs
+
+Le fichier quantifié d'e5 est prévu pour les processeurs à instructions VNNI (celui de la machine de
+développement en a). Sur les autres, le calcul rapide d'onnxruntime déborde : mesuré sur 30 questions
+et un processeur simulé, les scores changeaient de 0,02 au plus. GitHub Actions prête des machines
+différentes, et le 24 décembre 2026 la validation du modèle a échoué sur l'une d'elles, avec un code
+qui venait de réussir trois fois. L'option `session.x64quantprecision` (`rag/embedder.py`) supprime le
+débordement : sur le même processeur simulé, les vecteurs sont ceux de la machine de développement.
 
 ## Pistes essayées
 
