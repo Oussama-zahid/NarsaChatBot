@@ -15,7 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 APP_NAME = "NARSA Chatbot — Backend"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 
 JWT_SECRET_MIN_LENGTH = 32
 
@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     app_port: int = 8000
+    # Commit dont l'image est issue, inscrit à la construction (voir Dockerfile et GET /api/metrics)
+    app_revision: str = "local"
     log_level: str = "INFO"
 
     # Chaîne séparée par des virgules : "http://localhost:5173,http://127.0.0.1:5173"
