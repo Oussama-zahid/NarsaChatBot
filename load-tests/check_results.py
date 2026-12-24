@@ -12,7 +12,7 @@ import sys
 
 LABEL = "Question au chatbot"  # nom de la requête dans chatbot.jmx
 MAX_ERROR_RATE = 0.01
-MAX_P95_MS = 500
+MAX_P95_MS = 5
 
 
 def main(path: str) -> None:
